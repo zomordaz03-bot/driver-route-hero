@@ -39,10 +39,8 @@ export function OrderRequestModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onDecline(order))}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-w-md gap-0 overflow-hidden rounded-3xl p-0"
-      >
+      <DialogContent className="max-w-md gap-0 overflow-hidden rounded-3xl p-0">
+
         <div className="bg-primary px-5 py-4 text-primary-foreground">
           <p className="text-xs opacity-80">{t("orders.requestHint")}</p>
           <div className="flex items-end justify-between">
