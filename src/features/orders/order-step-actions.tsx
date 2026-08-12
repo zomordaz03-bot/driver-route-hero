@@ -108,20 +108,33 @@ export function OrderStepActions({
         {t("flow.cancel")}
       </Button>
 
-      <AlertDialog open={confirmStep} onOpenChange={setConfirmStep}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t(step.confirmTitleKey as TranslationKey)}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(step.confirmBodyKey as TranslationKey)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={runStep}>{t("common.confirm")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {step.next === "delivered" ? (
+        <ReasonDialog
+          open={confirmStep}
+          onOpenChange={setConfirmStep}
+          title={t(step.confirmTitleKey as TranslationKey)}
+          description={t(step.confirmBodyKey as TranslationKey)}
+          confirmLabel={t("flow.confirmDelivery")}
+          pending={setStatus.isPending}
+          onConfirm={() => runStep()}
+        />
+      ) : (
+        <AlertDialog open={confirmStep} onOpenChange={setConfirmStep}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t(step.confirmTitleKey as TranslationKey)}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(step.confirmBodyKey as TranslationKey)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={runStep}>{t("common.confirm")}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
 
       <ReasonDialog
         open={confirmCancel}
