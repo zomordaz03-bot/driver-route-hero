@@ -43,8 +43,13 @@ const STATUS_MAP: Record<string, OrderStatus> = {
   ready: "accepted",
   assigned: "accepted",
   picked_up: "picked_up",
-  on_the_way: "delivering",
-  delivering: "delivering",
+  arriving_pickup: "arriving_pickup",
+  arrived_pickup: "arrived_pickup",
+  on_the_way: "on_the_way",
+  delivering: "on_the_way",
+  arrived_customer: "arrived_customer",
+  offered: "offered",
+  rejected: "rejected",
   delivered: "delivered",
   cancelled: "cancelled",
   canceled: "cancelled",
@@ -57,18 +62,16 @@ export function mapStatus(value: unknown): OrderStatus {
 /** App status -> the status value the backend expects next. */
 export const BACKEND_STATUS: Record<OrderStatus, string> = {
   pending: "pending",
+  offered: "pending",
   accepted: "accepted",
+  rejected: "pending",
+  arriving_pickup: "accepted",
+  arrived_pickup: "accepted",
   picked_up: "picked_up",
-  delivering: "picked_up",
+  on_the_way: "picked_up",
+  arrived_customer: "picked_up",
   delivered: "delivered",
   cancelled: "cancelled",
-};
-
-export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: "accepted",
-  accepted: "picked_up",
-  picked_up: "delivering",
-  delivering: "delivered",
 };
 
 function geo(source: unknown): GeoPoint {
@@ -139,6 +142,9 @@ export function mapOrder(raw: RawOrder): Order {
       : "cash") as PaymentMethod,
     distanceKm: num(raw["distanceKm"], 0),
     etaMinutes: num(raw["etaMinutes"], 30),
+    statusHistory: [
+      { status: mapStatus(raw["status"]), at: str(raw["updatedAt"], new Date().toISOString()) },
+    ],
   };
 }
 

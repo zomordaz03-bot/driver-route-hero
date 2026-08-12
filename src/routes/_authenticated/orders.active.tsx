@@ -1,17 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { Navigation, Phone, RadioTower } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
-import { useActiveOrder, useOrderActions } from "@/features/data-hooks";
+import { useActiveOrder } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
 import { OrderTimeline } from "@/features/orders/order-timeline";
+import { OrderStepActions } from "@/features/orders/order-step-actions";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
-import { toAppError } from "@/data/api/client";
+import { isPickupPhase } from "@/features/orders/order-flow";
+import { useDriverLocation, useLocationPermission } from "@/features/navigation/geo";
+import type { TranslationKey } from "@/i18n/translations";
 
 export const Route = createFileRoute("/_authenticated/orders/active")({
   head: () => ({
@@ -28,13 +31,16 @@ export const Route = createFileRoute("/_authenticated/orders/active")({
 });
 
 function ActiveOrderPage() {
-  const { t } = useI18n();
+  const { t, formatMoney } = useI18n();
   const query = useActiveOrder();
-  const { advance } = useOrderActions();
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
+  const order = query.data ?? null;
+  const permission = useLocationPermission();
+  // Precise GPS only while carrying an order; economy mode otherwise.
+  const location = useDriverLocation(order !== null, order ? "precise" : "economy");
 
-  useOrderStatusChange(query.data, (status) => {
-    toast.success(`تحديث لحظي: ${t(`orderStatus.${status}`)}`);
+  useOrderStatusChange(order, (status) => {
+    toast.success(`${t("flow.title")}: ${t(`orderStatus.${status}` as TranslationKey)}`);
   });
 
   return (
@@ -43,7 +49,7 @@ function ActiveOrderPage() {
         <ListSkeleton count={1} />
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
-      ) : !query.data ? (
+      ) : !order ? (
         <EmptyState
           title={t("orders.noActive")}
           action={
@@ -68,43 +74,44 @@ function ActiveOrderPage() {
             </span>
           </div>
 
-          <OrderCard order={query.data} />
+          <OrderCard order={order} />
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <p className="text-xs text-muted-foreground">{t("flow.orderValue")}</p>
+              <p className="mt-1 text-lg font-extrabold">{formatMoney(order.total)}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <p className="text-xs text-muted-foreground">{t("flow.deliveryFee")}</p>
+              <p className="mt-1 text-lg font-extrabold">{formatMoney(order.deliveryFee)}</p>
+            </div>
+          </div>
 
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="mb-3 text-sm font-bold">{t("orders.timeline")}</p>
-            <OrderTimeline order={query.data} />
+            <OrderTimeline order={order} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <Button asChild variant="outline" className="h-11">
-              <Link to="/navigate/$orderId" params={{ orderId: query.data.id }}>
+              <Link to="/navigate/$orderId" params={{ orderId: order.id }}>
                 <Navigation className="size-4" />
                 {t("orders.navigate")}
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-11">
-              <a href={`tel:${query.data.customer.phone}`}>
+              <a href={`tel:${isPickupPhase(order.status) ? order.store.phone : order.customer.phone}`}>
                 <Phone className="size-4" />
-                {t("orders.callCustomer")}
+                {isPickupPhase(order.status) ? t("orders.callStore") : t("orders.callCustomer")}
               </a>
             </Button>
           </div>
 
-          <Button
-            className="h-12 w-full text-base"
-            disabled={advance.isPending}
-            onClick={() =>
-              advance.mutate(query.data!.id, {
-                onError: (e) => toast.error(toAppError(e).message),
-              })
-            }
-          >
-            {query.data.status === "accepted"
-              ? t("orders.markPicked")
-              : query.data.status === "picked_up"
-                ? t("orders.navigate")
-                : t("orders.markDelivered")}
-          </Button>
+          <OrderStepActions
+            order={order}
+            driverPosition={location.position}
+            locationEnabled={permission !== "denied" && location.error === null}
+          />
         </div>
       )}
     </AppShell>

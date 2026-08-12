@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, ChevronLeft, Loader2, XCircle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/i18n-provider";
+import { useOrderActions } from "@/features/data-hooks";
+import { toAppError } from "@/data/api/client";
+import type { Order } from "@/data/types";
+import type { TranslationKey } from "@/i18n/translations";
+import { haversineKm, isValidPoint } from "@/features/navigation/geo";
+import { isPickupPhase, stepAction } from "./order-flow";
+import type { GeoPoint } from "@/data/types";
+
+const PROXIMITY_KM = 0.4;
+
+/**
+ * The single valid next step of the lifecycle, guarded by a confirmation
+ * dialog and (for arrival/handover steps) a proximity warning.
+ */
+export function OrderStepActions({
+  order,
+  driverPosition,
+  locationEnabled,
+}: {
+  order: Order;
+  driverPosition: GeoPoint | null;
+  locationEnabled: boolean;
+}) {
+  const { t } = useI18n();
+  const { setStatus, cancel } = useOrderActions();
+  const [confirmStep, setConfirmStep] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const step = stepAction(order.status);
+  const busy = setStatus.isPending || cancel.isPending;
+
+  const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
+  const distanceToTarget =
+    driverPosition && isValidPoint(targetPoint) ? haversineKm(driverPosition, targetPoint) : null;
+  const tooFar =
+    !!step?.requiresProximity && distanceToTarget !== null && distanceToTarget > PROXIMITY_KM;
+
+  if (!step) return null;
+
+  const runStep = () => {
+    setConfirmStep(false);
+    setStatus.mutate(
+      { id: order.id, status: step.next },
+      {
+        onSuccess: (updated) => toast.success(t(`orderStatus.${updated.status}` as TranslationKey)),
+        onError: (error) => toast.error(toAppError(error).message),
+      },
+    );
+  };
+
+  const runCancel = () => {
+    setConfirmCancel(false);
+    cancel.mutate(
+      { id: order.id },
+      {
+        onSuccess: () => toast.success(t("orderStatus.cancelled")),
+        onError: (error) => toast.error(toAppError(error).message),
+      },
+    );
+  };
+
+  return (
+    <div className="space-y-2">
+      {!locationEnabled ? (
+        <p className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <AlertTriangle className="size-3.5 shrink-0" />
+          {t("flow.locationOff")}
+        </p>
+      ) : tooFar ? (
+        <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
+          <AlertTriangle className="size-3.5 shrink-0" />
+          {t("flow.farFromTarget").replace("{distance}", (distanceToTarget ?? 0).toFixed(1))}
+        </p>
+      ) : null}
+
+      <Button
+        className="h-12 w-full text-base"
+        disabled={busy}
+        onClick={() => setConfirmStep(true)}
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
+        {t(step.labelKey as TranslationKey)}
+      </Button>
+
+      <Button
+        variant="ghost"
+        className="h-10 w-full text-destructive hover:text-destructive"
+        disabled={busy}
+        onClick={() => setConfirmCancel(true)}
+      >
+        <XCircle className="size-4" />
+        {t("flow.cancel")}
+      </Button>
+
+      <AlertDialog open={confirmStep} onOpenChange={setConfirmStep}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(step.confirmTitleKey as TranslationKey)}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(step.confirmBodyKey as TranslationKey)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={runStep}>{t("common.confirm")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("flow.cancelTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("flow.cancelBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.back")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={runCancel}
+            >
+              {t("flow.cancel")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

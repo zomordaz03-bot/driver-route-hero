@@ -7,7 +7,8 @@ import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
-import { useAvailableOrders, useOrderActions } from "@/features/data-hooks";
+import { useActiveOrder, useAvailableOrders, useOrderActions } from "@/features/data-hooks";
+import { Link } from "@tanstack/react-router";
 import { OrderCard } from "@/features/orders/order-card";
 import { useSession } from "@/features/session/session-context";
 import { toAppError } from "@/data/api/client";
@@ -30,6 +31,7 @@ function AvailableOrdersPage() {
   const { t } = useI18n();
   const { driver, setAvailability } = useSession();
   const query = useAvailableOrders();
+  const active = useActiveOrder();
   const { accept, reject } = useOrderActions();
 
   const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -49,6 +51,9 @@ function AvailableOrdersPage() {
     reject.mutate(order.id);
   };
   const offline = driver?.availability === "offline";
+  // A driver may only carry one order at a time, and must not be marked busy.
+  const hasActive = Boolean(active.data);
+  const ineligible = hasActive || driver?.availability === "busy";
 
   return (
     <AppShell title={t("orders.available")}>
@@ -66,6 +71,26 @@ function AvailableOrdersPage() {
         <ListSkeleton />
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
+      ) : ineligible ? (
+        <EmptyState
+          title={hasActive ? t("orders.active") : t("status.busy")}
+          description={
+            hasActive
+              ? "لديك طلب جارٍ بالفعل، أكمله أولًا لاستقبال طلبات جديدة."
+              : "حالتك مشغول الآن، ارجع لحالة متصل لاستقبال الطلبات."
+          }
+          action={
+            hasActive ? (
+              <Button asChild size="sm">
+                <Link to="/orders/active">{t("orders.active")}</Link>
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setAvailability("online")}>
+                {t("status.goOnline")}
+              </Button>
+            )
+          }
+        />
       ) : orders.length === 0 ? (
         <EmptyState title={t("orders.noAvailable")} />
       ) : (

@@ -3,18 +3,25 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order, OrderStatus } from "@/data/types";
 
-const flow: OrderStatus[] = ["pending", "accepted", "picked_up", "delivering", "delivered"];
+import { DELIVERY_FLOW } from "./order-flow";
+
+const flow: OrderStatus[] = DELIVERY_FLOW;
 
 export function OrderTimeline({ order }: { order: Order }) {
   const { t, locale } = useI18n();
   const cancelled = order.status === "cancelled";
   const currentIndex = cancelled ? -1 : flow.indexOf(order.status);
-  const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(order.createdAt));
+  });
+  const timeOf = (step: OrderStatus) => {
+    const event = order.statusHistory?.find((entry) => entry.status === step);
+    if (!event) return null;
+    return formatter.format(new Date(event.at));
+  };
 
-  const steps = cancelled ? (["pending", "cancelled"] as OrderStatus[]) : flow;
+  const steps = cancelled ? (["accepted", "cancelled"] as OrderStatus[]) : flow;
 
   return (
     <ol className="relative space-y-4 ps-7">
@@ -50,7 +57,9 @@ export function OrderTimeline({ order }: { order: Order }) {
             >
               {t(`orderStatus.${step}`)}
             </p>
-            {index === 0 ? <p className="text-xs text-muted-foreground">{time}</p> : null}
+            {timeOf(step) ? (
+              <p className="text-xs text-muted-foreground">{timeOf(step)}</p>
+            ) : null}
           </li>
         );
       })}

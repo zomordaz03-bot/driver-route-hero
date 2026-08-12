@@ -1,12 +1,27 @@
-export type DriverAvailability = "offline" | "online" | "busy" | "on_delivery";
+export type DriverAvailability =
+  | "offline"
+  | "online"
+  | "busy"
+  | "on_pickup"
+  | "on_delivery";
 
 export type OrderStatus =
   | "pending"
+  | "offered"
   | "accepted"
+  | "rejected"
+  | "arriving_pickup"
+  | "arrived_pickup"
   | "picked_up"
-  | "delivering"
+  | "on_the_way"
+  | "arrived_customer"
   | "delivered"
   | "cancelled";
+
+export type OrderStatusEvent = {
+  status: OrderStatus;
+  at: string;
+};
 
 export type PaymentMethod = "cash" | "card";
 
@@ -57,6 +72,7 @@ export type Order = {
   paymentMethod: PaymentMethod;
   distanceKm: number;
   etaMinutes: number;
+  statusHistory: OrderStatusEvent[];
 };
 
 export type EarningsRange = "today" | "week" | "month";

@@ -5,6 +5,7 @@ import type {
   EarningsRange,
   EarningsSummary,
   Order,
+  OrderStatus,
   Page,
   Session,
   Wallet,
@@ -44,6 +45,9 @@ export interface OrdersRepository {
   accept(id: string): Promise<Order>;
   reject(id: string): Promise<void>;
   advanceStatus(id: string): Promise<Order>;
+  /** Explicit lifecycle transition; rejects invalid state changes. */
+  setStatus(id: string, status: OrderStatus): Promise<Order>;
+  cancel(id: string, reason?: string): Promise<Order>;
   listHistory(cursor?: number): Promise<Page<Order>>;
 }
 

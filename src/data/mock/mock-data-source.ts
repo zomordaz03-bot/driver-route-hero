@@ -8,11 +8,18 @@ import type {
   EarningsSummary,
   Order,
   Page,
+  OrderStatus,
   Session,
   Wallet,
 } from "../types";
 import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import { localStore } from "@/lib/storage";
+import {
+  appendStatusEvent,
+  availabilityForStatus,
+  canTransition,
+  nextStatus,
+} from "@/features/orders/order-flow";
 import {
   makeAvailableOrders,
   makeDriver,
@@ -61,15 +68,6 @@ function paginate<T>(items: T[], cursor = 0): Page<T> {
   return { items: slice, nextCursor: next < items.length ? next : null };
 }
 
-const NEXT_STATUS: Record<Order["status"], Order["status"]> = {
-  pending: "accepted",
-  accepted: "picked_up",
-  picked_up: "delivering",
-  delivering: "delivered",
-  delivered: "delivered",
-  cancelled: "cancelled",
-};
-
 export const mockDataSource: DataSource = {
   auth: {
     async login({ phone, password }) {
@@ -110,53 +108,117 @@ export const mockDataSource: DataSource = {
   orders: {
     async listAvailable(cursor = 0) {
       const s = db();
-      const list = s.driver.availability === "online" ? s.available : [];
-      return delay(paginate(list, cursor));
+      // Only an online driver without an active order is eligible for offers.
+      const eligible = s.driver.availability === "online" && s.active === null;
+      return delay(paginate(eligible ? s.available : [], cursor));
     },
     async getActive() {
       return delay(db().active);
     },
     async getById(id: string) {
       const s = db();
-      const found =
-        [s.active, ...s.available, ...s.history].find((o) => o && o.id === id) ?? null;
+      const found = [s.active, ...s.available, ...s.history].find((o) => o && o.id === id) ?? null;
       if (!found) throw new AppError("الطلب غير موجود", "validation");
       return delay(found);
     },
     async accept(id: string) {
       const s = db();
+      if (s.active) throw new AppError("لديك طلب جارٍ بالفعل", "validation");
+      if (s.driver.availability === "offline")
+        throw new AppError("لا يمكن قبول الطلبات وأنت غير متصل", "validation");
       const order = s.available.find((o) => o.id === id);
       if (!order) throw new AppError("الطلب لم يعد متاحاً", "validation");
-      const accepted: Order = { ...order, status: "accepted" };
+      const accepted = appendStatusEvent(order, "accepted");
       s.available = s.available.filter((o) => o.id !== id);
       s.active = accepted;
-      s.driver = { ...s.driver, availability: "on_delivery" };
+      s.driver = { ...s.driver, availability: availabilityForStatus("accepted") };
+      s.notifications = [
+        {
+          id: `n-${accepted.id}-accepted`,
+          title: `تم قبول الطلب ${accepted.code}`,
+          body: "توجه إلى المتجر لاستلام الطلب.",
+          createdAt: new Date().toISOString(),
+          read: false,
+          type: "order",
+          deepLink: `/orders/active`,
+        },
+        ...s.notifications,
+      ];
       return delay(accepted);
     },
     async reject(id: string) {
       const s = db();
+      const order = s.available.find((o) => o.id === id);
+      if (order) s.history = [appendStatusEvent(order, "rejected"), ...s.history];
       s.available = s.available.filter((o) => o.id !== id);
       return delay(undefined);
     },
-    async advanceStatus(id: string) {
+    async setStatus(id: string, status: OrderStatus) {
       const s = db();
-      if (!s.active || s.active.id !== id) throw new AppError("لا يوجد طلب جاري", "validation");
-      const next = NEXT_STATUS[s.active.status];
-      const updated: Order = { ...s.active, status: next };
-      if (next === "delivered") {
+      if (!s.active || s.active.id !== id) throw new AppError("لا يوجد طلب جارٍ بهذا الرقم", "validation");
+      if (!canTransition(s.active.status, status))
+        throw new AppError("لا يمكن تنفيذ هذه الخطوة من الحالة الحالية", "validation");
+
+      const updated = appendStatusEvent(s.active, status);
+      s.notifications = [
+        {
+          id: `n-${updated.id}-${status}`,
+          title: `تحديث الطلب ${updated.code}`,
+          body: `الحالة الحالية: ${status}`,
+          createdAt: new Date().toISOString(),
+          read: false,
+          type: "order",
+          deepLink: `/orders/${updated.id}`,
+        },
+        ...s.notifications,
+      ];
+
+      if (status === "delivered" || status === "cancelled") {
         s.history = [updated, ...s.history];
         s.active = null;
         s.driver = { ...s.driver, availability: "online" };
-        s.wallet = { ...s.wallet, balance: s.wallet.balance + updated.driverPayout };
+        if (status === "delivered") {
+          // Earnings update automatically on completion.
+          s.wallet = {
+            ...s.wallet,
+            balance: s.wallet.balance + updated.driverPayout,
+            cashInHand:
+              updated.paymentMethod === "cash"
+                ? s.wallet.cashInHand + updated.total
+                : s.wallet.cashInHand,
+            transactions: [
+              {
+                id: `tx-${updated.id}`,
+                type: "delivery",
+                amount: updated.driverPayout,
+                createdAt: new Date().toISOString(),
+                description: `توصيل الطلب ${updated.code}`,
+              },
+              ...s.wallet.transactions,
+            ],
+          };
+        }
       } else {
         s.active = updated;
+        s.driver = { ...s.driver, availability: availabilityForStatus(status) };
       }
       return delay(updated);
+    },
+    async cancel(id: string) {
+      return mockDataSource.orders.setStatus(id, "cancelled");
+    },
+    async advanceStatus(id: string) {
+      const s = db();
+      if (!s.active || s.active.id !== id) throw new AppError("لا يوجد طلب جارٍ", "validation");
+      const next = nextStatus(s.active.status);
+      if (!next) throw new AppError("الطلب في حالته النهائية", "validation");
+      return mockDataSource.orders.setStatus(id, next);
     },
     async listHistory(cursor = 0) {
       return delay(paginate(db().history, cursor));
     },
   },
+
   earnings: {
     async getSummary(range: EarningsRange) {
       const s = db();

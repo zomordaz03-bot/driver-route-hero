@@ -1,7 +1,7 @@
 import { AppError } from "./client";
 import { api, clearTokens, setTokens } from "./http";
 import type { AuthTokens } from "./http";
-import { BACKEND_STATUS, NEXT_STATUS, mapDriver, mapOrder } from "./mappers";
+import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
 import type { RawOrder, RawUser } from "./mappers";
 import type { DataSource } from "../repositories/contracts";
 import type {
@@ -11,6 +11,7 @@ import type {
   EarningsRange,
   EarningsSummary,
   Order,
+  OrderStatus,
   Page,
   Session,
   Wallet,
@@ -18,6 +19,14 @@ import type {
 } from "../types";
 import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import { localStore, secureStorage } from "@/lib/storage";
+import {
+  appendStatusEvent,
+  availabilityForStatus,
+  canTransition,
+  isAssigned as isAssignedStatus,
+  nextStatus,
+} from "@/features/orders/order-flow";
+import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
 
 const PAGE_SIZE = 8;
 const AVAILABILITY_KEY = "driver.availability";
@@ -41,11 +50,14 @@ async function currentUser(): Promise<RawUser> {
 async function fetchOrders(query = ""): Promise<Order[]> {
   const raw = await api<RawOrder[] | { orders?: RawOrder[] }>(`/rider/orders${query}`);
   const list = Array.isArray(raw) ? raw : (raw?.orders ?? []);
-  return list.map(mapOrder);
+  // Re-apply the locally tracked fine-grained step on top of the coarse backend status.
+  return list.map(mapOrder).map((order) => ({
+    ...order,
+    status: mergeLocalStatus(order.id, order.status),
+  }));
 }
 
-const isAssigned = (order: Order) =>
-  order.status === "accepted" || order.status === "picked_up" || order.status === "delivering";
+const isAssigned = (order: Order) => isAssignedStatus(order);
 
 async function patchStatus(id: string, status: string): Promise<Order> {
   const raw = await api<RawOrder>(`/rider/orders/${id}`, {
@@ -140,17 +152,48 @@ export const ahoDataSource: DataSource = {
       return found;
     },
     async accept(id: string) {
-      return patchStatus(id, BACKEND_STATUS.accepted);
+      const accepted = await patchStatus(id, BACKEND_STATUS.accepted);
+      setLocalProgress(id, "accepted");
+      localStore.set(AVAILABILITY_KEY, availabilityForStatus("accepted"));
+      return appendStatusEvent({ ...accepted, status: "accepted" }, "accepted");
     },
     async reject(_id: string) {
       // The backend has no explicit reject; the order simply stays in the pool.
       return;
     },
+    async setStatus(id: string, status: OrderStatus) {
+      const orders = await fetchOrders();
+      const current = orders.find((order) => order.id === id);
+      if (!current) throw new AppError("الطلب غير موجود", "validation");
+      if (!canTransition(current.status, status))
+        throw new AppError("لا يمكن تنفيذ هذه الخطوة من الحالة الحالية", "validation");
+
+      const backendStatus = BACKEND_STATUS[status];
+      // Only hit the backend when the coarse status actually changes.
+      const updated =
+        backendStatus === BACKEND_STATUS[current.status]
+          ? current
+          : await patchStatus(id, backendStatus);
+
+      if (status === "delivered" || status === "cancelled") {
+        clearLocalProgress(id);
+        localStore.set(AVAILABILITY_KEY, "online");
+      } else {
+        setLocalProgress(id, status);
+        localStore.set(AVAILABILITY_KEY, availabilityForStatus(status));
+      }
+      return appendStatusEvent({ ...updated, status }, status);
+    },
+    async cancel(id: string) {
+      return ahoDataSource.orders.setStatus(id, "cancelled");
+    },
     async advanceStatus(id: string) {
       const orders = await fetchOrders();
       const current = orders.find((order) => order.id === id);
-      const next = NEXT_STATUS[current?.status ?? "accepted"] ?? "delivered";
-      return patchStatus(id, BACKEND_STATUS[next]);
+      if (!current) throw new AppError("الطلب غير موجود", "validation");
+      const next = nextStatus(current.status);
+      if (!next) throw new AppError("الطلب في حالته النهائية", "validation");
+      return ahoDataSource.orders.setStatus(id, next);
     },
     async listHistory(cursor = 0) {
       const orders = await fetchOrders();

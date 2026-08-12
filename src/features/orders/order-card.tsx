@@ -49,6 +49,17 @@ export function OrderCard({
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted/50 p-2 text-xs">
+        <div>
+          <p className="text-muted-foreground">{t("flow.orderValue")}</p>
+          <p className="font-bold">{formatMoney(order.total)}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">{t("flow.deliveryFee")}</p>
+          <p className="font-bold">{formatMoney(order.deliveryFee)}</p>
+        </div>
+      </div>
+
       <div className="flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <Bike className="size-3.5" /> {order.distanceKm} {t("common.km")}

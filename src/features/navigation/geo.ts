@@ -75,8 +75,14 @@ export type DriverLocationState = {
   supported: boolean;
 };
 
-/** Live GPS position of the driver, updated while the screen is mounted. */
-export function useDriverLocation(enabled = true): DriverLocationState {
+export type LocationMode = "precise" | "economy";
+
+/**
+ * Live GPS position of the driver.
+ * `precise` is used during active navigation; `economy` keeps the radio mostly
+ * idle by accepting cached fixes, which is far kinder to the battery.
+ */
+export function useDriverLocation(enabled = true, mode: LocationMode = "precise"): DriverLocationState {
   const [state, setState] = useState<DriverLocationState>({
     position: null,
     accuracy: null,
@@ -108,10 +114,48 @@ export function useDriverLocation(enabled = true): DriverLocationState {
               ? "تم رفض إذن الموقع — فعّله من إعدادات المتصفح"
               : "تعذّر تحديد موقعك الحالي",
         })),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+      mode === "precise"
+        ? { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 }
+        : { enableHighAccuracy: false, maximumAge: 60_000, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [enabled]);
+  }, [enabled, mode]);
 
   return state;
+}
+
+export type LocationPermission = "granted" | "denied" | "prompt" | "unknown";
+
+/** Reads (and watches) the browser geolocation permission state. */
+export function useLocationPermission(): LocationPermission {
+  const [permission, setPermission] = useState<LocationPermission>("unknown");
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
+    let status: PermissionStatus | null = null;
+    const onChange = () => setPermission((status?.state as LocationPermission) ?? "unknown");
+    void navigator.permissions
+      .query({ name: "geolocation" as PermissionName })
+      .then((result) => {
+        status = result;
+        onChange();
+        result.addEventListener("change", onChange);
+      })
+      .catch(() => undefined);
+    return () => status?.removeEventListener("change", onChange);
+  }, []);
+
+  return permission;
+}
+
+/** One-shot request used to trigger the browser permission prompt. */
+export async function requestLocationPermission(): Promise<GeoPoint | null> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return null;
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+    );
+  });
 }
