@@ -19,6 +19,7 @@ import type { Order } from "@/data/types";
 import type { TranslationKey } from "@/i18n/translations";
 import { haversineKm, isValidPoint } from "@/features/navigation/geo";
 import { isPickupPhase, stepAction } from "./order-flow";
+import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
 import type { GeoPoint } from "@/data/types";
 
@@ -53,12 +54,23 @@ export function OrderStepActions({
 
   if (!step) return null;
 
-  const runStep = () => {
+  const runStep = (note?: string) => {
     setConfirmStep(false);
     setStatus.mutate(
       { id: order.id, status: step.next },
       {
-        onSuccess: (updated) => toast.success(t(`orderStatus.${updated.status}` as TranslationKey)),
+        onSuccess: (updated) => {
+          if (updated.status === "delivered") {
+            notifyLifecycle("delivered", {
+              orderId: order.id,
+              orderCode: order.code,
+              reason: t("orderStatus.delivered"),
+              ...(note ? { note } : {}),
+            });
+            return;
+          }
+          toast.success(t(`orderStatus.${updated.status}` as TranslationKey));
+        },
         onError: (error) => toast.error(toAppError(error).message),
       },
     );
@@ -70,7 +82,14 @@ export function OrderStepActions({
       { id: order.id, ...(reason ? { reason } : {}), ...(reasonCode ? { reasonCode } : {}) },
       {
         // The wallet is settled server-side/ledger-side according to the reason.
-        onSuccess: () => toast.success(t("wallet.cancelSettled")),
+        onSuccess: () => {
+          notifyLifecycle("cancelled", {
+            orderId: order.id,
+            orderCode: order.code,
+            ...(reason ? { reason } : {}),
+          });
+          toast.success(t("wallet.cancelSettled"));
+        },
         onError: (error) => toast.error(toAppError(error).message),
       },
     );
@@ -117,7 +136,7 @@ export function OrderStepActions({
           description={t(step.confirmBodyKey as TranslationKey)}
           confirmLabel={t("flow.confirmDelivery")}
           pending={setStatus.isPending}
-          onConfirm={() => runStep()}
+          onConfirm={(note) => runStep(note)}
         />
       ) : (
         <AlertDialog open={confirmStep} onOpenChange={setConfirmStep}>
@@ -130,7 +149,7 @@ export function OrderStepActions({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-              <AlertDialogAction onClick={runStep}>{t("common.confirm")}</AlertDialogAction>
+              <AlertDialogAction onClick={() => runStep()}>{t("common.confirm")}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
