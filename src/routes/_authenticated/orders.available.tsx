@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { useAvailableOrders, useOrderActions } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
 import { useSession } from "@/features/session/session-context";
 import { toAppError } from "@/data/api/client";
+import { OrderRequestModal } from "@/features/orders/order-request-modal";
+import type { Order } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/orders/available")({
   head: () => ({
@@ -30,6 +33,21 @@ function AvailableOrdersPage() {
   const { accept, reject } = useOrderActions();
 
   const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const [request, setRequest] = useState<Order | null>(null);
+  const busy = accept.isPending || reject.isPending;
+
+  const acceptOrder = (order: Order) => {
+    setRequest(null);
+    accept.mutate(order.id, {
+      onSuccess: () => toast.success(t("orderStatus.accepted")),
+      onError: (e) => toast.error(toAppError(e).message),
+    });
+  };
+
+  const rejectOrder = (order: Order) => {
+    setRequest(null);
+    reject.mutate(order.id);
+  };
   const offline = driver?.availability === "offline";
 
   return (
@@ -56,14 +74,9 @@ function AvailableOrdersPage() {
             <OrderCard
               key={order.id}
               order={order}
-              busy={accept.isPending || reject.isPending}
-              onAccept={() =>
-                accept.mutate(order.id, {
-                  onSuccess: () => toast.success(t("orderStatus.accepted")),
-                  onError: (e) => toast.error(toAppError(e).message),
-                })
-              }
-              onReject={() => reject.mutate(order.id)}
+              busy={busy}
+              onAccept={() => setRequest(order)}
+              onReject={() => rejectOrder(order)}
             />
           ))}
           {query.hasNextPage ? (
@@ -78,6 +91,13 @@ function AvailableOrdersPage() {
           ) : null}
         </div>
       )}
+      <OrderRequestModal
+        order={request}
+        open={request !== null}
+        busy={busy}
+        onAccept={acceptOrder}
+        onDecline={rejectOrder}
+      />
     </AppShell>
   );
 }
