@@ -38,7 +38,7 @@ export type OrderParty = {
   name: string;
   phone: string;
   address: string;
-  note?: string;
+  note?: string | undefined;
   location: GeoPoint;
 };
 
@@ -92,7 +92,7 @@ export type AppNotification = {
   createdAt: string;
   read: boolean;
   type: "order" | "payout" | "system";
-  deepLink?: string;
+  deepLink?: string | undefined;
 };
 
 export type Session = {
