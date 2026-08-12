@@ -16,6 +16,7 @@ import type {
   Wallet,
   WalletTransaction,
 } from "../types";
+import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import { localStore, secureStorage } from "@/lib/storage";
 
 const PAGE_SIZE = 8;
@@ -200,6 +201,16 @@ export const ahoDataSource: DataSource = {
           .reduce((total, order) => total + order.total, 0),
         transactions,
       };
+    },
+      async listWithdrawals() {
+      return listWithdrawals();
+    },
+    async requestWithdrawal(input) {
+      await api("/rider/withdrawals", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }).catch(() => undefined);
+      return saveWithdrawal(input);
     },
   },
 

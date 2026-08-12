@@ -11,6 +11,7 @@ import type {
   Session,
   Wallet,
 } from "../types";
+import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import { localStore } from "@/lib/storage";
 import {
   makeAvailableOrders,
@@ -188,7 +189,15 @@ export const mockDataSource: DataSource = {
     async getWallet() {
       return delay(db().wallet);
     },
+      async listWithdrawals() {
+      return listWithdrawals();
+    },
+    async requestWithdrawal(input) {
+      await delay();
+      return saveWithdrawal(input);
+    },
   },
+
   notifications: {
     async list(cursor = 0) {
       return delay(paginate(db().notifications, cursor));
