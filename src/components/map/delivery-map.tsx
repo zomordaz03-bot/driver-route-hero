@@ -79,6 +79,7 @@ export default function DeliveryMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(waypoints)]);
 
+  const line = route ? route.points.map((p) => [p.lat, p.lng] as [number, number]) : [];
   const center = driver ?? store ?? customer;
   const markers = [driver, store, customer].filter(Boolean) as GeoPoint[];
 
@@ -94,11 +95,11 @@ export default function DeliveryMap({
       {route && route.points.length > 1 ? (
         <>
           <Polyline
-            positions={route.points.map((p) => [p.lat, p.lng])}
+            positions={line}
             pathOptions={{ color: "#1D4ED8", weight: 7, opacity: 0.25 }}
           />
           <Polyline
-            positions={route.points.map((p) => [p.lat, p.lng])}
+            positions={line}
             pathOptions={{ color: "#1D4ED8", weight: 4 }}
           />
         </>
