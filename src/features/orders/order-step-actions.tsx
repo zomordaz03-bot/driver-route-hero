@@ -149,7 +149,7 @@ export function OrderStepActions({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-              <AlertDialogAction onClick={runStep}>{t("common.confirm")}</AlertDialogAction>
+              <AlertDialogAction onClick={() => runStep()}>{t("common.confirm")}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
