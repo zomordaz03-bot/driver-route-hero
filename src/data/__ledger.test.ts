@@ -3,12 +3,14 @@ import { recordCancellation, recordStatusEarnings, applyLedgerToWallet } from "@
 import type { Order } from "@/data/types";
 
 const store = new Map<string, string>();
-(globalThis as any).localStorage = {
+const ls = {
   getItem: (k: string) => store.get(k) ?? null,
   setItem: (k: string, v: string) => void store.set(k, v),
   removeItem: (k: string) => void store.delete(k),
   clear: () => store.clear(),
 };
+(globalThis as any).localStorage = ls;
+(globalThis as any).window = { localStorage: ls, sessionStorage: ls };
 
 const order = {
   id: "o1", code: "A-1", status: "picked_up", deliveryFee: 20, driverPayout: 20,
