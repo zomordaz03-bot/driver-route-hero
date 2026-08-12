@@ -11,10 +11,15 @@ export function OrderTimeline({ order }: { order: Order }) {
   const { t, locale } = useI18n();
   const cancelled = order.status === "cancelled";
   const currentIndex = cancelled ? -1 : flow.indexOf(order.status);
-  const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(order.createdAt));
+  });
+  const timeOf = (step: OrderStatus) => {
+    const event = order.statusHistory?.find((entry) => entry.status === step);
+    if (!event) return null;
+    return formatter.format(new Date(event.at));
+  };
 
   const steps = cancelled ? (["accepted", "cancelled"] as OrderStatus[]) : flow;
 
@@ -52,7 +57,9 @@ export function OrderTimeline({ order }: { order: Order }) {
             >
               {t(`orderStatus.${step}`)}
             </p>
-            {index === 0 ? <p className="text-xs text-muted-foreground">{time}</p> : null}
+            {timeOf(step) ? (
+              <p className="text-xs text-muted-foreground">{timeOf(step)}</p>
+            ) : null}
           </li>
         );
       })}
