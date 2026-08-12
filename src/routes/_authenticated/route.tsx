@@ -1,7 +1,10 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { secureStorage } from "@/lib/storage";
 import { useOrderAlerts } from "@/features/notifications/use-order-alerts";
 import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
+import { useSessionActivity, wipeLocalData } from "@/features/session/security";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -12,7 +15,18 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  const navigate = useNavigate();
+  const expired = useSessionActivity();
   useRealtimeOrders();
   useOrderAlerts();
+
+  useEffect(() => {
+    if (!expired) return;
+    wipeLocalData();
+    toast.error("انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى");
+    navigate({ to: "/login", replace: true });
+  }, [expired, navigate]);
+
   return <Outlet />;
 }
+

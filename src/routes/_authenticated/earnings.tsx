@@ -1,22 +1,38 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Banknote, Coins, Gift, TrendingUp, Wallet as WalletIcon } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from "recharts";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatsSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
+import { Section, Surface, InfoRow } from "@/components/common/section";
+import { StatTile } from "@/components/common/stat-tile";
 import { useI18n } from "@/i18n/i18n-provider";
+import { useBi } from "@/i18n/bilingual";
 import { useEarnings } from "@/features/data-hooks";
+import { readLedger } from "@/data/earnings-ledger";
 import type { EarningsRange } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
   head: () => ({
     meta: [
       { title: "الأرباح — مندوب أهو" },
-      { name: "description", content: "تفصيل أرباحك اليومية والأسبوعية والشهرية مع الحوافز." },
+      { name: "description", content: "لوحة أرباح المندوب: يومي وأسبوعي وشهري مع الحوافز والبقشيش." },
       { property: "og:title", content: "الأرباح — مندوب أهو" },
-      { property: "og:description", content: "اعرف عائدك من كل توصيلة وحافز." },
+      { property: "og:description", content: "اعرف عائدك من كل توصيلة وحافز وبقشيش." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: EarningsPage,
@@ -24,12 +40,66 @@ export const Route = createFileRoute("/_authenticated/earnings")({
 
 function EarningsPage() {
   const { t, formatMoney } = useI18n();
+  const bi = useBi();
   const [range, setRange] = useState<EarningsRange>("today");
   const query = useEarnings(range);
+  const today = useEarnings("today");
+  const week = useEarnings("week");
+  const month = useEarnings("month");
+
+  const ledger = useMemo(() => readLedger(), []);
+  const adjustments = useMemo(
+    () =>
+      ledger
+        .filter((entry) => entry.type === "compensation" || entry.type === "cash_return")
+        .reduce((total, entry) => total + entry.amount, 0),
+    [ledger],
+  );
+  const perOrder = useMemo(() => {
+    const map = new Map<string, { code: string; amount: number; at: string }>();
+    for (const entry of ledger) {
+      if (entry.type === "cash_collected" || entry.type === "cash_return") continue;
+      const found = map.get(entry.orderId);
+      if (found) found.amount = Math.round((found.amount + entry.amount) * 100) / 100;
+      else map.set(entry.orderId, { code: entry.orderCode, amount: entry.amount, at: entry.createdAt });
+    }
+    return [...map.values()].slice(0, 12);
+  }, [ledger]);
+
+  const lifetime =
+    (month.data?.total ?? 0) > 0 ? month.data!.total : (week.data?.total ?? 0);
 
   return (
     <AppShell title={t("earnings.title")}>
-      <Tabs value={range} onValueChange={(v) => setRange(v as EarningsRange)}>
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile
+          tone="primary"
+          icon={<TrendingUp className="size-4" />}
+          label={t("earnings.today")}
+          value={formatMoney(today.data?.total ?? 0)}
+          hint={`${today.data?.deliveries ?? 0} ${t("earnings.deliveries")}`}
+        />
+        <StatTile
+          icon={<Coins className="size-4" />}
+          label={t("earnings.week")}
+          value={formatMoney(week.data?.total ?? 0)}
+          hint={`${week.data?.deliveries ?? 0} ${t("earnings.deliveries")}`}
+        />
+        <StatTile
+          icon={<Banknote className="size-4" />}
+          label={t("earnings.month")}
+          value={formatMoney(month.data?.total ?? 0)}
+          hint={`${month.data?.deliveries ?? 0} ${t("earnings.deliveries")}`}
+        />
+        <StatTile
+          icon={<Gift className="size-4" />}
+          label={bi("إجمالي الأرباح", "Total earnings")}
+          value={formatMoney(lifetime)}
+          hint={bi("آخر 30 يوم", "Last 30 days")}
+        />
+      </div>
+
+      <Tabs className="mt-5" value={range} onValueChange={(v) => setRange(v as EarningsRange)}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="today">{t("earnings.today")}</TabsTrigger>
           <TabsTrigger value="week">{t("earnings.week")}</TabsTrigger>
@@ -44,43 +114,96 @@ function EarningsPage() {
           <ErrorState onRetry={() => query.refetch()} />
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-primary p-5 text-primary-foreground">
-              <p className="text-xs opacity-80">{t("earnings.title")}</p>
-              <p className="mt-1 text-3xl font-extrabold">{formatMoney(query.data.total)}</p>
-              <p className="mt-1 text-xs opacity-80">
-                {query.data.deliveries} {t("earnings.deliveries")}
+            <Surface>
+              <p className="text-xs text-muted-foreground">{bi("منحنى الأرباح", "Earnings trend")}</p>
+              <div className="mt-3 h-44" dir="ltr">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={query.data.series}>
+                    <defs>
+                      <linearGradient id="earn" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.5} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "var(--card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 12,
+                        fontSize: 12,
+                      }}
+                      formatter={(value: number) => formatMoney(value)}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="amount"
+                      stroke="var(--primary)"
+                      strokeWidth={2}
+                      fill="url(#earn)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </Surface>
+
+            <Surface>
+              <h2 className="mb-1 text-sm font-bold">{t("earnings.breakdown")}</h2>
+              <InfoRow label={bi("رسوم التوصيل", "Delivery fees")} value={formatMoney(query.data.base)} />
+              <InfoRow label={t("earnings.tips")} value={formatMoney(query.data.tips)} />
+              <InfoRow label={t("earnings.bonus")} value={formatMoney(query.data.bonus)} />
+              <InfoRow label={bi("تسويات", "Adjustments")} value={formatMoney(adjustments)} />
+              <InfoRow label={bi("الإجمالي", "Total")} value={formatMoney(query.data.total)} strong />
+            </Surface>
+
+            <Surface>
+              <p className="text-xs text-muted-foreground">
+                {bi("التوصيلات لكل فترة", "Deliveries per period")}
               </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="mb-3 text-sm font-bold">{t("earnings.breakdown")}</h2>
-              <div className="space-y-2 text-sm">
-                <Row label={t("earnings.deliveries")} value={formatMoney(query.data.base)} />
-                <Row label={t("earnings.tips")} value={formatMoney(query.data.tips)} />
-                <Row label={t("earnings.bonus")} value={formatMoney(query.data.bonus)} />
+              <div className="mt-3 h-36" dir="ltr">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={query.data.series}>
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} />
+                    <Tooltip
+                      cursor={{ fill: "var(--muted)" }}
+                      contentStyle={{
+                        background: "var(--card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 12,
+                        fontSize: 12,
+                      }}
+                      formatter={(value: number) => formatMoney(value)}
+                    />
+                    <Bar dataKey="amount" fill="var(--accent)" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-            </div>
+            </Surface>
 
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex h-36 items-end gap-2">
-                {query.data.series.map((point) => {
-                  const max = Math.max(...query.data.series.map((s) => s.amount));
-                  return (
-                    <div key={point.label} className="flex flex-1 flex-col items-center gap-1">
-                      <div
-                        className="w-full rounded-t-md bg-primary/70"
-                        style={{ height: `${Math.max(8, (point.amount / max) * 100)}%` }}
-                      />
-                      <span className="text-[10px] text-muted-foreground">{point.label}</span>
+            {perOrder.length ? (
+              <Section title={bi("أرباح كل طلب", "Earnings per order")}>
+                <Surface className="divide-y divide-border p-0">
+                  {perOrder.map((row) => (
+                    <div key={row.code} className="flex items-center justify-between px-4 py-3">
+                      <div>
+                        <p className="text-sm font-bold">#{row.code}</p>
+                        <p className="text-[11px] text-muted-foreground" dir="ltr">
+                          {new Date(row.at).toLocaleString("ar-EG")}
+                        </p>
+                      </div>
+                      <span className="text-sm font-extrabold text-success">
+                        {formatMoney(row.amount)}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  ))}
+                </Surface>
+              </Section>
+            ) : null}
 
             <Button asChild variant="outline" className="h-11 w-full">
               <Link to="/wallet">
-                <Wallet className="size-4" />
+                <WalletIcon className="size-4" />
                 {t("wallet.title")}
               </Link>
             </Button>
@@ -88,14 +211,5 @@ function EarningsPage() {
         )}
       </div>
     </AppShell>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
-    </div>
   );
 }
