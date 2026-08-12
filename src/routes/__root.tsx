@@ -95,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#f59e0b" },
+      { name: "theme-color", content: "#1D4ED8" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
