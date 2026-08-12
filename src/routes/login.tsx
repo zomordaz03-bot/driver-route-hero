@@ -27,16 +27,14 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const { t } = useI18n();
-  const { signIn } = useSession();
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => dataSource.auth.login({ phone, password }),
-    onSuccess: (session) => {
-      signIn(session);
-      navigate({ to: "/home", replace: true });
+    mutationFn: () => dataSource.auth.requestOtp({ phone }),
+    onSuccess: () => {
+      toast.success("تم إرسال كود التحقق إلى هاتفك");
+      navigate({ to: "/otp", search: { phone }, replace: true });
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
@@ -47,7 +45,9 @@ function LoginPage() {
         <AhoLogo className="h-14" />
 
         <h1 className="text-2xl font-extrabold">{t("auth.login")}</h1>
-        <p className="text-sm text-muted-foreground">{t("auth.loginDesc")}</p>
+        <p className="text-sm text-muted-foreground">
+          أدخل رقم هاتف المندوب المسجّل وسنرسل لك كود تحقق.
+        </p>
       </div>
 
       <form
@@ -69,25 +69,12 @@ function LoginPage() {
             required
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">{t("auth.password")}</Label>
-          <Input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
-          {mutation.isPending ? t("common.loading") : t("auth.login")}
+          {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
         </Button>
       </form>
 
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
-        <Link to="/forgot-password" className="text-primary hover:underline">
-          {t("auth.forgot")}
-        </Link>
         <p className="text-muted-foreground">
           {t("auth.noAccount")}{" "}
           <Link to="/register" className="font-semibold text-primary hover:underline">
