@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/common/error-state";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
+import { OrderTimeline } from "@/features/orders/order-timeline";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({
@@ -40,6 +41,11 @@ function OrderDetailsPage() {
             </span>
             <OrderStatusBadge status={query.data.status} />
           </div>
+
+          <section className="rounded-2xl border border-border bg-card p-4">
+            <h2 className="mb-3 text-sm font-bold">{t("orders.timeline")}</h2>
+            <OrderTimeline order={query.data} />
+          </section>
 
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <Party
