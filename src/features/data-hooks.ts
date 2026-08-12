@@ -79,8 +79,8 @@ export function useOrderActions() {
     onSuccess: invalidate,
   });
   const cancel = useMutation({
-    mutationFn: (input: { id: string; reason?: string }) =>
-      dataSource.orders.cancel(input.id, input.reason),
+    mutationFn: (input: { id: string; reason?: string; reasonCode?: string }) =>
+      dataSource.orders.cancel(input.id, input.reason, input.reasonCode),
     onSuccess: invalidate,
   });
 

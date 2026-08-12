@@ -22,6 +22,7 @@ import {
   applyLedgerToSummary,
   applyLedgerToWallet,
   computeOrderEarnings,
+  recordCancellation,
   recordStatusEarnings,
 } from "@/data/earnings-ledger";
 import { localStore, secureStorage } from "@/lib/storage";
@@ -194,8 +195,13 @@ export const ahoDataSource: DataSource = {
       }
       return result;
     },
-    async cancel(id: string) {
-      return ahoDataSource.orders.setStatus(id, "cancelled");
+    async cancel(id: string, reason?: string, reasonCode?: string) {
+      const before = await ahoDataSource.orders.getById(id);
+      const cashCollected = ["picked_up", "on_the_way", "arrived_customer"].includes(before.status);
+      const cancelled = await ahoDataSource.orders.setStatus(id, "cancelled");
+      // Wallet impact depends on why the order was cancelled.
+      recordCancellation(cancelled, { reason, reasonCode, cashCollected });
+      return cancelled;
     },
     async advanceStatus(id: string) {
       const orders = await fetchOrders();
