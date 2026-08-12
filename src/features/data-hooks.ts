@@ -27,15 +27,17 @@ export function useActiveOrder() {
   return useQuery({
     queryKey: queryKeys.activeOrder,
     queryFn: () => withRetry(() => dataSource.orders.getActive()),
-    refetchInterval: 15_000,
+    refetchInterval: 8_000,
     refetchIntervalInBackground: true,
   });
 }
 
-export function useOrder(id: string) {
+export function useOrder(id: string, live = false) {
   return useQuery({
     queryKey: queryKeys.order(id),
     queryFn: () => withRetry(() => dataSource.orders.getById(id)),
+    refetchInterval: live ? 10_000 : false,
+    refetchIntervalInBackground: live,
   });
 }
 
