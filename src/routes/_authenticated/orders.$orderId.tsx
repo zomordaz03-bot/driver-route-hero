@@ -26,6 +26,8 @@ function OrderDetailsPage() {
   const { orderId } = Route.useParams();
   const { t, formatMoney } = useI18n();
   const query = useOrder(orderId);
+  const money = query.data ? computeOrderEarnings(query.data) : null;
+
 
   return (
     <AppShell title={t("orders.details")} showBack>
