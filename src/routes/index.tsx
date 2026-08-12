@@ -32,9 +32,14 @@ function Splash() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const timer = setTimeout(() => navigate({ to: "/login", replace: true }), 1200);
+    const onboarded = localStore.get<boolean>("driver.onboarded");
+    const timer = setTimeout(
+      () => navigate({ to: onboarded ? "/login" : "/onboarding", replace: true }),
+      1200,
+    );
     return () => clearTimeout(timer);
   }, [navigate]);
+
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-primary px-6 text-center">
