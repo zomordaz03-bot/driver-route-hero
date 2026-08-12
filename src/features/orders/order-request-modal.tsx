@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bike, MapPin, Store, Timer } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
@@ -42,9 +42,9 @@ export function OrderRequestModal({
       <DialogContent className="max-w-md gap-0 overflow-hidden rounded-3xl p-0">
 
         <div className="bg-primary px-5 py-4 text-primary-foreground">
-          <p className="text-xs opacity-80">{t("orders.requestHint")}</p>
+          <DialogDescription className="text-xs text-primary-foreground/80">{t("orders.requestHint")}</DialogDescription>
           <div className="flex items-end justify-between">
-            <h2 className="text-lg font-extrabold">{t("orders.request")}</h2>
+            <DialogTitle className="text-lg font-extrabold">{t("orders.request")}</DialogTitle>
             <span className="text-2xl font-extrabold tabular-nums">{seconds}s</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary-foreground/25">
