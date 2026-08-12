@@ -9,7 +9,15 @@ import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
-import { isValidPoint, useDriverLocation, type RoutePath } from "@/features/navigation/geo";
+import {
+  isValidPoint,
+  requestLocationPermission,
+  useDriverLocation,
+  useLocationPermission,
+  type RoutePath,
+} from "@/features/navigation/geo";
+import { isPickupPhase } from "@/features/orders/order-flow";
+import type { TranslationKey } from "@/i18n/translations";
 import { useCoarsePoint, useNavigationSession } from "@/features/navigation/use-navigation-session";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 
@@ -40,12 +48,13 @@ function NavigationPage() {
   const [follow, setFollow] = useState(true);
   const [route, setRoute] = useState<RoutePath | null>(null);
   const nav = useNavigationSession(orderId);
-  const location = useDriverLocation(nav.active);
+  const permission = useLocationPermission();
+  const location = useDriverLocation(true, nav.active ? "precise" : "economy");
   const driverPoint = useCoarsePoint(location.position);
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
 
   useOrderStatusChange(query.data, (status) => {
-    toast.success(`تحديث لحظي: ${t(`orderStatus.${status}`)}`);
+    toast.success(`تحديث لحظي: ${t(`orderStatus.${status}` as TranslationKey)}`);
     if (status === "delivered" || status === "cancelled") void nav.stop();
   });
 
@@ -58,7 +67,7 @@ function NavigationPage() {
     );
 
   const order = query.data;
-  const toStore = order.status === "accepted";
+  const toStore = isPickupPhase(order.status);
   const target = toStore && isValidPoint(order.store.location) ? order.store : order.customer;
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
@@ -112,10 +121,19 @@ function NavigationPage() {
           </button>
         </div>
 
-        {nav.active && location.error ? (
-          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
-            {location.error}
-          </p>
+        {location.error ? (
+          <div className="space-y-2 rounded-xl bg-destructive/10 px-3 py-2">
+            <p className="text-xs font-semibold text-destructive">{location.error}</p>
+            {permission !== "granted" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void requestLocationPermission()}
+              >
+                السماح بالوصول للموقع
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         <Button
