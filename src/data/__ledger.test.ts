@@ -2,6 +2,14 @@ import { expect, test, beforeEach } from "vitest";
 import { recordCancellation, recordStatusEarnings, applyLedgerToWallet } from "@/data/earnings-ledger";
 import type { Order } from "@/data/types";
 
+const store = new Map<string, string>();
+(globalThis as any).localStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+  clear: () => store.clear(),
+};
+
 const order = {
   id: "o1", code: "A-1", status: "picked_up", deliveryFee: 20, driverPayout: 20,
   distanceKm: 5, total: 300, paymentMethod: "cash",
