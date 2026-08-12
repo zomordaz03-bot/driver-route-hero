@@ -67,7 +67,7 @@ export function OrderStepActions({
   const runCancel = (reason?: string) => {
     setConfirmCancel(false);
     cancel.mutate(
-      { id: order.id, reason },
+      { id: order.id, ...(reason ? { reason } : {}) },
       {
         onSuccess: () => toast.success(t("orderStatus.cancelled")),
         onError: (error) => toast.error(toAppError(error).message),

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
-import { Crosshair, LocateFixed, MapPin, Navigation, Phone, Play, Square, Store } from "lucide-react";
+import { Crosshair, LocateFixed, MapPin, Navigation, Phone, Play, Square, Store, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,10 @@ import { isPickupPhase } from "@/features/orders/order-flow";
 import type { TranslationKey } from "@/i18n/translations";
 import { useCoarsePoint, useNavigationSession } from "@/features/navigation/use-navigation-session";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
+import { NAV_STOP_REASONS, ReasonDialog } from "@/features/orders/reason-dialog";
+import { useOrderActions } from "@/features/data-hooks";
+import { canTransition } from "@/features/orders/order-flow";
+import { toAppError } from "@/data/api/client";
 
 const DeliveryMap = lazy(() => import("@/components/map/delivery-map"));
 
@@ -47,6 +51,9 @@ function NavigationPage() {
   const query = useOrder(orderId, true);
   const [follow, setFollow] = useState(true);
   const [route, setRoute] = useState<RoutePath | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const { setStatus } = useOrderActions();
   const nav = useNavigationSession(orderId);
   const permission = useLocationPermission();
   const location = useDriverLocation(true, nav.active ? "precise" : "economy");
@@ -71,6 +78,7 @@ function NavigationPage() {
   const target = toStore && isValidPoint(order.store.location) ? order.store : order.customer;
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
+  const canFinish = canTransition(order.status, "delivered");
   const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString("ar-EG", {
     hour: "2-digit",
     minute: "2-digit",
@@ -141,8 +149,7 @@ function NavigationPage() {
           variant={nav.active ? "outline" : "default"}
           onClick={() => {
             if (nav.active) {
-              void nav.stop();
-              toast.info("تم إلغاء التنقل");
+              setConfirmStop(true);
             } else {
               void nav.start();
               toast.success("بدأ التنقل — حالتك الآن: في التوصيل");
@@ -150,8 +157,56 @@ function NavigationPage() {
           }}
         >
           {nav.active ? <Square className="size-4" /> : <Play className="size-4" />}
-          {nav.active ? "إلغاء التنقل" : "بدء التنقل"}
+          {nav.active ? t("nav.stopConfirm") : "بدء التنقل"}
         </Button>
+
+        {canFinish ? (
+          <Button
+            className="h-12 w-full bg-success text-base text-success-foreground hover:bg-success/90"
+            disabled={setStatus.isPending}
+            onClick={() => setConfirmFinish(true)}
+          >
+            <CheckCircle2 className="size-4" />
+            {t("nav.finish")}
+          </Button>
+        ) : null}
+
+        <ReasonDialog
+          open={confirmStop}
+          onOpenChange={setConfirmStop}
+          title={t("nav.stopTitle")}
+          description={t("nav.stopBody")}
+          reasons={NAV_STOP_REASONS}
+          confirmLabel={t("nav.stopConfirm")}
+          destructive
+          onConfirm={(reason) => {
+            setConfirmStop(false);
+            void nav.stop();
+            toast.info(reason ? `تم إلغاء التنقل — ${reason}` : "تم إلغاء التنقل");
+          }}
+        />
+
+        <ReasonDialog
+          open={confirmFinish}
+          onOpenChange={setConfirmFinish}
+          title={t("nav.finishTitle")}
+          description={t("nav.finishBody")}
+          confirmLabel={t("nav.finish")}
+          pending={setStatus.isPending}
+          onConfirm={() => {
+            setConfirmFinish(false);
+            setStatus.mutate(
+              { id: order.id, status: "delivered" },
+              {
+                onSuccess: () => {
+                  void nav.stop();
+                  toast.success(t("orderStatus.delivered"));
+                },
+                onError: (error) => toast.error(toAppError(error).message),
+              },
+            );
+          }}
+        />
 
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-2xl border border-border bg-card p-4">
