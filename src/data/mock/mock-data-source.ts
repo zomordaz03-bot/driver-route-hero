@@ -80,6 +80,10 @@ export const mockDataSource: DataSource = {
       if (!phone) throw new AppError("رقم الهاتف مطلوب", "validation");
       return delay({ otpRequired: true as const, phone });
     },
+    async requestOtp({ phone }) {
+      if (!phone) throw new AppError("رقم الهاتف مطلوب", "validation");
+      return delay({ otpRequired: true as const, phone });
+    },
     async verifyOtp({ code }) {
       if (code.length !== 6) throw new AppError("الكود غير صحيح", "validation");
       const driver = db().driver;
