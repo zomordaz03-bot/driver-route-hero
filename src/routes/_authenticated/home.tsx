@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Star, Package, Wallet, TrendingUp, Power, LifeBuoy, History } from "lucide-react";
+import {
+  Star,
+  Package,
+  Wallet,
+  TrendingUp,
+  Power,
+  LifeBuoy,
+  History,
+  ShieldAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -11,6 +20,8 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useSession } from "@/features/session/session-context";
 import { useActiveOrder, useEarnings } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
+import { Section, Surface } from "@/components/common/section";
+import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -116,8 +127,8 @@ function HomePage() {
             />
             <ProgressStat
               label={t("home.completion")}
-              value={`${Math.round(driver.completionRate * 100)}%`}
-              percent={driver.completionRate * 100}
+              value={`${earnings.data?.deliveries ?? 0}`}
+              percent={Math.min(100, (earnings.data?.deliveries ?? 0) * 10)}
             />
             <ProgressStat
               label={t("home.rating")}
