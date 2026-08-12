@@ -10,18 +10,27 @@ import { fetchRoute, type RoutePath } from "@/features/navigation/geo";
  * Must be loaded lazily behind <ClientOnly> — Leaflet touches window at import time.
  */
 
+const SVG = {
+  store:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 11v9h14v-9"/></svg>',
+  home:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
+  driver:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-9h3"/><path d="M5 8h5"/></svg>',
+};
+
 function pinIcon(background: string, glyph: string) {
   return L.divIcon({
     className: "",
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:${background};color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.28);border:2px solid #fff">${glyph}</div>`,
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:${background};color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28);border:2px solid #fff">${glyph}</div>`,
     iconSize: [32, 32],
     iconAnchor: [16, 16],
   });
 }
 
-const storeIcon = pinIcon("#F59E0B", "🏪");
-const customerIcon = pinIcon("#1D4ED8", "🏠");
-const driverIcon = pinIcon("#16a34a", "🛵");
+const storeIcon = pinIcon("#F59E0B", SVG.store);
+const customerIcon = pinIcon("#1D4ED8", SVG.home);
+const driverIcon = pinIcon("#16a34a", SVG.driver);
 
 function FitBounds({ points, follow }: { points: GeoPoint[]; follow: GeoPoint | null }) {
   const map = useMap();
