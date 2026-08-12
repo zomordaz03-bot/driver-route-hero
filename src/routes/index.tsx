@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Truck } from "lucide-react";
+import { AhoLogo } from "@/components/common/aho-logo";
 import { secureStorage } from "@/lib/storage";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useNavigate } from "@tanstack/react-router";
@@ -38,8 +38,8 @@ function Splash() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-primary px-6 text-center">
-      <div className="flex size-20 items-center justify-center rounded-3xl bg-primary-foreground/10 ring-1 ring-primary-foreground/20">
-        <Truck className="size-10 text-primary-foreground" />
+      <div className="flex items-center justify-center rounded-3xl bg-primary-foreground px-6 py-5 shadow-lg">
+        <AhoLogo className="h-16" />
       </div>
       <h1 className="text-2xl font-extrabold text-primary-foreground">{t("app.name")}</h1>
       <p className="text-sm text-primary-foreground/80">{t("app.tagline")}</p>
