@@ -47,7 +47,7 @@ export interface OrdersRepository {
   advanceStatus(id: string): Promise<Order>;
   /** Explicit lifecycle transition; rejects invalid state changes. */
   setStatus(id: string, status: OrderStatus): Promise<Order>;
-  cancel(id: string, reason?: string): Promise<Order>;
+  cancel(id: string, reason?: string, reasonCode?: string): Promise<Order>;
   listHistory(cursor?: number): Promise<Page<Order>>;
 }
 
