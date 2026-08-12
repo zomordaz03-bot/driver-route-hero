@@ -49,11 +49,13 @@ function ProfilePage() {
         <Separator />
         <Row label={t("auth.city")} value={driver?.city ?? "—"} />
         <Separator />
-        <Row
-          label={t("profile.documents")}
-          value={driver?.documentsVerified ? "موثقة" : "قيد المراجعة"}
-          icon={driver?.documentsVerified ? <BadgeCheck className="size-4 text-success" /> : null}
-        />
+        <Link to="/verification" className="flex items-center justify-between gap-2 py-1">
+          <span className="text-muted-foreground">{t("profile.documents")}</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            {driver?.documentsVerified ? <BadgeCheck className="size-4 text-success" /> : null}
+            {driver?.documentsVerified ? t("profile.verified") : t("verify.pending")}
+          </span>
+        </Link>
         <Separator />
         <Row
           label={t("profile.joined")}

@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MessageCircle, Phone } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { LifeBuoy, MessageCircle, Phone } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +10,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Section, Surface } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
 
 const faqs = [
@@ -33,9 +38,20 @@ export const Route = createFileRoute("/_authenticated/support")({
 
 function SupportPage() {
   const { t } = useI18n();
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+
   return (
     <AppShell title={t("support.title")} showBack>
-      <p className="text-sm text-muted-foreground">{t("support.desc")}</p>
+      <Surface className="flex animate-fade-up items-center gap-3">
+        <span className="flex size-11 items-center justify-center rounded-xl bg-primary/12 text-primary">
+          <LifeBuoy className="size-5" />
+        </span>
+        <div>
+          <p className="text-sm font-bold">{t("support.contact")}</p>
+          <p className="text-xs text-muted-foreground">{t("support.contactDesc")}</p>
+        </div>
+      </Surface>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button asChild className="h-11">
@@ -52,7 +68,8 @@ function SupportPage() {
         </Button>
       </div>
 
-      <h2 className="mt-6 text-sm font-bold text-muted-foreground">{t("support.faq")}</h2>
+      <Section title={t("support.helpCenter")}>
+      <p className="-mt-1 mb-1 text-xs text-muted-foreground">{t("support.faqDesc")}</p>
       <Accordion type="single" collapsible className="mt-2">
         {faqs.map((item, i) => (
           <AccordionItem key={i} value={`faq-${i}`}>
@@ -61,6 +78,36 @@ function SupportPage() {
           </AccordionItem>
         ))}
       </Accordion>
+      </Section>
+
+      <Section title={t("support.report")}>
+        <Surface className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t("support.reportDesc")}</p>
+          <Input
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder={t("support.subject")}
+            className="h-11"
+          />
+          <Textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={t("support.message")}
+            rows={4}
+          />
+          <Button
+            className="h-11 w-full"
+            disabled={subject.trim() === "" || message.trim() === ""}
+            onClick={() => {
+              setSubject("");
+              setMessage("");
+              toast.success(t("support.sent"));
+            }}
+          >
+            {t("common.send")}
+          </Button>
+        </Surface>
+      </Section>
     </AppShell>
   );
 }
