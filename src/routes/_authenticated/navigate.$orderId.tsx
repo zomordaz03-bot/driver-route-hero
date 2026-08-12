@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
-import { Crosshair, LocateFixed, MapPin, Navigation, Phone, Store } from "lucide-react";
+import { Crosshair, LocateFixed, MapPin, Navigation, Phone, Play, Square, Store } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/common/skeletons";
@@ -9,6 +10,8 @@ import { ErrorState } from "@/components/common/error-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
 import { isValidPoint, useDriverLocation, type RoutePath } from "@/features/navigation/geo";
+import { useCoarsePoint, useNavigationSession } from "@/features/navigation/use-navigation-session";
+import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 
 const DeliveryMap = lazy(() => import("@/components/map/delivery-map"));
 
@@ -33,10 +36,18 @@ function MapFallback() {
 function NavigationPage() {
   const { orderId } = Route.useParams();
   const { t } = useI18n();
-  const query = useOrder(orderId);
+  const query = useOrder(orderId, true);
   const [follow, setFollow] = useState(true);
   const [route, setRoute] = useState<RoutePath | null>(null);
-  const location = useDriverLocation(true);
+  const nav = useNavigationSession(orderId);
+  const location = useDriverLocation(nav.active);
+  const driverPoint = useCoarsePoint(location.position);
+  const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
+
+  useOrderStatusChange(query.data, (status) => {
+    toast.success(`تحديث لحظي: ${t(`orderStatus.${status}`)}`);
+    if (status === "delivered" || status === "cancelled") void nav.stop();
+  });
 
   if (query.isPending) return <AppShellWrap><ListSkeleton count={2} /></AppShellWrap>;
   if (query.isError)
@@ -51,19 +62,42 @@ function NavigationPage() {
   const target = toStore && isValidPoint(order.store.location) ? order.store : order.customer;
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
+  const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString("ar-EG", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
     <AppShellWrap>
       <div className="space-y-4">
+        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2">
+          <span
+            className={`flex items-center gap-2 text-xs font-bold ${nav.active ? "text-success" : "text-muted-foreground"}`}
+          >
+            <span className="relative flex size-2">
+              {nav.active ? (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-70" />
+              ) : null}
+              <span
+                className={`relative inline-flex size-2 rounded-full ${nav.active ? "bg-success" : "bg-muted-foreground"}`}
+              />
+            </span>
+            {nav.active ? "التنقل جارٍ — الحالة: في التوصيل" : "التنقل متوقف"}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            {query.isFetching ? "جارٍ التحديث…" : `آخر تحديث ${updatedAgo}`}
+          </span>
+        </div>
+
         <div className="relative h-72 overflow-hidden rounded-2xl border border-border">
           <ClientOnly fallback={<MapFallback />}>
             <Suspense fallback={<MapFallback />}>
               <DeliveryMap
                 store={isValidPoint(order.store.location) ? order.store.location : null}
                 customer={order.customer.location}
-                driver={location.position}
+                driver={driverPoint}
                 toStore={toStore}
-                followDriver={follow}
+                followDriver={follow && nav.active}
                 onRoute={setRoute}
               />
             </Suspense>
@@ -78,13 +112,30 @@ function NavigationPage() {
           </button>
         </div>
 
-        {location.error ? (
+        {nav.active && location.error ? (
           <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
             {location.error}
           </p>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3">
+        <Button
+          className="h-12 w-full text-base"
+          variant={nav.active ? "outline" : "default"}
+          onClick={() => {
+            if (nav.active) {
+              void nav.stop();
+              toast.info("تم إلغاء التنقل");
+            } else {
+              void nav.start();
+              toast.success("بدأ التنقل — حالتك الآن: في التوصيل");
+            }
+          }}
+        >
+          {nav.active ? <Square className="size-4" /> : <Play className="size-4" />}
+          {nav.active ? "إلغاء التنقل" : "بدء التنقل"}
+        </Button>
+
+        <div className="grid grid-cols-3 gap-3">
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">المسافة المتبقية</p>
             <p className="mt-1 text-lg font-extrabold">
@@ -92,10 +143,14 @@ function NavigationPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">الوقت المتوقع</p>
+            <p className="text-xs text-muted-foreground">الوقت المتبقي</p>
             <p className="mt-1 text-lg font-extrabold">
               {etaMinutes} {t("common.min")}
             </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">وقت الوصول</p>
+            <p className="mt-1 text-lg font-extrabold">{arrival}</p>
           </div>
         </div>
 
