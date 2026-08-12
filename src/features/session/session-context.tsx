@@ -41,10 +41,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await dataSource.auth.logout().catch(() => undefined);
+    wipeLocalData();
     secureStorage.clearToken();
     localStore.remove(DRIVER_KEY);
     setDriver(null);
   }, []);
+
 
   const setAvailability = useCallback(
     async (status: DriverAvailability) => {
