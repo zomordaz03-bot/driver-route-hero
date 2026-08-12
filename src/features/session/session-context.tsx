@@ -1,0 +1,77 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { dataSource } from "@/data";
+import type { Driver, DriverAvailability, Session } from "@/data/types";
+import { localStore, secureStorage } from "@/lib/storage";
+
+type SessionValue = {
+  hydrated: boolean;
+  driver: Driver | null;
+  isAuthenticated: boolean;
+  signIn: (session: Session) => void;
+  signOut: () => Promise<void>;
+  setAvailability: (status: DriverAvailability) => Promise<void>;
+  updateDriver: (driver: Driver) => void;
+};
+
+const SessionContext = createContext<SessionValue | null>(null);
+const DRIVER_KEY = "driver.profile";
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [driver, setDriver] = useState<Driver | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    const token = secureStorage.getToken();
+    const cached = localStore.get<Driver>(DRIVER_KEY);
+    if (token && cached) setDriver(cached);
+    setHydrated(true);
+  }, []);
+
+  const signIn = useCallback((session: Session) => {
+    secureStorage.setToken(session.token);
+    localStore.set(DRIVER_KEY, session.driver);
+    setDriver(session.driver);
+  }, []);
+
+  const updateDriver = useCallback((next: Driver) => {
+    localStore.set(DRIVER_KEY, next);
+    setDriver(next);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await dataSource.auth.logout().catch(() => undefined);
+    secureStorage.clearToken();
+    localStore.remove(DRIVER_KEY);
+    setDriver(null);
+  }, []);
+
+  const setAvailability = useCallback(
+    async (status: DriverAvailability) => {
+      const updated = await dataSource.driver.setAvailability(status);
+      updateDriver(updated);
+    },
+    [updateDriver],
+  );
+
+  const value = useMemo<SessionValue>(
+    () => ({
+      hydrated,
+      driver,
+      isAuthenticated: driver !== null,
+      signIn,
+      signOut,
+      setAvailability,
+      updateDriver,
+    }),
+    [hydrated, driver, signIn, signOut, setAvailability, updateDriver],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession() {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error("useSession must be used within SessionProvider");
+  return ctx;
+}

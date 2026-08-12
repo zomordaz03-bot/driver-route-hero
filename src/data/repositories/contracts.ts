@@ -1,0 +1,63 @@
+import type {
+  AppNotification,
+  Driver,
+  DriverAvailability,
+  EarningsRange,
+  EarningsSummary,
+  Order,
+  Page,
+  Session,
+  Wallet,
+} from "../types";
+
+/**
+ * Data contracts for the driver app.
+ * The mock implementation satisfies these today; the aho5-backed
+ * implementation will replace it without touching any UI code.
+ */
+export interface AuthRepository {
+  login(input: { phone: string; password: string }): Promise<Session>;
+  register(input: {
+    fullName: string;
+    phone: string;
+    nationalId: string;
+    city: string;
+    vehicle: string;
+  }): Promise<{ otpRequired: true; phone: string }>;
+  verifyOtp(input: { phone: string; code: string }): Promise<Session>;
+  requestPasswordReset(input: { phone: string }): Promise<{ sent: true }>;
+  logout(): Promise<void>;
+}
+
+export interface DriverRepository {
+  getProfile(): Promise<Driver>;
+  setAvailability(status: DriverAvailability): Promise<Driver>;
+}
+
+export interface OrdersRepository {
+  listAvailable(cursor?: number): Promise<Page<Order>>;
+  getActive(): Promise<Order | null>;
+  getById(id: string): Promise<Order>;
+  accept(id: string): Promise<Order>;
+  reject(id: string): Promise<void>;
+  advanceStatus(id: string): Promise<Order>;
+  listHistory(cursor?: number): Promise<Page<Order>>;
+}
+
+export interface EarningsRepository {
+  getSummary(range: EarningsRange): Promise<EarningsSummary>;
+  getWallet(): Promise<Wallet>;
+}
+
+export interface NotificationsRepository {
+  list(cursor?: number): Promise<Page<AppNotification>>;
+  markAllRead(): Promise<void>;
+}
+
+export interface DataSource {
+  auth: AuthRepository;
+  driver: DriverRepository;
+  orders: OrdersRepository;
+  earnings: EarningsRepository;
+  notifications: NotificationsRepository;
+}

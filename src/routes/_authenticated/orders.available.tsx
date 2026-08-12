@@ -1,0 +1,83 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { AppShell } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/common/skeletons";
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { useI18n } from "@/i18n/i18n-provider";
+import { useAvailableOrders, useOrderActions } from "@/features/data-hooks";
+import { OrderCard } from "@/features/orders/order-card";
+import { useSession } from "@/features/session/session-context";
+import { toAppError } from "@/data/api/client";
+
+export const Route = createFileRoute("/_authenticated/orders/available")({
+  head: () => ({
+    meta: [
+      { title: "الطلبات المتاحة — مندوب أهو" },
+      { name: "description", content: "استعرض الطلبات القريبة منك واقبل ما يناسب مسارك." },
+      { property: "og:title", content: "الطلبات المتاحة — مندوب أهو" },
+      { property: "og:description", content: "طلبات قريبة منك بعائد واضح قبل القبول." },
+    ],
+  }),
+  component: AvailableOrdersPage,
+});
+
+function AvailableOrdersPage() {
+  const { t } = useI18n();
+  const { driver, setAvailability } = useSession();
+  const query = useAvailableOrders();
+  const { accept, reject } = useOrderActions();
+
+  const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const offline = driver?.availability === "offline";
+
+  return (
+    <AppShell title={t("orders.available")}>
+      {offline ? (
+        <EmptyState
+          title={t("status.offline")}
+          description={t("home.offlineHint")}
+          action={
+            <Button size="sm" onClick={() => setAvailability("online")}>
+              {t("status.goOnline")}
+            </Button>
+          }
+        />
+      ) : query.isPending ? (
+        <ListSkeleton />
+      ) : query.isError ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : orders.length === 0 ? (
+        <EmptyState title={t("orders.noAvailable")} />
+      ) : (
+        <div className="space-y-3">
+          {orders.map((order) => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              busy={accept.isPending || reject.isPending}
+              onAccept={() =>
+                accept.mutate(order.id, {
+                  onSuccess: () => toast.success(t("orderStatus.accepted")),
+                  onError: (e) => toast.error(toAppError(e).message),
+                })
+              }
+              onReject={() => reject.mutate(order.id)}
+            />
+          ))}
+          {query.hasNextPage ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => query.fetchNextPage()}
+              disabled={query.isFetchingNextPage}
+            >
+              {query.isFetchingNextPage ? t("common.loading") : t("common.more")}
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </AppShell>
+  );
+}
