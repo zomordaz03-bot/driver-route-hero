@@ -193,7 +193,7 @@ export const mockDataSource: DataSource = {
       return listWithdrawals();
     },
     async requestWithdrawal(input) {
-      await delay();
+      await delay(undefined);
       return saveWithdrawal(input);
     },
   },
