@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AhoLogo } from "@/components/common/aho-logo";
-import { secureStorage } from "@/lib/storage";
+import { localStore, secureStorage } from "@/lib/storage";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useNavigate } from "@tanstack/react-router";
 
