@@ -144,10 +144,11 @@ function toTransaction(entry: LedgerEntry): WalletTransaction {
 }
 
 /** Merges ledger entries on top of a backend/base wallet snapshot. */
-export function applyLedgerToWallet(base: Wallet): Wallet {
+export function applyLedgerToWallet(base: Wallet, settledOrderIds: Iterable<string> = []): Wallet {
   const entries = readLedger();
   const known = new Set(base.transactions.map((tx) => tx.id));
-  const fresh = entries.filter((entry) => !known.has(entry.id));
+  const settled = new Set(settledOrderIds);
+  const fresh = entries.filter((entry) => !known.has(entry.id) && !settled.has(entry.orderId));
 
   const earned = fresh
     .filter((entry) => entry.type === "delivery" || entry.type === "bonus")
@@ -185,9 +186,16 @@ function bucketLabel(iso: string, range: EarningsRange): string {
 }
 
 /** Adds ledger earnings to a base summary so a delivery shows up instantly. */
-export function applyLedgerToSummary(base: EarningsSummary, range: EarningsRange): EarningsSummary {
+export function applyLedgerToSummary(
+  base: EarningsSummary,
+  range: EarningsRange,
+  settledOrderIds: Iterable<string> = [],
+): EarningsSummary {
   const from = rangeStart(range);
-  const entries = readLedger().filter((entry) => new Date(entry.createdAt).getTime() >= from);
+  const settled = new Set(settledOrderIds);
+  const entries = readLedger().filter(
+    (entry) => new Date(entry.createdAt).getTime() >= from && !settled.has(entry.orderId),
+  );
   if (!entries.length) return base;
 
   const delivery = entries.filter((entry) => entry.type === "delivery");
