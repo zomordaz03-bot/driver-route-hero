@@ -6,14 +6,20 @@ const availabilityStyles: Record<DriverAvailability, string> = {
   offline: "bg-muted text-muted-foreground",
   online: "bg-success/15 text-success",
   busy: "bg-warning/20 text-warning",
+  on_pickup: "bg-warning/15 text-warning",
   on_delivery: "bg-info/15 text-info",
 };
 
 const orderStatusStyles: Record<OrderStatus, string> = {
   pending: "bg-warning/20 text-warning",
+  offered: "bg-warning/20 text-warning",
   accepted: "bg-info/15 text-info",
-  picked_up: "bg-info/15 text-info",
-  delivering: "bg-primary/15 text-primary",
+  rejected: "bg-muted text-muted-foreground",
+  arriving_pickup: "bg-info/15 text-info",
+  arrived_pickup: "bg-info/15 text-info",
+  picked_up: "bg-primary/15 text-primary",
+  on_the_way: "bg-primary/15 text-primary",
+  arrived_customer: "bg-primary/15 text-primary",
   delivered: "bg-success/15 text-success",
   cancelled: "bg-destructive/10 text-destructive",
 };

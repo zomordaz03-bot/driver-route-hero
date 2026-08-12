@@ -3,7 +3,9 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order, OrderStatus } from "@/data/types";
 
-const flow: OrderStatus[] = ["pending", "accepted", "picked_up", "delivering", "delivered"];
+import { DELIVERY_FLOW } from "./order-flow";
+
+const flow: OrderStatus[] = DELIVERY_FLOW;
 
 export function OrderTimeline({ order }: { order: Order }) {
   const { t, locale } = useI18n();
@@ -14,7 +16,7 @@ export function OrderTimeline({ order }: { order: Order }) {
     minute: "2-digit",
   }).format(new Date(order.createdAt));
 
-  const steps = cancelled ? (["pending", "cancelled"] as OrderStatus[]) : flow;
+  const steps = cancelled ? (["accepted", "cancelled"] as OrderStatus[]) : flow;
 
   return (
     <ol className="relative space-y-4 ps-7">

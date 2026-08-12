@@ -78,6 +78,7 @@ function makeOrder(i: number, status: Order["status"], createdAt: string): Order
     paymentMethod: i % 3 === 0 ? "card" : "cash",
     distanceKm: Number((1.8 + (i % 6) * 0.7).toFixed(1)),
     etaMinutes: 12 + (i % 5) * 4,
+    statusHistory: [{ status, at: createdAt }],
   };
 }
 
