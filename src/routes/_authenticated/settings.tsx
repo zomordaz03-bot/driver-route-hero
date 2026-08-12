@@ -1,22 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { toast } from "sonner";
+import { Bell, Megaphone, Package, ShieldCheck, Store, User, Wallet as WalletIcon, XCircle } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { Surface, Section } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
+import { useBi } from "@/i18n/bilingual";
 import { useTheme } from "@/features/theme/theme-provider";
 import { notificationService } from "@/features/notifications/notification-service";
+import { useNotificationPreferences } from "@/features/notifications/preferences";
+import type { NotificationPreferences } from "@/features/notifications/preferences";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "الإعدادات — مندوب أهو" },
-      { name: "description", content: "غيّر اللغة، المظهر، وإعدادات التنبيهات." },
+      { name: "description", content: "اللغة، المظهر، وتفضيلات الإشعارات لكل نوع تنبيه." },
       { property: "og:title", content: "الإعدادات — مندوب أهو" },
       { property: "og:description", content: "تحكم كامل في تجربة التطبيق." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SettingsPage,
@@ -24,25 +31,31 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
+  const bi = useBi();
   const { theme, setTheme } = useTheme();
-  const [sound, setSound] = useState(true);
+  const { prefs, setPreference } = useNotificationPreferences();
+
+  const rows: { key: keyof NotificationPreferences; label: string; icon: React.ReactNode }[] = [
+    { key: "order_new", label: bi("طلب توصيل جديد", "New delivery request"), icon: <Package className="size-4" /> },
+    { key: "order_accepted", label: bi("قبول الطلب", "Order accepted"), icon: <Package className="size-4" /> },
+    { key: "order_cancelled", label: bi("إلغاء الطلب", "Order cancelled"), icon: <XCircle className="size-4" /> },
+    { key: "customer", label: bi("تحديثات العميل", "Customer updates"), icon: <User className="size-4" /> },
+    { key: "restaurant", label: bi("تحديثات المتجر", "Restaurant updates"), icon: <Store className="size-4" /> },
+    { key: "earnings", label: bi("تحديثات الأرباح", "Earnings updates"), icon: <WalletIcon className="size-4" /> },
+    { key: "promo", label: bi("العروض والحوافز", "Promotions"), icon: <Megaphone className="size-4" /> },
+    { key: "system", label: bi("إعلانات النظام", "System announcements"), icon: <Bell className="size-4" /> },
+  ];
 
   return (
     <AppShell title={t("settings.title")}>
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+      <Surface className="space-y-4">
         <div>
           <Label className="text-sm font-bold">{t("settings.language")}</Label>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button
-              variant={locale === "ar" ? "default" : "outline"}
-              onClick={() => setLocale("ar")}
-            >
+            <Button variant={locale === "ar" ? "default" : "outline"} onClick={() => setLocale("ar")}>
               العربية
             </Button>
-            <Button
-              variant={locale === "en" ? "default" : "outline"}
-              onClick={() => setLocale("en")}
-            >
+            <Button variant={locale === "en" ? "default" : "outline"} onClick={() => setLocale("en")}>
               English
             </Button>
           </div>
@@ -69,28 +82,56 @@ function SettingsPage() {
             </Button>
           </div>
         </div>
+      </Surface>
 
-        <Separator />
+      <Section title={t("settings.notifications")}>
+        <Surface className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {bi("فعّل إشعارات النظام لتصلك الطلبات فورًا.", "Enable system push to get orders instantly.")}
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                const result = await notificationService.requestPermission();
+                toast[result === "granted" ? "success" : "error"](result);
+              }}
+            >
+              {bi("تفعيل", "Enable")}
+            </Button>
+          </div>
+          <Separator />
+          {rows.map((row) => (
+            <div key={row.key} className="flex items-center justify-between gap-3">
+              <Label className="flex items-center gap-2 text-sm">
+                <span className="text-primary">{row.icon}</span>
+                {row.label}
+              </Label>
+              <Switch
+                checked={prefs[row.key]}
+                onCheckedChange={(value) => setPreference(row.key, value)}
+              />
+            </div>
+          ))}
+          <Separator />
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">{t("settings.sound")}</Label>
+            <Switch checked={prefs.sound} onCheckedChange={(v) => setPreference("sound", v)} />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">{bi("الاهتزاز", "Vibration")}</Label>
+            <Switch checked={prefs.vibrate} onCheckedChange={(v) => setPreference("vibrate", v)} />
+          </div>
+        </Surface>
+      </Section>
 
-        <div className="flex items-center justify-between">
-          <Label className="text-sm font-bold">{t("settings.notifications")}</Label>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              const result = await notificationService.requestPermission();
-              toast[result === "granted" ? "success" : "error"](result);
-            }}
-          >
-            {t("common.confirm")}
-          </Button>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <Label className="text-sm font-bold">{t("settings.sound")}</Label>
-          <Switch checked={sound} onCheckedChange={setSound} />
-        </div>
-      </section>
+      <Button asChild variant="outline" className="mt-4 h-11 w-full">
+        <Link to="/security">
+          <ShieldCheck className="size-4" />
+          {bi("الأمان والخصوصية", "Safety & security")}
+        </Link>
+      </Button>
     </AppShell>
   );
 }
