@@ -61,40 +61,74 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="mt-4">
+      {driver && !driver.documentsVerified ? (
+        <Link
+          to="/verification"
+          className="mt-4 flex animate-fade-up items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+        >
+          <ShieldAlert className="size-5 shrink-0 text-warning" />
+          <span className="flex-1 text-xs">
+            <span className="block text-sm font-bold">{t("verify.pending")}</span>
+            <span className="text-muted-foreground">{t("verify.desc")}</span>
+          </span>
+        </Link>
+      ) : null}
+
+      <Section>
         {earnings.isPending ? (
           <StatsSkeleton />
         ) : earnings.isError ? (
           <ErrorState onRetry={() => earnings.refetch()} />
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <StatCard
+            <StatTile
               icon={<Wallet className="size-4" />}
               label={t("home.todayEarnings")}
               value={formatMoney(earnings.data.total)}
-              highlight
+              tone="primary"
             />
-            <StatCard
+            <StatTile
               icon={<Package className="size-4" />}
               label={t("home.todayOrders")}
               value={String(earnings.data.deliveries)}
             />
-            <StatCard
+            <StatTile
               icon={<Star className="size-4" />}
               label={t("home.rating")}
               value={driver ? driver.rating.toFixed(2) : "—"}
             />
-            <StatCard
+            <StatTile
               icon={<TrendingUp className="size-4" />}
               label={t("home.acceptance")}
               value={driver ? `${Math.round(driver.acceptanceRate * 100)}%` : "—"}
             />
           </div>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-bold text-muted-foreground">{t("home.activeOrder")}</h2>
+      {driver ? (
+        <Section title={t("home.performance")}>
+          <Surface className="space-y-4">
+            <ProgressStat
+              label={t("home.acceptance")}
+              value={`${Math.round(driver.acceptanceRate * 100)}%`}
+              percent={driver.acceptanceRate * 100}
+            />
+            <ProgressStat
+              label={t("home.completion")}
+              value={`${Math.round(driver.completionRate * 100)}%`}
+              percent={driver.completionRate * 100}
+            />
+            <ProgressStat
+              label={t("home.rating")}
+              value={driver.rating.toFixed(2)}
+              percent={(driver.rating / 5) * 100}
+            />
+          </Surface>
+        </Section>
+      ) : null}
+
+      <Section title={t("home.activeOrder")}>
         {active.isPending ? (
           <ListSkeleton count={1} />
         ) : active.isError ? (
@@ -112,10 +146,9 @@ function HomePage() {
             }
           />
         )}
-      </section>
+      </Section>
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-bold text-muted-foreground">{t("home.quickActions")}</h2>
+      <Section title={t("home.quickActions")}>
         <div className="grid grid-cols-3 gap-3">
           <QuickAction to="/wallet" label={t("wallet.title")} icon={<Wallet className="size-5" />} />
           <QuickAction
@@ -129,10 +162,11 @@ function HomePage() {
             icon={<LifeBuoy className="size-5" />}
           />
         </div>
-      </section>
+      </Section>
     </AppShell>
   );
 }
+
 
 function StatCard({
   icon,
