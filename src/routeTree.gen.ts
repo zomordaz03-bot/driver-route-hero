@@ -31,6 +31,7 @@ import { Route as AuthenticatedOrdersAvailableRouteImport } from './routes/_auth
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet.index'
 import { Route as AuthenticatedWalletWithdrawRouteImport } from './routes/_authenticated/wallet.withdraw'
 import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
+import { Route as ApiRealtimeOrdersRouteImport } from './routes/api/realtime.orders'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -149,6 +150,11 @@ const ApiProxySplatRoute = ApiProxySplatRouteImport.update({
   path: '/api/proxy/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRealtimeOrdersRoute = ApiRealtimeOrdersRouteImport.update({
+  id: '/api/realtime/orders',
+  path: '/api/realtime/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
+  '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
 }
 export interface FileRoutesByTo {
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
+  '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
 }
 export interface FileRoutesById {
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/_authenticated/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/_authenticated/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
+  '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
 }
 export interface FileRouteTypes {
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/orders/available'
     | '/wallet/withdraw'
     | '/api/proxy/$'
+    | '/api/realtime/orders'
     | '/wallet/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -267,6 +277,7 @@ export interface FileRouteTypes {
     | '/orders/available'
     | '/wallet/withdraw'
     | '/api/proxy/$'
+    | '/api/realtime/orders'
     | '/wallet'
   id:
     | '__root__'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/_authenticated/orders/available'
     | '/_authenticated/wallet/withdraw'
     | '/api/proxy/$'
+    | '/api/realtime/orders'
     | '/_authenticated/wallet/'
   fileRoutesById: FileRoutesById
 }
@@ -303,6 +315,7 @@ export interface RootRouteChildren {
   OtpRoute: typeof OtpRoute
   RegisterRoute: typeof RegisterRoute
   ApiProxySplatRoute: typeof ApiProxySplatRoute
+  ApiRealtimeOrdersRoute: typeof ApiRealtimeOrdersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -461,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProxySplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/realtime/orders': {
+      id: '/api/realtime/orders'
+      path: '/api/realtime/orders'
+      fullPath: '/api/realtime/orders'
+      preLoaderRoute: typeof ApiRealtimeOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -510,7 +530,18 @@ const rootRouteChildren: RootRouteChildren = {
   OtpRoute: OtpRoute,
   RegisterRoute: RegisterRoute,
   ApiProxySplatRoute: ApiProxySplatRoute,
+  ApiRealtimeOrdersRoute: ApiRealtimeOrdersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
