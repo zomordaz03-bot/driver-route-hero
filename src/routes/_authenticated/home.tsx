@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Star, Package, Wallet, TrendingUp, Power, LifeBuoy, History } from "lucide-react";
+import {
+  Star,
+  Package,
+  Wallet,
+  TrendingUp,
+  Power,
+  LifeBuoy,
+  History,
+  ShieldAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -11,6 +20,8 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useSession } from "@/features/session/session-context";
 import { useActiveOrder, useEarnings } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
+import { Section, Surface } from "@/components/common/section";
+import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -61,40 +72,74 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="mt-4">
+      {driver && !driver.documentsVerified ? (
+        <Link
+          to="/verification"
+          className="mt-4 flex animate-fade-up items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+        >
+          <ShieldAlert className="size-5 shrink-0 text-warning" />
+          <span className="flex-1 text-xs">
+            <span className="block text-sm font-bold">{t("verify.pending")}</span>
+            <span className="text-muted-foreground">{t("verify.desc")}</span>
+          </span>
+        </Link>
+      ) : null}
+
+      <Section>
         {earnings.isPending ? (
           <StatsSkeleton />
         ) : earnings.isError ? (
           <ErrorState onRetry={() => earnings.refetch()} />
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <StatCard
+            <StatTile
               icon={<Wallet className="size-4" />}
               label={t("home.todayEarnings")}
               value={formatMoney(earnings.data.total)}
-              highlight
+              tone="primary"
             />
-            <StatCard
+            <StatTile
               icon={<Package className="size-4" />}
               label={t("home.todayOrders")}
               value={String(earnings.data.deliveries)}
             />
-            <StatCard
+            <StatTile
               icon={<Star className="size-4" />}
               label={t("home.rating")}
               value={driver ? driver.rating.toFixed(2) : "—"}
             />
-            <StatCard
+            <StatTile
               icon={<TrendingUp className="size-4" />}
               label={t("home.acceptance")}
               value={driver ? `${Math.round(driver.acceptanceRate * 100)}%` : "—"}
             />
           </div>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-bold text-muted-foreground">{t("home.activeOrder")}</h2>
+      {driver ? (
+        <Section title={t("home.performance")}>
+          <Surface className="space-y-4">
+            <ProgressStat
+              label={t("home.acceptance")}
+              value={`${Math.round(driver.acceptanceRate * 100)}%`}
+              percent={driver.acceptanceRate * 100}
+            />
+            <ProgressStat
+              label={t("home.completion")}
+              value={`${earnings.data?.deliveries ?? 0}`}
+              percent={Math.min(100, (earnings.data?.deliveries ?? 0) * 10)}
+            />
+            <ProgressStat
+              label={t("home.rating")}
+              value={driver.rating.toFixed(2)}
+              percent={(driver.rating / 5) * 100}
+            />
+          </Surface>
+        </Section>
+      ) : null}
+
+      <Section title={t("home.activeOrder")}>
         {active.isPending ? (
           <ListSkeleton count={1} />
         ) : active.isError ? (
@@ -112,10 +157,9 @@ function HomePage() {
             }
           />
         )}
-      </section>
+      </Section>
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-sm font-bold text-muted-foreground">{t("home.quickActions")}</h2>
+      <Section title={t("home.quickActions")}>
         <div className="grid grid-cols-3 gap-3">
           <QuickAction to="/wallet" label={t("wallet.title")} icon={<Wallet className="size-5" />} />
           <QuickAction
@@ -129,38 +173,13 @@ function HomePage() {
             icon={<LifeBuoy className="size-5" />}
           />
         </div>
-      </section>
+      </Section>
     </AppShell>
   );
 }
 
-function StatCard({
-  icon,
-  label,
-  value,
-  highlight,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={
-        highlight
-          ? "rounded-2xl bg-primary p-4 text-primary-foreground"
-          : "rounded-2xl border border-border bg-card p-4"
-      }
-    >
-      <div className="flex items-center gap-1.5 text-xs opacity-80">
-        {icon}
-        {label}
-      </div>
-      <p className="mt-2 text-xl font-extrabold">{value}</p>
-    </div>
-  );
-}
+
+
 
 function QuickAction({
   to,
