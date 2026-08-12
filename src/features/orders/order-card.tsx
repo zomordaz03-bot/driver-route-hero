@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
+import { computeOrderEarnings } from "@/data/earnings-ledger";
 
 export function OrderCard({
   order,
@@ -17,6 +18,7 @@ export function OrderCard({
   busy?: boolean;
 }) {
   const { t, formatMoney } = useI18n();
+  const money = computeOrderEarnings(order);
 
   return (
     <article className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -28,7 +30,7 @@ export function OrderCard({
           <OrderStatusBadge status={order.status} />
         </div>
         <span className="text-base font-extrabold text-primary">
-          {formatMoney(order.driverPayout)}
+          {formatMoney(money.total)}
         </span>
       </div>
 

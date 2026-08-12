@@ -15,6 +15,11 @@ import type {
 import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import { localStore } from "@/lib/storage";
 import {
+  applyLedgerToSummary,
+  applyLedgerToWallet,
+  recordStatusEarnings,
+} from "@/data/earnings-ledger";
+import {
   appendStatusEvent,
   availabilityForStatus,
   canTransition,
@@ -160,6 +165,8 @@ export const mockDataSource: DataSource = {
         throw new AppError("لا يمكن تنفيذ هذه الخطوة من الحالة الحالية", "validation");
 
       const updated = appendStatusEvent(s.active, status);
+      // Earnings are recomputed and journalled on every transition.
+      recordStatusEarnings(updated, status);
       s.notifications = [
         {
           id: `n-${updated.id}-${status}`,
@@ -177,27 +184,6 @@ export const mockDataSource: DataSource = {
         s.history = [updated, ...s.history];
         s.active = null;
         s.driver = { ...s.driver, availability: "online" };
-        if (status === "delivered") {
-          // Earnings update automatically on completion.
-          s.wallet = {
-            ...s.wallet,
-            balance: s.wallet.balance + updated.driverPayout,
-            cashInHand:
-              updated.paymentMethod === "cash"
-                ? s.wallet.cashInHand + updated.total
-                : s.wallet.cashInHand,
-            transactions: [
-              {
-                id: `tx-${updated.id}`,
-                type: "delivery",
-                amount: updated.driverPayout,
-                createdAt: new Date().toISOString(),
-                description: `توصيل الطلب ${updated.code}`,
-              },
-              ...s.wallet.transactions,
-            ],
-          };
-        }
       } else {
         s.active = updated;
         s.driver = { ...s.driver, availability: availabilityForStatus(status) };
@@ -246,10 +232,10 @@ export const mockDataSource: DataSource = {
         })),
       };
       void s;
-      return delay(summary);
+      return delay(applyLedgerToSummary(summary, range));
     },
     async getWallet() {
-      return delay(db().wallet);
+      return delay(applyLedgerToWallet(db().wallet));
     },
       async listWithdrawals() {
       return listWithdrawals();

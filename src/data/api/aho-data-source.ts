@@ -18,6 +18,12 @@ import type {
   WalletTransaction,
 } from "../types";
 import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
+import {
+  applyLedgerToSummary,
+  applyLedgerToWallet,
+  computeOrderEarnings,
+  recordStatusEarnings,
+} from "@/data/earnings-ledger";
 import { localStore, secureStorage } from "@/lib/storage";
 import {
   appendStatusEvent,
@@ -175,6 +181,10 @@ export const ahoDataSource: DataSource = {
           ? current
           : await patchStatus(id, backendStatus);
 
+      const result = appendStatusEvent({ ...updated, status }, status);
+      // Journal the earnings impact of this exact transition.
+      recordStatusEarnings(result, status);
+
       if (status === "delivered" || status === "cancelled") {
         clearLocalProgress(id);
         localStore.set(AVAILABILITY_KEY, "online");
@@ -182,7 +192,7 @@ export const ahoDataSource: DataSource = {
         setLocalProgress(id, status);
         localStore.set(AVAILABILITY_KEY, availabilityForStatus(status));
       }
-      return appendStatusEvent({ ...updated, status }, status);
+      return result;
     },
     async cancel(id: string) {
       return ahoDataSource.orders.setStatus(id, "cancelled");
@@ -209,7 +219,7 @@ export const ahoDataSource: DataSource = {
       const orders = (await fetchOrders()).filter(
         (order) => order.status === "delivered" && withinRange(order.createdAt, range),
       );
-      const base = sumPayouts(orders);
+      const base = orders.reduce((total, order) => total + computeOrderEarnings(order).total, 0);
       const buckets = new Map<string, number>();
       for (const order of orders) {
         const label = new Date(order.createdAt).toLocaleDateString("ar-EG", {
@@ -218,15 +228,19 @@ export const ahoDataSource: DataSource = {
         });
         buckets.set(label, (buckets.get(label) ?? 0) + order.driverPayout);
       }
-      return {
+      return applyLedgerToSummary(
+        {
+          range,
+          total: base,
+          deliveries: orders.length,
+          tips: 0,
+          bonus: 0,
+          base,
+          series: [...buckets].map(([label, amount]) => ({ label, amount })),
+        },
         range,
-        total: base,
-        deliveries: orders.length,
-        tips: 0,
-        bonus: 0,
-        base,
-        series: [...buckets].map(([label, amount]) => ({ label, amount })),
-      };
+        orders.map((order) => order.id),
+      );
     },
     async getWallet(): Promise<Wallet> {
       const delivered = (await fetchOrders()).filter((order) => order.status === "delivered");
@@ -237,13 +251,16 @@ export const ahoDataSource: DataSource = {
         createdAt: order.createdAt,
         description: `توصيل الطلب ${order.code}`,
       }));
-      return {
-        balance: sumPayouts(delivered),
-        cashInHand: delivered
-          .filter((order) => order.paymentMethod === "cash")
-          .reduce((total, order) => total + order.total, 0),
-        transactions,
-      };
+      return applyLedgerToWallet(
+        {
+          balance: sumPayouts(delivered),
+          cashInHand: delivered
+            .filter((order) => order.paymentMethod === "cash")
+            .reduce((total, order) => total + order.total, 0),
+          transactions,
+        },
+        delivered.map((order) => order.id),
+      );
     },
       async listWithdrawals() {
       return listWithdrawals();

@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/common/error-state";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
+import { computeOrderEarnings } from "@/data/earnings-ledger";
 import { OrderTimeline } from "@/features/orders/order-timeline";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
@@ -26,6 +27,8 @@ function OrderDetailsPage() {
   const { orderId } = Route.useParams();
   const { t, formatMoney } = useI18n();
   const query = useOrder(orderId);
+  const money = query.data ? computeOrderEarnings(query.data) : null;
+
 
   return (
     <AppShell title={t("orders.details")} showBack>
@@ -89,11 +92,14 @@ function OrderDetailsPage() {
               label={t("orders.distance")}
               value={`${query.data.distanceKm} ${t("common.km")}`}
             />
-            <Row
-              label={t("orders.fee")}
-              value={formatMoney(query.data.driverPayout)}
-              emphasise
-            />
+            <Row label={t("flow.deliveryFee")} value={formatMoney(money?.base ?? 0)} />
+            {(money?.distanceBonus ?? 0) > 0 ? (
+              <Row label={t("earnings.bonus")} value={formatMoney(money?.distanceBonus ?? 0)} />
+            ) : null}
+            {(money?.extra ?? 0) > 0 ? (
+              <Row label={t("earnings.tips")} value={formatMoney(money?.extra ?? 0)} />
+            ) : null}
+            <Row label={t("orders.fee")} value={formatMoney(money?.total ?? 0)} emphasise />
           </section>
 
           <div className="grid grid-cols-2 gap-3">
