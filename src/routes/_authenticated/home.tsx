@@ -179,33 +179,7 @@ function HomePage() {
 }
 
 
-function StatCard({
-  icon,
-  label,
-  value,
-  highlight,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={
-        highlight
-          ? "rounded-2xl bg-primary p-4 text-primary-foreground"
-          : "rounded-2xl border border-border bg-card p-4"
-      }
-    >
-      <div className="flex items-center gap-1.5 text-xs opacity-80">
-        {icon}
-        {label}
-      </div>
-      <p className="mt-2 text-xl font-extrabold">{value}</p>
-    </div>
-  );
-}
+
 
 function QuickAction({
   to,
