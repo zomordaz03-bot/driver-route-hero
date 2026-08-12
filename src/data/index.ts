@@ -7,7 +7,7 @@ import type { DataSource } from "./repositories/contracts";
  * Default: the live AHO backend shared with the customer app.
  * Set VITE_USE_MOCK_DATA=true to run the UI against local fixtures.
  */
-const useMock = import.meta.env.VITE_USE_MOCK_DATA === "true";
+const useMock = import.meta.env["VITE_USE_MOCK_DATA"] === "true";
 
 export const dataSource: DataSource = useMock ? mockDataSource : ahoDataSource;
 
