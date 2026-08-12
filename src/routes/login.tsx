@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Truck } from "lucide-react";
+import { AhoLogo } from "@/components/common/aho-logo";
 import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,9 +44,8 @@ function LoginPage() {
   return (
     <AuthShell>
       <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <div className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <Truck className="size-8" />
-        </div>
+        <AhoLogo className="h-14" />
+
         <h1 className="text-2xl font-extrabold">{t("auth.login")}</h1>
         <p className="text-sm text-muted-foreground">{t("auth.loginDesc")}</p>
       </div>
