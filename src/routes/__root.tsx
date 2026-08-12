@@ -11,6 +11,11 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Toaster } from "@/components/ui/sonner";
+import { I18nProvider } from "@/i18n/i18n-provider";
+import { SessionProvider } from "@/features/session/session-context";
+import { ThemeProvider } from "@/features/theme/theme-provider";
+
 
 function NotFoundComponent() {
   return (
