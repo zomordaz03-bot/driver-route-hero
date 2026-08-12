@@ -1,0 +1,84 @@
+import { Link } from "@tanstack/react-router";
+import { Bike, MapPin, Store, Timer } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { OrderStatusBadge } from "@/components/common/status-badge";
+import { useI18n } from "@/i18n/i18n-provider";
+import type { Order } from "@/data/types";
+
+export function OrderCard({
+  order,
+  onAccept,
+  onReject,
+  busy,
+}: {
+  order: Order;
+  onAccept?: () => void;
+  onReject?: () => void;
+  busy?: boolean;
+}) {
+  const { t, formatMoney } = useI18n();
+
+  return (
+    <article className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-bold" dir="ltr">
+            {order.code}
+          </span>
+          <OrderStatusBadge status={order.status} />
+        </div>
+        <span className="text-base font-extrabold text-primary">
+          {formatMoney(order.driverPayout)}
+        </span>
+      </div>
+
+      <div className="space-y-2 text-sm">
+        <div className="flex items-start gap-2">
+          <Store className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="font-semibold">{order.store.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{order.store.address}</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2">
+          <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="font-semibold">{order.customer.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{order.customer.address}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <Bike className="size-3.5" /> {order.distanceKm} {t("common.km")}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Timer className="size-3.5" /> {order.etaMinutes} {t("common.min")}
+        </span>
+        <span className="ms-auto font-medium">
+          {order.paymentMethod === "cash" ? t("orders.cash") : t("orders.card")}
+        </span>
+      </div>
+
+      <div className="flex gap-2">
+        {onAccept ? (
+          <Button className="h-10 flex-1" onClick={onAccept} disabled={busy}>
+            {t("orders.accept")}
+          </Button>
+        ) : (
+          <Button asChild className="h-10 flex-1">
+            <Link to="/orders/$orderId" params={{ orderId: order.id }}>
+              {t("orders.details")}
+            </Link>
+          </Button>
+        )}
+        {onReject ? (
+          <Button variant="outline" className="h-10" onClick={onReject} disabled={busy}>
+            {t("orders.reject")}
+          </Button>
+        ) : null}
+      </div>
+    </article>
+  );
+}
