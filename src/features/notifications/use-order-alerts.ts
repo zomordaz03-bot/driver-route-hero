@@ -1,0 +1,98 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useAvailableOrders, useActiveOrder } from "@/features/data-hooks";
+import { notificationService } from "./notification-service";
+import { useSession } from "@/features/session/session-context";
+
+const SEEN_ORDERS_KEY = "driver.notifications.seenOrders";
+const LAST_STATUS_KEY = "driver.notifications.lastStatus";
+
+function readSet(key: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Watches live backend data and raises real notifications:
+ * new available orders and active-order status changes, both deep-linked.
+ */
+export function useOrderAlerts() {
+  const navigate = useNavigate();
+  const { driver } = useSession();
+  const available = useAvailableOrders();
+  const active = useActiveOrder();
+  const bootstrapped = useRef(false);
+
+  // Service worker + deep-link routing
+  useEffect(() => {
+    void notificationService.registerServiceWorker?.();
+    return notificationService.onDeepLink((path) => {
+      void navigate({ to: path });
+    });
+  }, [navigate]);
+
+  // New available orders
+  useEffect(() => {
+    const orders = available.data?.pages.flatMap((page) => page.items) ?? [];
+    if (available.isPending) return;
+    const seen = readSet(SEEN_ORDERS_KEY);
+    if (!bootstrapped.current) {
+      bootstrapped.current = true;
+      localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
+      return;
+    }
+    const fresh = orders.filter((order) => !seen.has(order.id));
+    for (const order of fresh.slice(0, 3)) {
+      void notificationService.notify(
+        {
+          title: "طلب جديد متاح 🚀",
+          body: `${order.store.name} · ${order.distanceKm} كم · ${order.driverPayout} ج.م`,
+          deepLink: `/orders/available`,
+          tag: `order-${order.id}`,
+          urgent: true,
+        },
+        (path) => void navigate({ to: path }),
+      );
+    }
+    if (fresh.length > 0) {
+      localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
+    }
+  }, [available.data, available.isPending, navigate]);
+
+  // Active order status transitions
+  useEffect(() => {
+    const order = active.data;
+    if (!order) return;
+    const key = `${LAST_STATUS_KEY}.${order.id}`;
+    const previous = localStorage.getItem(key);
+    localStorage.setItem(key, order.status);
+    if (!previous || previous === order.status) return;
+    const labels: Record<string, string> = {
+      accepted: "تم تأكيد الطلب — توجّه للمتجر",
+      picked_up: "تم استلام الطلب من المتجر",
+      delivering: "الطلب في الطريق للعميل",
+      delivered: "تم تسليم الطلب بنجاح ✅",
+      cancelled: "تم إلغاء الطلب",
+    };
+    void notificationService.notify(
+      {
+        title: `الطلب ${order.code}`,
+        body: labels[order.status] ?? "تم تحديث حالة الطلب",
+        deepLink: `/orders/${order.id}`,
+        tag: `status-${order.id}`,
+      },
+      (path) => void navigate({ to: path }),
+    );
+  }, [active.data, navigate]);
+
+  // Ask once, after the driver is signed in and online
+  useEffect(() => {
+    if (!driver) return;
+    if (notificationService.permission !== "default" || notificationService.hasAsked()) return;
+    const timer = setTimeout(() => void notificationService.requestPermission(), 4000);
+    return () => clearTimeout(timer);
+  }, [driver]);
+}
