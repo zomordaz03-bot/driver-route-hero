@@ -1,12 +1,15 @@
+import { ahoDataSource } from "./api/aho-data-source";
 import { mockDataSource } from "./mock/mock-data-source";
 import type { DataSource } from "./repositories/contracts";
 
 /**
  * Single switch point for the app's data source.
- * Phase 2 replaces this with the aho5-backed implementation;
- * no UI or hook needs to change.
+ * Default: the live AHO backend shared with the customer app.
+ * Set VITE_USE_MOCK_DATA=true to run the UI against local fixtures.
  */
-export const dataSource: DataSource = mockDataSource;
+const useMock = import.meta.env["VITE_USE_MOCK_DATA"] === "true";
+
+export const dataSource: DataSource = useMock ? mockDataSource : ahoDataSource;
 
 export const queryKeys = {
   profile: ["driver", "profile"] as const,
