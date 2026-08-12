@@ -24,6 +24,7 @@ import { NAV_STOP_REASONS, ReasonDialog } from "@/features/orders/reason-dialog"
 import { useOrderActions } from "@/features/data-hooks";
 import { canTransition } from "@/features/orders/order-flow";
 import { toAppError } from "@/data/api/client";
+import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 
 const DeliveryMap = lazy(() => import("@/components/map/delivery-map"));
 
@@ -182,7 +183,11 @@ function NavigationPage() {
           onConfirm={(reason) => {
             setConfirmStop(false);
             void nav.stop();
-            toast.info(reason ? `تم إلغاء التنقل — ${reason}` : "تم إلغاء التنقل");
+            notifyLifecycle("nav_stopped", {
+              orderId: order.id,
+              orderCode: order.code,
+              ...(reason ? { reason } : {}),
+            });
           }}
         />
 
@@ -193,14 +198,19 @@ function NavigationPage() {
           description={t("nav.finishBody")}
           confirmLabel={t("nav.finish")}
           pending={setStatus.isPending}
-          onConfirm={() => {
+          onConfirm={(reason) => {
             setConfirmFinish(false);
             setStatus.mutate(
               { id: order.id, status: "delivered" },
               {
                 onSuccess: () => {
                   void nav.stop();
-                  toast.success(t("orderStatus.delivered"));
+                  notifyLifecycle("delivered", {
+                    orderId: order.id,
+                    orderCode: order.code,
+                    reason: t("orderStatus.delivered"),
+                    ...(reason ? { note: reason } : {}),
+                  });
                 },
                 onError: (error) => toast.error(toAppError(error).message),
               },
