@@ -18,6 +18,7 @@ import {
   applyLedgerToSummary,
   applyLedgerToWallet,
   recordStatusEarnings,
+  recordCancellation,
 } from "@/data/earnings-ledger";
 import {
   appendStatusEvent,
@@ -190,8 +191,13 @@ export const mockDataSource: DataSource = {
       }
       return delay(updated);
     },
-    async cancel(id: string) {
-      return mockDataSource.orders.setStatus(id, "cancelled");
+    async cancel(id: string, reason?: string, reasonCode?: string) {
+      const before = db().active;
+      const cashCollected =
+        !!before && ["picked_up", "on_the_way", "arrived_customer"].includes(before.status);
+      const cancelled = await mockDataSource.orders.setStatus(id, "cancelled");
+      recordCancellation(cancelled, { reason, reasonCode, cashCollected });
+      return cancelled;
     },
     async advanceStatus(id: string) {
       const s = db();

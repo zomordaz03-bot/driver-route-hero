@@ -43,7 +43,7 @@ export function ReasonDialog({
   confirmLabel: string;
   destructive?: boolean;
   pending?: boolean;
-  onConfirm: (reason?: string) => void;
+  onConfirm: (reason?: string, reasonCode?: string) => void;
 }) {
   const { t } = useI18n();
   const [value, setValue] = useState<string>("");
@@ -108,7 +108,7 @@ export function ReasonDialog({
           <Button
             variant={destructive ? "destructive" : "default"}
             disabled={blocked || pending}
-            onClick={() => onConfirm(compose())}
+            onClick={() => onConfirm(compose(), selected?.value)}
           >
             {pending ? <Loader2 className="size-4 animate-spin" /> : null}
             {confirmLabel}

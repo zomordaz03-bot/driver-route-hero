@@ -89,7 +89,7 @@ export type EarningsSummary = {
 
 export type WalletTransaction = {
   id: string;
-  type: "payout" | "delivery" | "bonus" | "cash_collected";
+  type: "payout" | "delivery" | "bonus" | "cash_collected" | "compensation" | "cash_return";
   amount: number;
   createdAt: string;
   description: string;
