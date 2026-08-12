@@ -48,7 +48,7 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
     const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(";");
     const res = await fetch(
       `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`,
-      { signal },
+      { signal: signal ?? null },
     );
     if (!res.ok) return straight;
     const body = (await res.json()) as {
