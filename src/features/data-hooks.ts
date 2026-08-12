@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource, queryKeys } from "@/data";
 import { withRetry } from "@/data/api/client";
-import type { EarningsRange, WithdrawalMethod } from "@/data/types";
+import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types";
+import { useSession } from "@/features/session/session-context";
 
 export function useAvailableOrders() {
   return useInfiniteQuery({
@@ -43,9 +44,16 @@ export function useOrder(id: string, live = false) {
 
 export function useOrderActions() {
   const qc = useQueryClient();
-  const invalidate = () => {
+  const { updateDriver } = useSession();
+
+  // Every lifecycle change refreshes orders, wallet and the driver status badge.
+  const invalidate = async () => {
     void qc.invalidateQueries({ queryKey: ["orders"] });
     void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    void qc.invalidateQueries({ queryKey: ["earnings"] });
+    void qc.invalidateQueries({ queryKey: queryKeys.notifications });
+    const profile = await dataSource.driver.getProfile().catch(() => null);
+    if (profile) updateDriver(profile);
   };
 
   const accept = useMutation({
@@ -60,8 +68,18 @@ export function useOrderActions() {
     mutationFn: (id: string) => dataSource.orders.advanceStatus(id),
     onSuccess: invalidate,
   });
+  const setStatus = useMutation({
+    mutationFn: (input: { id: string; status: OrderStatus }) =>
+      dataSource.orders.setStatus(input.id, input.status),
+    onSuccess: invalidate,
+  });
+  const cancel = useMutation({
+    mutationFn: (input: { id: string; reason?: string }) =>
+      dataSource.orders.cancel(input.id, input.reason),
+    onSuccess: invalidate,
+  });
 
-  return { accept, reject, advance };
+  return { accept, reject, advance, setStatus, cancel };
 }
 
 export function useEarnings(range: EarningsRange) {
