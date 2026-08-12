@@ -1,24 +1,51 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Truck } from "lucide-react";
+import { secureStorage } from "@/lib/storage";
+import { useI18n } from "@/i18n/i18n-provider";
+import { useNavigate } from "@tanstack/react-router";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "مندوب أهو — تطبيق مندوبي التوصيل" },
+      {
+        name: "description",
+        content: "تطبيق المندوب لاستقبال الطلبات، الملاحة، ومتابعة الأرباح لحظة بلحظة.",
+      },
+      { property: "og:title", content: "مندوب أهو — تطبيق مندوبي التوصيل" },
+      {
+        property: "og:description",
+        content: "استقبل الطلبات، تابع مسار التوصيل، واعرف أرباحك أول بأول.",
+      },
+    ],
+  }),
+  beforeLoad: () => {
+    if (secureStorage.getToken()) throw redirect({ to: "/home" });
+  },
+  component: Splash,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Splash() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const timer = setTimeout(() => navigate({ to: "/login", replace: true }), 1200);
+    return () => clearTimeout(timer);
+  }, [navigate]);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-primary px-6 text-center">
+      <div className="flex size-20 items-center justify-center rounded-3xl bg-primary-foreground/10 ring-1 ring-primary-foreground/20">
+        <Truck className="size-10 text-primary-foreground" />
+      </div>
+      <h1 className="text-2xl font-extrabold text-primary-foreground">{t("app.name")}</h1>
+      <p className="text-sm text-primary-foreground/80">{t("app.tagline")}</p>
+      <div className="mt-6 h-1 w-28 overflow-hidden rounded-full bg-primary-foreground/20">
+        <div className="h-full w-1/2 animate-pulse rounded-full bg-primary-foreground" />
+      </div>
     </div>
   );
 }
