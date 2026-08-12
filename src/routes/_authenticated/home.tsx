@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
+import { AvailabilityBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { StatsSkeleton, ListSkeleton } from "@/components/common/skeletons";
@@ -42,7 +43,8 @@ function HomePage() {
   const active = useActiveOrder();
 
   const isOnline = driver?.availability !== "offline";
-  const locked = driver?.availability === "on_delivery";
+  const locked =
+    driver?.availability === "on_delivery" || driver?.availability === "on_pickup";
 
   return (
     <AppShell title={`${t("home.greeting")} ${driver?.fullName ?? ""}`}>
@@ -53,23 +55,36 @@ function HomePage() {
               <Power className="size-5" />
             </span>
             <div>
-              <p className="text-sm font-bold">
-                {isOnline ? t("status.goOffline") : t("status.goOnline")}
-              </p>
+              <p className="text-sm font-bold">{t("home.status")}</p>
               <p className="text-xs text-muted-foreground">
-                {isOnline ? t("status.online") : t("home.offlineHint")}
+                {locked ? t("orders.active") : isOnline ? t("status.online") : t("home.offlineHint")}
               </p>
             </div>
           </div>
-          <Switch
-            checked={isOnline}
-            disabled={locked}
-            onCheckedChange={async (checked) => {
-              await setAvailability(checked ? "online" : "offline");
-              toast.success(checked ? t("status.online") : t("status.offline"));
-            }}
-          />
+          {driver ? <AvailabilityBadge status={driver.availability} /> : null}
         </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {(["offline", "online", "busy"] as const).map((status) => (
+            <Button
+              key={status}
+              size="sm"
+              variant={driver?.availability === status ? "default" : "outline"}
+              disabled={locked}
+              onClick={async () => {
+                await setAvailability(status);
+                toast.success(t(`status.${status}`));
+              }}
+            >
+              {t(`status.${status}`)}
+            </Button>
+          ))}
+        </div>
+        {locked ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            لا يمكن تغيير حالتك أثناء تنفيذ طلب جارٍ.
+          </p>
+        ) : null}
       </section>
 
       {driver && !driver.documentsVerified ? (
