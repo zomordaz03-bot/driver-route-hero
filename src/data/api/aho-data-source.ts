@@ -16,7 +16,7 @@ import type {
   Wallet,
   WalletTransaction,
 } from "../types";
-import { localStore } from "@/lib/storage";
+import { localStore, secureStorage } from "@/lib/storage";
 
 const PAGE_SIZE = 8;
 const AVAILABILITY_KEY = "driver.availability";
