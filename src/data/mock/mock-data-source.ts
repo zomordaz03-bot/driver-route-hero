@@ -18,7 +18,6 @@ import {
   appendStatusEvent,
   availabilityForStatus,
   canTransition,
-  isAssigned,
   nextStatus,
 } from "@/features/orders/order-flow";
 import {
