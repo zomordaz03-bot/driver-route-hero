@@ -20,7 +20,7 @@ import { useWallet, useWithdrawals } from "@/features/data-hooks";
 import { WithdrawalStatusBadge } from "@/features/wallet/withdrawal-status-badge";
 import type { WalletTransaction } from "@/data/types";
 
-export const Route = createFileRoute("/_authenticated/wallet")({
+export const Route = createFileRoute("/_authenticated/wallet/")({
   head: () => ({
     meta: [
       { title: "المحفظة — مندوب أهو" },
