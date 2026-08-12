@@ -120,6 +120,80 @@ export function recordStatusEarnings(order: Order, status: OrderStatus): LedgerE
   return entries;
 }
 
+/**
+ * Cancellation compensation policy.
+ * `rate` is the share of the base delivery fee paid to the rider, and
+ * `returnCash` reverses any cash liability recorded at pickup.
+ */
+const CANCEL_POLICY: Record<string, { rate: number; label: string }> = {
+  customer_unreachable: { rate: 0.5, label: "تعويض إلغاء — العميل لم يرد" },
+  store_closed: { rate: 0.5, label: "تعويض إلغاء — المتجر مغلق" },
+  wrong_address: { rate: 0.5, label: "تعويض إلغاء — عنوان غير صحيح" },
+  vehicle_issue: { rate: 0, label: "" },
+  other: { rate: 0, label: "" },
+};
+
+/** Minimum compensation paid whenever the policy grants any. */
+const MIN_COMPENSATION = 5;
+
+export type CancellationInput = {
+  reasonCode?: string | undefined;
+  reason?: string | undefined;
+  /** Cash was already collected from the store/customer before cancelling. */
+  cashCollected?: boolean;
+};
+
+/**
+ * Applies the wallet impact of a cancellation: clears unpaid entries for the
+ * order, returns any cash liability, and credits compensation when the
+ * cancellation reason is not the rider's fault.
+ */
+export function recordCancellation(order: Order, input: CancellationInput = {}): LedgerEntry[] {
+  const now = new Date().toISOString();
+  const money = computeOrderEarnings(order);
+  const hadCash = input.cashCollected && money.cashToCollect > 0;
+  const policy = CANCEL_POLICY[input.reasonCode ?? "other"] ?? CANCEL_POLICY["other"]!;
+
+  // Drop the order's provisional entries (payout, bonus, cash liability).
+  let entries = read().filter((entry) => entry.orderId !== order.id);
+
+  if (hadCash) {
+    entries = [
+      {
+        id: `cash-return-${order.id}`,
+        orderId: order.id,
+        orderCode: order.code,
+        type: "cash_return",
+        amount: money.cashToCollect,
+        createdAt: now,
+        description: `إرجاع نقدية الطلب ${order.code}`,
+      },
+      ...entries,
+    ];
+  }
+
+  const compensation =
+    policy.rate > 0 ? round2(Math.max(MIN_COMPENSATION, money.base * policy.rate)) : 0;
+
+  if (compensation > 0) {
+    entries = [
+      {
+        id: `compensation-${order.id}`,
+        orderId: order.id,
+        orderCode: order.code,
+        type: "compensation",
+        amount: compensation,
+        createdAt: now,
+        description: `${policy.label} — الطلب ${order.code}`,
+      },
+      ...entries,
+    ];
+  }
+
+  write(entries);
+  return entries;
+}
+
 export function ledgerForOrder(orderId: string): LedgerEntry[] {
   return read().filter((entry) => entry.orderId === orderId);
 }
@@ -137,7 +211,8 @@ function toTransaction(entry: LedgerEntry): WalletTransaction {
   return {
     id: entry.id,
     type: entry.type,
-    amount: entry.amount,
+    // Cash handed back leaves the rider's balance sheet.
+    amount: entry.type === "cash_return" ? -entry.amount : entry.amount,
     createdAt: entry.createdAt,
     description: entry.description,
   };
@@ -151,11 +226,16 @@ export function applyLedgerToWallet(base: Wallet, settledOrderIds: Iterable<stri
   const fresh = entries.filter((entry) => !known.has(entry.id) && !settled.has(entry.orderId));
 
   const earned = fresh
-    .filter((entry) => entry.type === "delivery" || entry.type === "bonus")
+    .filter(
+      (entry) =>
+        entry.type === "delivery" || entry.type === "bonus" || entry.type === "compensation",
+    )
     .reduce((total, entry) => total + entry.amount, 0);
-  const cash = fresh
-    .filter((entry) => entry.type === "cash_collected")
-    .reduce((total, entry) => total + entry.amount, 0);
+  const cash = fresh.reduce((total, entry) => {
+    if (entry.type === "cash_collected") return total + entry.amount;
+    if (entry.type === "cash_return") return total - entry.amount;
+    return total;
+  }, 0);
 
   return {
     balance: round2(base.balance + earned),
@@ -199,7 +279,9 @@ export function applyLedgerToSummary(
   if (!entries.length) return base;
 
   const delivery = entries.filter((entry) => entry.type === "delivery");
-  const bonus = entries.filter((entry) => entry.type === "bonus");
+  const bonus = entries.filter(
+    (entry) => entry.type === "bonus" || entry.type === "compensation",
+  );
   const deliveryTotal = round2(delivery.reduce((total, entry) => total + entry.amount, 0));
   const bonusTotal = round2(bonus.reduce((total, entry) => total + entry.amount, 0));
 
