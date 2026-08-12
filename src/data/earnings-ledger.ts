@@ -154,10 +154,16 @@ export function recordCancellation(order: Order, input: CancellationInput = {}):
   const hadCash = input.cashCollected && money.cashToCollect > 0;
   const policy = CANCEL_POLICY[input.reasonCode ?? "other"] ?? CANCEL_POLICY["other"]!;
 
-  // Drop the order's provisional entries (payout, bonus, cash liability).
-  let entries = read().filter((entry) => entry.orderId !== order.id);
+  // Drop payout entries only; the cash collection stays visible and is
+  // reversed by an explicit return line so the history tells the full story.
+  let entries = read().filter(
+    (entry) =>
+      entry.orderId !== order.id ||
+      entry.type === "cash_collected" ||
+      entry.type === "cash_return",
+  );
 
-  if (hadCash) {
+  if (hadCash && !entries.some((entry) => entry.id === `cash-return-${order.id}`)) {
     entries = [
       {
         id: `cash-return-${order.id}`,
