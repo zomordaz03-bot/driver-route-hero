@@ -11,6 +11,7 @@ import type {
   Session,
   Wallet,
 } from "../types";
+import { localStore } from "@/lib/storage";
 import {
   makeAvailableOrders,
   makeDriver,
@@ -35,8 +36,11 @@ let state: MockState | null = null;
 
 function db(): MockState {
   if (!state) {
+    // Keep availability across reloads so the mock behaves like a real backend.
+    const cached = localStore.get<{ availability?: DriverAvailability }>("driver.profile");
+    const driver = makeDriver();
     state = {
-      driver: makeDriver(),
+      driver: cached?.availability ? { ...driver, availability: cached.availability } : driver,
       available: makeAvailableOrders(),
       active: null,
       history: makeHistoryOrders(),
