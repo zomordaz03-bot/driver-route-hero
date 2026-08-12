@@ -104,3 +104,17 @@ export type Page<T> = {
   items: T[];
   nextCursor: number | null;
 };
+
+export type WithdrawalMethod = "instapay" | "wallet" | "bank";
+
+export type WithdrawalStatus = "pending" | "approved" | "paid" | "rejected";
+
+export type WithdrawalRequest = {
+  id: string;
+  amount: number;
+  method: WithdrawalMethod;
+  destination: string;
+  status: WithdrawalStatus;
+  createdAt: string;
+  note?: string | undefined;
+};

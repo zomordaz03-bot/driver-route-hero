@@ -7,9 +7,16 @@ import type { DataSource } from "./repositories/contracts";
  * Default: the live AHO backend shared with the customer app.
  * Set VITE_USE_MOCK_DATA=true to run the UI against local fixtures.
  */
-const useMock = import.meta.env["VITE_USE_MOCK_DATA"] === "true";
+function useMockData() {
+  if (import.meta.env["VITE_USE_MOCK_DATA"] === "true") return true;
+  if (typeof window === "undefined") return false;
+  // Runtime escape hatch for QA/demo without a rider account on the live backend.
+  return window.localStorage.getItem("driver.useMockData") === "true";
+}
 
-export const dataSource: DataSource = useMock ? mockDataSource : ahoDataSource;
+export const dataSource: DataSource = new Proxy({} as DataSource, {
+  get: (_target, key: keyof DataSource) => (useMockData() ? mockDataSource : ahoDataSource)[key],
+});
 
 export const queryKeys = {
   profile: ["driver", "profile"] as const,
@@ -19,5 +26,6 @@ export const queryKeys = {
   history: ["orders", "history"] as const,
   earnings: (range: string) => ["earnings", range] as const,
   wallet: ["wallet"] as const,
+  withdrawals: ["wallet", "withdrawals"] as const,
   notifications: ["notifications"] as const,
 };

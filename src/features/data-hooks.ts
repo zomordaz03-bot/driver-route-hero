@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource, queryKeys } from "@/data";
 import { withRetry } from "@/data/api/client";
-import type { EarningsRange } from "@/data/types";
+import type { EarningsRange, WithdrawalMethod } from "@/data/types";
 
 export function useAvailableOrders() {
   return useInfiniteQuery({
@@ -9,6 +9,8 @@ export function useAvailableOrders() {
     queryFn: ({ pageParam }) => withRetry(() => dataSource.orders.listAvailable(pageParam)),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: true,
   });
 }
 
@@ -25,6 +27,8 @@ export function useActiveOrder() {
   return useQuery({
     queryKey: queryKeys.activeOrder,
     queryFn: () => withRetry(() => dataSource.orders.getActive()),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
   });
 }
 
@@ -86,5 +90,28 @@ export function useMarkNotificationsRead() {
   return useMutation({
     mutationFn: () => dataSource.notifications.markAllRead(),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notifications }),
+  });
+}
+
+export function useWithdrawals() {
+  return useQuery({
+    queryKey: queryKeys.withdrawals,
+    queryFn: () => dataSource.earnings.listWithdrawals(),
+  });
+}
+
+export function useRequestWithdrawal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      amount: number;
+      method: WithdrawalMethod;
+      destination: string;
+      note?: string;
+    }) => dataSource.earnings.requestWithdrawal(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.withdrawals });
+      void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    },
   });
 }

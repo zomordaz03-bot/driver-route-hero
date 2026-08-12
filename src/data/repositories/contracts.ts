@@ -8,6 +8,8 @@ import type {
   Page,
   Session,
   Wallet,
+  WithdrawalMethod,
+  WithdrawalRequest,
 } from "../types";
 
 /**
@@ -48,6 +50,13 @@ export interface OrdersRepository {
 export interface EarningsRepository {
   getSummary(range: EarningsRange): Promise<EarningsSummary>;
   getWallet(): Promise<Wallet>;
+  listWithdrawals(): Promise<WithdrawalRequest[]>;
+  requestWithdrawal(input: {
+    amount: number;
+    method: WithdrawalMethod;
+    destination: string;
+    note?: string;
+  }): Promise<WithdrawalRequest>;
 }
 
 export interface NotificationsRepository {
