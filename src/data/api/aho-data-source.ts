@@ -85,14 +85,17 @@ export const ahoDataSource: DataSource = {
         method: "POST",
         body: JSON.stringify({ phone, code }),
       });
+      // The backend may return bearer tokens, or set httpOnly session cookies only.
       setTokens(tokens);
       const user = tokens.user ?? (await currentUser());
       if (user.role && user.role !== "rider") {
         clearTokens();
         throw new AppError("هذا الحساب ليس حساب مندوب", "auth");
       }
+      const token = tokens.accessToken ?? "cookie-session";
+      secureStorage.setToken(token);
       return {
-        token: tokens.accessToken ?? "",
+        token,
         driver: mapDriver(user, getAvailability()),
       };
     },
