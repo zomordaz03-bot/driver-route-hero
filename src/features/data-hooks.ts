@@ -3,14 +3,17 @@ import { dataSource, queryKeys } from "@/data";
 import { withRetry } from "@/data/api/client";
 import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types";
 import { useSession } from "@/features/session/session-context";
+import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 
 export function useAvailableOrders() {
+  // With the SSE stream up, polling drops to a slow safety net.
+  const live = useRealtimeLive();
   return useInfiniteQuery({
     queryKey: queryKeys.availableOrders,
     queryFn: ({ pageParam }) => withRetry(() => dataSource.orders.listAvailable(pageParam)),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor,
-    refetchInterval: 20_000,
+    refetchInterval: live ? 120_000 : 20_000,
     refetchIntervalInBackground: true,
   });
 }
@@ -25,19 +28,21 @@ export function useOrderHistory() {
 }
 
 export function useActiveOrder() {
+  const live = useRealtimeLive();
   return useQuery({
     queryKey: queryKeys.activeOrder,
     queryFn: () => withRetry(() => dataSource.orders.getActive()),
-    refetchInterval: 8_000,
+    refetchInterval: live ? 60_000 : 8_000,
     refetchIntervalInBackground: true,
   });
 }
 
 export function useOrder(id: string, live = false) {
+  const streaming = useRealtimeLive();
   return useQuery({
     queryKey: queryKeys.order(id),
     queryFn: () => withRetry(() => dataSource.orders.getById(id)),
-    refetchInterval: live ? 10_000 : false,
+    refetchInterval: live ? (streaming ? 60_000 : 10_000) : false,
     refetchIntervalInBackground: live,
   });
 }
