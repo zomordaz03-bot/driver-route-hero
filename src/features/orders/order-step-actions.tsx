@@ -64,12 +64,13 @@ export function OrderStepActions({
     );
   };
 
-  const runCancel = (reason?: string) => {
+  const runCancel = (reason?: string, reasonCode?: string) => {
     setConfirmCancel(false);
     cancel.mutate(
-      { id: order.id, ...(reason ? { reason } : {}) },
+      { id: order.id, ...(reason ? { reason } : {}), ...(reasonCode ? { reasonCode } : {}) },
       {
-        onSuccess: () => toast.success(t("orderStatus.cancelled")),
+        // The wallet is settled server-side/ledger-side according to the reason.
+        onSuccess: () => toast.success(t("wallet.cancelSettled")),
         onError: (error) => toast.error(toAppError(error).message),
       },
     );

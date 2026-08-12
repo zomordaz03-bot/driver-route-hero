@@ -7,6 +7,8 @@ import {
   Clock,
   Gift,
   History,
+  RotateCcw,
+  ShieldCheck,
   Package,
   Wallet as WalletIcon,
 } from "lucide-react";
@@ -41,6 +43,8 @@ const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
   bonus: Gift,
   payout: ArrowUpRight,
   cash_collected: Banknote,
+  compensation: ShieldCheck,
+  cash_return: RotateCcw,
 };
 
 function WalletPage() {
