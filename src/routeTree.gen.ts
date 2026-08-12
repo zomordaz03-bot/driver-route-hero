@@ -15,7 +15,11 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OtpRouteImport } from './routes/otp'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AuthenticatedEarningsRouteImport } from './routes/_authenticated/earnings'
+import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as AuthenticatedNavigateOrderIdRouteImport } from './routes/_authenticated/navigate.$orderId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedOrdersActiveRouteImport } from './routes/_authenticated/orders.active'
 import { Route as AuthenticatedOrdersAvailableRouteImport } from './routes/_authenticated/orders.available'
@@ -49,11 +53,32 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedEarningsRoute = AuthenticatedEarningsRouteImport.update({
+  id: '/earnings',
+  path: '/earnings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNavigateOrderIdRoute =
+  AuthenticatedNavigateOrderIdRouteImport.update({
+    id: '/navigate/$orderId',
+    path: '/navigate/$orderId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOrdersOrderIdRoute =
   AuthenticatedOrdersOrderIdRouteImport.update({
     id: '/orders/$orderId',
@@ -79,7 +104,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/otp': typeof OtpRoute
   '/register': typeof RegisterRoute
+  '/earnings': typeof AuthenticatedEarningsRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/wallet': typeof AuthenticatedWalletRoute
+  '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
@@ -90,7 +119,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/otp': typeof OtpRoute
   '/register': typeof RegisterRoute
+  '/earnings': typeof AuthenticatedEarningsRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/wallet': typeof AuthenticatedWalletRoute
+  '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
@@ -103,7 +136,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/otp': typeof OtpRoute
   '/register': typeof RegisterRoute
+  '/_authenticated/earnings': typeof AuthenticatedEarningsRoute
+  '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/wallet': typeof AuthenticatedWalletRoute
+  '/_authenticated/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/_authenticated/orders/available': typeof AuthenticatedOrdersAvailableRoute
@@ -116,7 +153,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/otp'
     | '/register'
+    | '/earnings'
+    | '/history'
     | '/home'
+    | '/wallet'
+    | '/navigate/$orderId'
     | '/orders/$orderId'
     | '/orders/active'
     | '/orders/available'
@@ -127,7 +168,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/otp'
     | '/register'
+    | '/earnings'
+    | '/history'
     | '/home'
+    | '/wallet'
+    | '/navigate/$orderId'
     | '/orders/$orderId'
     | '/orders/active'
     | '/orders/available'
@@ -139,7 +184,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/otp'
     | '/register'
+    | '/_authenticated/earnings'
+    | '/_authenticated/history'
     | '/_authenticated/home'
+    | '/_authenticated/wallet'
+    | '/_authenticated/navigate/$orderId'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/orders/active'
     | '/_authenticated/orders/available'
@@ -198,11 +247,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/earnings': {
+      id: '/_authenticated/earnings'
+      path: '/earnings'
+      fullPath: '/earnings'
+      preLoaderRoute: typeof AuthenticatedEarningsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/history': {
+      id: '/_authenticated/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof AuthenticatedHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/home': {
       id: '/_authenticated/home'
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/wallet': {
+      id: '/_authenticated/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/navigate/$orderId': {
+      id: '/_authenticated/navigate/$orderId'
+      path: '/navigate/$orderId'
+      fullPath: '/navigate/$orderId'
+      preLoaderRoute: typeof AuthenticatedNavigateOrderIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/orders/$orderId': {
@@ -230,14 +307,22 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedEarningsRoute: typeof AuthenticatedEarningsRoute
+  AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
+  AuthenticatedNavigateOrderIdRoute: typeof AuthenticatedNavigateOrderIdRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedOrdersActiveRoute: typeof AuthenticatedOrdersActiveRoute
   AuthenticatedOrdersAvailableRoute: typeof AuthenticatedOrdersAvailableRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedEarningsRoute: AuthenticatedEarningsRoute,
+  AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedWalletRoute: AuthenticatedWalletRoute,
+  AuthenticatedNavigateOrderIdRoute: AuthenticatedNavigateOrderIdRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedOrdersActiveRoute: AuthenticatedOrdersActiveRoute,
   AuthenticatedOrdersAvailableRoute: AuthenticatedOrdersAvailableRoute,
