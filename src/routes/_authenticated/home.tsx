@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { AvailabilityBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { StatsSkeleton, ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
