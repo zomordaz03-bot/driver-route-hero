@@ -27,7 +27,7 @@ test("cash liability then compensated cancellation", () => {
   const w = applyLedgerToWallet(base);
   expect(w.cashInHand).toBe(0);
   expect(w.balance).toBe(110); // 50% of 20 EGP fee
-  expect(w.transactions.map((t) => t.type).sort()).toEqual(["cash_return", "compensation"]);
+  expect(w.transactions.map((t) => t.type).sort()).toEqual(["cash_collected", "cash_return", "compensation"]);
 });
 
 test("rider-fault cancellation pays nothing", () => {
