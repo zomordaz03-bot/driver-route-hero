@@ -24,6 +24,7 @@ export interface AuthRepository {
     city: string;
     vehicle: string;
   }): Promise<{ otpRequired: true; phone: string }>;
+  requestOtp(input: { phone: string }): Promise<{ otpRequired: true; phone: string }>;
   verifyOtp(input: { phone: string; code: string }): Promise<Session>;
   requestPasswordReset(input: { phone: string }): Promise<{ sent: true }>;
   logout(): Promise<void>;
