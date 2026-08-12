@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAvailableOrders, useActiveOrder } from "@/features/data-hooks";
-import { notificationService } from "./notification-service";
+import { notificationService, registerServiceWorker } from "./notification-service";
 import { useSession } from "@/features/session/session-context";
 
 const SEEN_ORDERS_KEY = "driver.notifications.seenOrders";
@@ -28,7 +28,7 @@ export function useOrderAlerts() {
 
   // Service worker + deep-link routing
   useEffect(() => {
-    void notificationService.registerServiceWorker?.();
+    void registerServiceWorker();
     return notificationService.onDeepLink((path) => {
       void navigate({ to: path });
     });
