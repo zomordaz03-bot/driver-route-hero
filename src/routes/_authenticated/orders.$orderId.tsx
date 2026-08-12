@@ -89,11 +89,14 @@ function OrderDetailsPage() {
               label={t("orders.distance")}
               value={`${query.data.distanceKm} ${t("common.km")}`}
             />
-            <Row
-              label={t("orders.fee")}
-              value={formatMoney(query.data.driverPayout)}
-              emphasise
-            />
+            <Row label={t("flow.deliveryFee")} value={formatMoney(money.base)} />
+            {money.distanceBonus > 0 ? (
+              <Row label={t("earnings.bonus")} value={formatMoney(money.distanceBonus)} />
+            ) : null}
+            {money.extra > 0 ? (
+              <Row label={t("earnings.tips")} value={formatMoney(money.extra)} />
+            ) : null}
+            <Row label={t("orders.fee")} value={formatMoney(money.total)} emphasise />
           </section>
 
           <div className="grid grid-cols-2 gap-3">
