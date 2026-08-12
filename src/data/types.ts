@@ -1,0 +1,106 @@
+export type DriverAvailability = "offline" | "online" | "busy" | "on_delivery";
+
+export type OrderStatus =
+  | "pending"
+  | "accepted"
+  | "picked_up"
+  | "delivering"
+  | "delivered"
+  | "cancelled";
+
+export type PaymentMethod = "cash" | "card";
+
+export type GeoPoint = { lat: number; lng: number };
+
+export type Driver = {
+  id: string;
+  fullName: string;
+  phone: string;
+  city: string;
+  vehicle: string;
+  plateNumber: string;
+  avatarUrl: string | null;
+  rating: number;
+  acceptanceRate: number;
+  joinedAt: string;
+  availability: DriverAvailability;
+  documentsVerified: boolean;
+};
+
+export type OrderItem = {
+  id: string;
+  name: string;
+  qty: number;
+  price: number;
+};
+
+export type OrderParty = {
+  name: string;
+  phone: string;
+  address: string;
+  note?: string;
+  location: GeoPoint;
+};
+
+export type Order = {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  createdAt: string;
+  store: OrderParty;
+  customer: OrderParty;
+  items: OrderItem[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  driverPayout: number;
+  paymentMethod: PaymentMethod;
+  distanceKm: number;
+  etaMinutes: number;
+};
+
+export type EarningsRange = "today" | "week" | "month";
+
+export type EarningsSummary = {
+  range: EarningsRange;
+  total: number;
+  deliveries: number;
+  tips: number;
+  bonus: number;
+  base: number;
+  series: { label: string; amount: number }[];
+};
+
+export type WalletTransaction = {
+  id: string;
+  type: "payout" | "delivery" | "bonus" | "cash_collected";
+  amount: number;
+  createdAt: string;
+  description: string;
+};
+
+export type Wallet = {
+  balance: number;
+  cashInHand: number;
+  transactions: WalletTransaction[];
+};
+
+export type AppNotification = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  type: "order" | "payout" | "system";
+  deepLink?: string;
+};
+
+export type Session = {
+  token: string;
+  driver: Driver;
+};
+
+export type Page<T> = {
+  items: T[];
+  nextCursor: number | null;
+};
