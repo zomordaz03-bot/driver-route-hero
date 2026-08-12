@@ -19,6 +19,7 @@ import type { Order } from "@/data/types";
 import type { TranslationKey } from "@/i18n/translations";
 import { haversineKm, isValidPoint } from "@/features/navigation/geo";
 import { isPickupPhase, stepAction } from "./order-flow";
+import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
 import type { GeoPoint } from "@/data/types";
 
 const PROXIMITY_KM = 0.4;
@@ -63,10 +64,10 @@ export function OrderStepActions({
     );
   };
 
-  const runCancel = () => {
+  const runCancel = (reason?: string) => {
     setConfirmCancel(false);
     cancel.mutate(
-      { id: order.id },
+      { id: order.id, reason },
       {
         onSuccess: () => toast.success(t("orderStatus.cancelled")),
         onError: (error) => toast.error(toAppError(error).message),
@@ -122,23 +123,18 @@ export function OrderStepActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("flow.cancelTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("flow.cancelBody")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.back")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={runCancel}
-            >
-              {t("flow.cancel")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ReasonDialog
+        open={confirmCancel}
+        onOpenChange={setConfirmCancel}
+        title={t("flow.cancelTitle")}
+        description={t("flow.cancelBody")}
+        reasons={CANCEL_REASONS}
+        reasonRequired
+        confirmLabel={t("flow.cancel")}
+        destructive
+        pending={cancel.isPending}
+        onConfirm={runCancel}
+      />
     </div>
   );
 }
