@@ -1,75 +1,179 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Map as MapIcon, Navigation, Phone } from "lucide-react";
+import { ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense, useState } from "react";
+import { Crosshair, LocateFixed, MapPin, Navigation, Phone, Store } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
+import { isValidPoint, useDriverLocation, type RoutePath } from "@/features/navigation/geo";
+
+const DeliveryMap = lazy(() => import("@/components/map/delivery-map"));
 
 export const Route = createFileRoute("/_authenticated/navigate/$orderId")({
   head: () => ({
     meta: [
       { title: "الملاحة — مندوب أهو" },
-      { name: "description", content: "مسار التوصيل من المتجر إلى العميل خطوة بخطوة." },
+      { name: "description", content: "خريطة تفاعلية بموقعك الحالي ومسار التوصيل خطوة بخطوة." },
       { property: "og:title", content: "الملاحة — مندوب أهو" },
       { property: "og:description", content: "اتبع المسار الأسرع لتسليم الطلب في الوقت." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: NavigationPage,
 });
 
+function MapFallback() {
+  return <div className="h-72 w-full animate-pulse rounded-2xl bg-muted" />;
+}
+
 function NavigationPage() {
   const { orderId } = Route.useParams();
   const { t } = useI18n();
   const query = useOrder(orderId);
+  const [follow, setFollow] = useState(true);
+  const [route, setRoute] = useState<RoutePath | null>(null);
+  const location = useDriverLocation(true);
+
+  if (query.isPending) return <AppShellWrap><ListSkeleton count={2} /></AppShellWrap>;
+  if (query.isError)
+    return (
+      <AppShellWrap>
+        <ErrorState onRetry={() => query.refetch()} />
+      </AppShellWrap>
+    );
+
+  const order = query.data;
+  const toStore = order.status === "accepted";
+  const target = toStore && isValidPoint(order.store.location) ? order.store : order.customer;
+  const distanceKm = route ? route.distanceKm : order.distanceKm;
+  const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
 
   return (
-    <AppShell title={t("nav.map")} showBack>
-      {query.isPending ? (
-        <ListSkeleton count={2} />
-      ) : query.isError ? (
-        <ErrorState onRetry={() => query.refetch()} />
-      ) : (
-        <div className="space-y-4">
-          {/* Phase 3 mounts the interactive map here (client-only Leaflet/Mapbox). */}
-          <div className="flex h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/50 text-muted-foreground">
-            <MapIcon className="size-8" />
-            <p className="text-sm font-semibold">الخريطة التفاعلية تُضاف في المرحلة 3</p>
-            <p className="text-xs" dir="ltr">
-              {query.data.customer.location.lat.toFixed(4)},{" "}
-              {query.data.customer.location.lng.toFixed(4)}
+    <AppShellWrap>
+      <div className="space-y-4">
+        <div className="relative h-72 overflow-hidden rounded-2xl border border-border">
+          <ClientOnly fallback={<MapFallback />}>
+            <Suspense fallback={<MapFallback />}>
+              <DeliveryMap
+                store={isValidPoint(order.store.location) ? order.store.location : null}
+                customer={order.customer.location}
+                driver={location.position}
+                toStore={toStore}
+                followDriver={follow}
+                onRoute={setRoute}
+              />
+            </Suspense>
+          </ClientOnly>
+          <button
+            type="button"
+            onClick={() => setFollow((value) => !value)}
+            className="absolute bottom-3 left-3 z-[500] flex items-center gap-1 rounded-full bg-card/95 px-3 py-2 text-xs font-bold shadow-lg"
+          >
+            {follow ? <LocateFixed className="size-4 text-primary" /> : <Crosshair className="size-4" />}
+            {follow ? "تتبّع موقعي" : "تحريك حر"}
+          </button>
+        </div>
+
+        {location.error ? (
+          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
+            {location.error}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">المسافة المتبقية</p>
+            <p className="mt-1 text-lg font-extrabold">
+              {distanceKm.toFixed(1)} {t("common.km")}
             </p>
           </div>
-
-          <div className="space-y-2 rounded-2xl border border-border bg-card p-4 text-sm">
-            <p className="font-bold">{t("orders.dropoff")}</p>
-            <p className="text-muted-foreground">{query.data.customer.address}</p>
-            <p className="text-xs text-muted-foreground">
-              {query.data.distanceKm} {t("common.km")} · {query.data.etaMinutes} {t("common.min")}
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">الوقت المتوقع</p>
+            <p className="mt-1 text-lg font-extrabold">
+              {etaMinutes} {t("common.min")}
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Button asChild className="h-11">
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${query.data.customer.location.lat},${query.data.customer.location.lng}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Navigation className="size-4" />
-                {t("orders.navigate")}
-              </a>
-            </Button>
-            <Button asChild variant="outline" className="h-11">
-              <a href={`tel:${query.data.customer.phone}`}>
-                <Phone className="size-4" />
-                {t("orders.callCustomer")}
-              </a>
-            </Button>
           </div>
         </div>
-      )}
+
+        <ol className="space-y-2">
+          <Step
+            icon={<Store className="size-4" />}
+            active={toStore}
+            title={t("orders.pickup")}
+            subtitle={order.store.address}
+          />
+          <Step
+            icon={<MapPin className="size-4" />}
+            active={!toStore}
+            title={t("orders.dropoff")}
+            subtitle={order.customer.address}
+          />
+        </ol>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Button asChild className="h-11">
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${target.location.lat},${target.location.lng}&travelmode=driving`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Navigation className="size-4" />
+              {t("orders.navigate")}
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="h-11">
+            <a href={`tel:${target.phone}`}>
+              <Phone className="size-4" />
+              {toStore ? "اتصال بالمتجر" : t("orders.callCustomer")}
+            </a>
+          </Button>
+        </div>
+      </div>
+    </AppShellWrap>
+  );
+}
+
+function AppShellWrap({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <AppShell title={t("nav.map")} showBack>
+      {children}
     </AppShell>
+  );
+}
+
+function Step({
+  icon,
+  title,
+  subtitle,
+  active,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  active: boolean;
+}) {
+  return (
+    <li
+      className={`flex items-start gap-3 rounded-2xl border p-4 ${
+        active ? "border-primary bg-primary/5" : "border-border bg-card"
+      }`}
+    >
+      <span
+        className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${
+          active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+        }`}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{title}</p>
+        <p className="text-xs text-muted-foreground">{subtitle}</p>
+      </div>
+    </li>
   );
 }
