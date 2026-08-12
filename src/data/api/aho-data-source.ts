@@ -76,6 +76,10 @@ export const ahoDataSource: DataSource = {
       await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
       return { otpRequired: true, phone };
     },
+    async requestOtp({ phone }) {
+      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      return { otpRequired: true, phone };
+    },
     async verifyOtp({ phone, code }): Promise<Session> {
       const tokens = await api<AuthTokens & { user?: RawUser }>("/auth/verify-otp", {
         method: "POST",
