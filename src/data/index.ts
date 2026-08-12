@@ -19,5 +19,6 @@ export const queryKeys = {
   history: ["orders", "history"] as const,
   earnings: (range: string) => ["earnings", range] as const,
   wallet: ["wallet"] as const,
+  withdrawals: ["wallet", "withdrawals"] as const,
   notifications: ["notifications"] as const,
 };
