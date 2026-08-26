@@ -1,8 +1,9 @@
 import { AppError } from "./client";
-import { api, clearTokens, setTokens } from "./http";
+import { api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
 import type { RawOrder, RawUser } from "./mappers";
+import { fromPiasters } from "./mappers";
 import type { DataSource } from "../repositories/contracts";
 import type {
   AppNotification,
@@ -16,6 +17,9 @@ import type {
   Session,
   Wallet,
   WalletTransaction,
+  WithdrawalMethod,
+  WithdrawalRequest,
+  WithdrawalStatus,
 } from "../types";
 import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
 import {
@@ -48,16 +52,51 @@ function paginate<T>(items: T[], cursor = 0): Page<T> {
   return { items: slice, nextCursor: next < items.length ? next : null };
 }
 
+/** Accepts either a bare array or the v2 `{ items, nextCursor }` envelope. */
+function readPage<T>(raw: unknown): { items: T[]; nextCursor: number | null } | null {
+  if (Array.isArray(raw)) return { items: raw as T[], nextCursor: null };
+  if (raw && typeof raw === "object") {
+    const record = raw as Record<string, unknown>;
+    const items = record["items"] ?? record["orders"] ?? record["data"];
+    if (Array.isArray(items)) {
+      const next = record["nextCursor"];
+      return { items: items as T[], nextCursor: typeof next === "number" ? next : null };
+    }
+  }
+  return null;
+}
+
 async function currentUser(): Promise<RawUser> {
-  const user = await api<RawUser>("/auth/me");
+  const user = await api<RawUser>("/rider/me").catch(async (error) => {
+    if (!isMissingEndpoint(error)) throw error;
+    return api<RawUser>("/auth/me");
+  });
   if (!user) throw new AppError("انتهت الجلسة، سجّل الدخول مرة أخرى", "auth");
   return user;
 }
 
+/** v2 server-side listing; falls back to the v1 unfiltered feed when absent. */
+async function listOrders(
+  status: "pending" | "assigned" | "history",
+  cursor = 0,
+): Promise<Page<Order> | null> {
+  try {
+    const raw = await api<unknown>(
+      `/rider/orders?status=${status}&cursor=${cursor}&limit=${PAGE_SIZE}`,
+    );
+    const page = readPage<RawOrder>(raw);
+    if (!page) return null;
+    return { items: page.items.map(mapOrder), nextCursor: page.nextCursor };
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
+/** Legacy path: fetch everything and filter locally (v1 backends). */
 async function fetchOrders(query = ""): Promise<Order[]> {
   const raw = await api<RawOrder[] | { orders?: RawOrder[] }>(`/rider/orders${query}`);
   const list = Array.isArray(raw) ? raw : (raw?.orders ?? []);
-  // Re-apply the locally tracked fine-grained step on top of the coarse backend status.
   return list.map(mapOrder).map((order) => ({
     ...order,
     status: mergeLocalStatus(order.id, order.status),
@@ -65,14 +104,6 @@ async function fetchOrders(query = ""): Promise<Order[]> {
 }
 
 const isAssigned = (order: Order) => isAssignedStatus(order);
-
-async function patchStatus(id: string, status: string): Promise<Order> {
-  const raw = await api<RawOrder>(`/rider/orders/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ status }),
-  });
-  return mapOrder(raw ?? {});
-}
 
 function sumPayouts(orders: Order[]) {
   return orders.reduce((total, order) => total + order.driverPayout, 0);
@@ -83,6 +114,18 @@ function withinRange(iso: string, range: EarningsRange) {
   const now = Date.now();
   const days = range === "today" ? 1 : range === "week" ? 7 : 30;
   return now - date <= days * 24 * 60 * 60 * 1000;
+}
+
+function mapWithdrawal(raw: Record<string, unknown>): WithdrawalRequest {
+  return {
+    id: String(raw["id"] ?? raw["_id"] ?? ""),
+    amount: fromPiasters(raw["amount"]),
+    method: (raw["method"] ?? "instapay") as WithdrawalMethod,
+    destination: String(raw["destination"] ?? ""),
+    status: (raw["status"] ?? "pending") as WithdrawalStatus,
+    createdAt: String(raw["createdAt"] ?? new Date().toISOString()),
+    note: typeof raw["note"] === "string" ? (raw["note"] as string) : undefined,
+  };
 }
 
 export const ahoDataSource: DataSource = {
@@ -131,44 +174,119 @@ export const ahoDataSource: DataSource = {
 
   driver: {
     async getProfile(): Promise<Driver> {
-      return mapDriver(await currentUser(), getAvailability());
+      const user = await currentUser();
+      const serverAvailability = (user as Record<string, unknown>)["availability"];
+      const availability =
+        typeof serverAvailability === "string"
+          ? (serverAvailability as DriverAvailability)
+          : getAvailability();
+      localStore.set(AVAILABILITY_KEY, availability);
+      return mapDriver(user, availability);
     },
     async setAvailability(status: DriverAvailability): Promise<Driver> {
-      localStore.set(AVAILABILITY_KEY, status);
+      try {
+        const raw = await api<RawUser | null>("/rider/availability", {
+          method: "PATCH",
+          body: JSON.stringify({ availability: status }),
+        });
+        localStore.set(AVAILABILITY_KEY, status);
+        if (raw && (raw.id || raw._id)) return mapDriver(raw, status);
+      } catch (error) {
+        // 409 HAS_ACTIVE_ORDER and friends must surface to the UI.
+        if (!isMissingEndpoint(error)) throw error;
+        localStore.set(AVAILABILITY_KEY, status);
+      }
       return mapDriver(await currentUser(), status);
     },
   },
 
   orders: {
     async listAvailable(cursor = 0) {
+      const page = await listOrders("pending", cursor);
+      if (page) return page;
       if (getAvailability() === "offline") return { items: [], nextCursor: null };
       const orders = await fetchOrders();
       return paginate(
-        orders.filter((order) => order.status === "pending"),
+        orders.filter((order) => order.status === "pending" || order.status === "offered"),
         cursor,
       );
     },
     async getActive() {
+      const page = await listOrders("assigned");
+      if (page) return page.items.find(isAssigned) ?? page.items[0] ?? null;
       const orders = await fetchOrders();
       return orders.find(isAssigned) ?? null;
     },
     async getById(id: string) {
+      try {
+        const raw = await api<RawOrder>(`/rider/orders/${id}`);
+        if (raw) return mapOrder(raw);
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       const orders = await fetchOrders();
       const found = orders.find((order) => order.id === id);
       if (!found) throw new AppError("الطلب غير موجود", "validation");
       return found;
     },
     async accept(id: string) {
-      const accepted = await patchStatus(id, BACKEND_STATUS.accepted);
+      try {
+        const raw = await api<RawOrder>(`/rider/orders/${id}/accept`, {
+          method: "POST",
+          idempotencyKey: newIdempotencyKey(),
+        });
+        const order = mapOrder(raw ?? {});
+        localStore.set(AVAILABILITY_KEY, availabilityForStatus(order.status));
+        return order;
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
+      // v1 fallback: coarse PATCH + locally tracked step.
+      const raw = await api<RawOrder>(`/rider/orders/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: BACKEND_STATUS.accepted }),
+      });
       setLocalProgress(id, "accepted");
       localStore.set(AVAILABILITY_KEY, availabilityForStatus("accepted"));
-      return appendStatusEvent({ ...accepted, status: "accepted" }, "accepted");
+      return appendStatusEvent({ ...mapOrder(raw ?? {}), status: "accepted" }, "accepted");
     },
-    async reject(_id: string) {
-      // The backend has no explicit reject; the order simply stays in the pool.
-      return;
+    async reject(id: string, reason = "other") {
+      try {
+        await api(`/rider/orders/${id}/reject`, {
+          method: "POST",
+          idempotencyKey: newIdempotencyKey(),
+          body: JSON.stringify({ reason }),
+        });
+      } catch (error) {
+        // v1 had no reject; the order simply stays in the pool.
+        if (!isMissingEndpoint(error)) throw error;
+      }
     },
-    async setStatus(id: string, status: OrderStatus) {
+    async setStatus(id: string, status: OrderStatus, location?: { lat: number; lng: number }) {
+      try {
+        const raw = await api<RawOrder>(`/rider/orders/${id}/status`, {
+          method: "PATCH",
+          idempotencyKey: newIdempotencyKey(),
+          body: JSON.stringify({
+            status,
+            at: new Date().toISOString(),
+            ...(location ? { location } : {}),
+          }),
+        });
+        const order = mapOrder(raw ?? {});
+        clearLocalProgress(id);
+        localStore.set(
+          AVAILABILITY_KEY,
+          status === "delivered" || status === "cancelled"
+            ? "online"
+            : availabilityForStatus(status),
+        );
+        return order;
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
+
+      // v1 fallback: validate locally, map to the coarse backend status.
       const orders = await fetchOrders();
       const current = orders.find((order) => order.id === id);
       if (!current) throw new AppError("الطلب غير موجود", "validation");
@@ -176,14 +294,17 @@ export const ahoDataSource: DataSource = {
         throw new AppError("لا يمكن تنفيذ هذه الخطوة من الحالة الحالية", "validation");
 
       const backendStatus = BACKEND_STATUS[status];
-      // Only hit the backend when the coarse status actually changes.
       const updated =
         backendStatus === BACKEND_STATUS[current.status]
           ? current
-          : await patchStatus(id, backendStatus);
+          : mapOrder(
+              (await api<RawOrder>(`/rider/orders/${id}`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: backendStatus }),
+              })) ?? {},
+            );
 
       const result = appendStatusEvent({ ...updated, status }, status);
-      // Journal the earnings impact of this exact transition.
       recordStatusEarnings(result, status);
 
       if (status === "delivered" || status === "cancelled") {
@@ -198,20 +319,32 @@ export const ahoDataSource: DataSource = {
     async cancel(id: string, reason?: string, reasonCode?: string) {
       const before = await ahoDataSource.orders.getById(id);
       const cashCollected = ["picked_up", "on_the_way", "arrived_customer"].includes(before.status);
+      try {
+        const raw = await api<RawOrder>(`/rider/orders/${id}/cancel`, {
+          method: "POST",
+          idempotencyKey: newIdempotencyKey(),
+          body: JSON.stringify({ reasonCode: reasonCode ?? "other", reason, cashCollected }),
+        });
+        clearLocalProgress(id);
+        localStore.set(AVAILABILITY_KEY, "online");
+        return mapOrder(raw ?? {});
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       const cancelled = await ahoDataSource.orders.setStatus(id, "cancelled");
-      // Wallet impact depends on why the order was cancelled.
+      // Wallet impact depends on why the order was cancelled (client settlement).
       recordCancellation(cancelled, { reason, reasonCode, cashCollected });
       return cancelled;
     },
     async advanceStatus(id: string) {
-      const orders = await fetchOrders();
-      const current = orders.find((order) => order.id === id);
-      if (!current) throw new AppError("الطلب غير موجود", "validation");
+      const current = await ahoDataSource.orders.getById(id);
       const next = nextStatus(current.status);
       if (!next) throw new AppError("الطلب في حالته النهائية", "validation");
       return ahoDataSource.orders.setStatus(id, next);
     },
     async listHistory(cursor = 0) {
+      const page = await listOrders("history", cursor);
+      if (page) return page;
       const orders = await fetchOrders();
       return paginate(
         orders.filter((order) => order.status === "delivered" || order.status === "cancelled"),
@@ -222,6 +355,30 @@ export const ahoDataSource: DataSource = {
 
   earnings: {
     async getSummary(range: EarningsRange): Promise<EarningsSummary> {
+      try {
+        const raw = await api<Record<string, unknown>>(`/rider/earnings?range=${range}`);
+        if (raw && typeof raw["total"] !== "undefined") {
+          const series = Array.isArray(raw["series"])
+            ? (raw["series"] as Record<string, unknown>[]).map((point) => ({
+                label: String(point["label"] ?? ""),
+                amount: fromPiasters(point["amount"]),
+              }))
+            : [];
+          return {
+            range,
+            total: fromPiasters(raw["total"]),
+            deliveries: Number(raw["deliveries"] ?? 0),
+            tips: fromPiasters(raw["tips"]),
+            bonus: fromPiasters(raw["bonus"]),
+            base: fromPiasters(raw["base"]),
+            series,
+          };
+        }
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
+
+      // v1 fallback: derive from delivered orders + the local ledger.
       const orders = (await fetchOrders()).filter(
         (order) => order.status === "delivered" && withinRange(order.createdAt, range),
       );
@@ -249,6 +406,29 @@ export const ahoDataSource: DataSource = {
       );
     },
     async getWallet(): Promise<Wallet> {
+      try {
+        const raw = await api<Record<string, unknown>>("/rider/wallet");
+        if (raw && typeof raw["balance"] !== "undefined") {
+          const transactions: WalletTransaction[] = (
+            Array.isArray(raw["transactions"]) ? (raw["transactions"] as Record<string, unknown>[]) : []
+          ).map((item, index) => ({
+            id: String(item["id"] ?? item["_id"] ?? `tx-${index}`),
+            type: (item["type"] ?? "delivery") as WalletTransaction["type"],
+            amount: fromPiasters(item["amount"]),
+            createdAt: String(item["createdAt"] ?? new Date().toISOString()),
+            description: String(item["description"] ?? ""),
+          }));
+          return {
+            balance: fromPiasters(raw["balance"]),
+            cashInHand: fromPiasters(raw["cashInHand"]),
+            pendingWithdrawals: fromPiasters(raw["pendingWithdrawals"]),
+            transactions,
+          };
+        }
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
+
       const delivered = (await fetchOrders()).filter((order) => order.status === "delivered");
       const transactions: WalletTransaction[] = delivered.map((order) => ({
         id: order.id,
@@ -268,20 +448,62 @@ export const ahoDataSource: DataSource = {
         delivered.map((order) => order.id),
       );
     },
-      async listWithdrawals() {
+    async listWithdrawals() {
+      try {
+        const raw = await api<unknown>("/rider/withdrawals");
+        const page = readPage<Record<string, unknown>>(raw);
+        if (page) return page.items.map(mapWithdrawal);
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       return listWithdrawals();
     },
     async requestWithdrawal(input) {
-      await api("/rider/withdrawals", {
-        method: "POST",
-        body: JSON.stringify(input),
-      }).catch(() => undefined);
+      try {
+        const raw = await api<Record<string, unknown>>("/rider/withdrawals", {
+          method: "POST",
+          reauth: true,
+          idempotencyKey: newIdempotencyKey(),
+          // Server keeps money in piasters.
+          body: JSON.stringify({ ...input, amount: Math.round(input.amount * 100) }),
+        });
+        if (raw && (raw["id"] || raw["_id"])) return mapWithdrawal(raw);
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       return saveWithdrawal(input);
     },
   },
 
   notifications: {
     async list(cursor = 0): Promise<Page<AppNotification>> {
+      try {
+        const raw = await api<unknown>(`/rider/notifications?cursor=${cursor}&limit=20`);
+        const page = readPage<Record<string, unknown>>(raw);
+        if (page) {
+          const items: AppNotification[] = page.items.map((item, index) => {
+            const category = String(item["category"] ?? "system");
+            return {
+              id: String(item["id"] ?? item["_id"] ?? `${cursor}-${index}`),
+              title: String(item["title"] ?? ""),
+              body: String(item["body"] ?? ""),
+              createdAt: String(item["createdAt"] ?? new Date().toISOString()),
+              read: item["read"] === true,
+              type: category.startsWith("order")
+                ? "order"
+                : category === "earnings"
+                  ? "payout"
+                  : "system",
+              deepLink:
+                typeof item["deepLink"] === "string" ? (item["deepLink"] as string) : undefined,
+            };
+          });
+          return { items, nextCursor: page.nextCursor };
+        }
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
+
       const orders = await fetchOrders();
       const items: AppNotification[] = orders.slice(0, 20).map((order) => ({
         id: `order-${order.id}`,
@@ -295,7 +517,9 @@ export const ahoDataSource: DataSource = {
       return paginate(items, cursor);
     },
     async markAllRead() {
-      return;
+      await api("/rider/notifications/read-all", { method: "POST" }).catch((error) => {
+        if (!isMissingEndpoint(error)) throw error;
+      });
     },
   },
 };
