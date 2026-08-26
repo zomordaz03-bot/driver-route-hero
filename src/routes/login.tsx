@@ -72,6 +72,20 @@ function LoginPage() {
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
           {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 w-full text-base"
+          onClick={async () => {
+            const { mockDataSource } = await import("@/data/mock/mock-data-source");
+            const session = await mockDataSource.auth.verifyOtp({ phone, code: "000000" });
+            signIn(session);
+            toast.success("تم الدخول بوضع التجربة");
+            navigate({ to: "/home", replace: true });
+          }}
+        >
+          تخطي مؤقتًا (وضع تجربة)
+        </Button>
       </form>
 
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
