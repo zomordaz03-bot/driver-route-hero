@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
+import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { signIn } = useSession();
   const [phone, setPhone] = useState("");
 
   const mutation = useMutation({
