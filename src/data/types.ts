@@ -40,6 +40,8 @@ export type Driver = {
   joinedAt: string;
   availability: DriverAvailability;
   documentsVerified: boolean;
+  email?: string | undefined;
+  completionRate?: number | undefined;
 };
 
 export type OrderItem = {
@@ -73,6 +75,8 @@ export type Order = {
   distanceKm: number;
   etaMinutes: number;
   statusHistory: OrderStatusEvent[];
+  /** Per-rider offer deadline (v2); drives the accept countdown. */
+  offerExpiresAt?: string | undefined;
 };
 
 export type EarningsRange = "today" | "week" | "month";
@@ -98,6 +102,8 @@ export type WalletTransaction = {
 export type Wallet = {
   balance: number;
   cashInHand: number;
+  /** Amount locked by withdrawal requests still awaiting payout (v2). */
+  pendingWithdrawals?: number;
   transactions: WalletTransaction[];
 };
 
@@ -133,4 +139,39 @@ export type WithdrawalRequest = {
   status: WithdrawalStatus;
   createdAt: string;
   note?: string | undefined;
+};
+
+export type RiderDocumentType =
+  | "national_id_front"
+  | "national_id_back"
+  | "driving_license"
+  | "vehicle_license"
+  | "criminal_record"
+  | "selfie";
+
+export type RiderDocumentStatus = "missing" | "pending" | "approved" | "rejected";
+
+export type RiderDocument = {
+  type: RiderDocumentType;
+  status: RiderDocumentStatus;
+  url?: string | undefined;
+  rejectionReason?: string | undefined;
+  expiresAt?: string | undefined;
+  updatedAt?: string | undefined;
+};
+
+export type RiderSession = {
+  id: string;
+  device: string;
+  ip?: string | undefined;
+  lastActiveAt: string;
+  current: boolean;
+};
+
+export type PricingConfig = {
+  baseFee: number;
+  perKmRate: number;
+  minCompensation: number;
+  cancelCompensationRate: number;
+  currency: string;
 };
