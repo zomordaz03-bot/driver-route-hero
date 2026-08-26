@@ -1,12 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BadgeCheck, Clock, FileCheck2, LifeBuoy } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { BadgeCheck, Clock, FileCheck2, LifeBuoy, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
+import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import { cn } from "@/lib/utils";
-import type { TranslationKey } from "@/i18n/translations";
+import { listDocuments, REQUIRED_DOCUMENTS, uploadDocument } from "@/data/api/rider-api";
+import { toAppError } from "@/data/api/client";
+import type { RiderDocument, RiderDocumentType } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/verification")({
   head: () => ({
@@ -20,17 +26,65 @@ export const Route = createFileRoute("/_authenticated/verification")({
   component: VerificationPage,
 });
 
-const docs: TranslationKey[] = [
-  "verify.docId",
-  "verify.docLicense",
-  "verify.docVehicle",
-  "verify.docPhoto",
-];
+const DOC_LABELS: Record<RiderDocumentType, [string, string]> = {
+  national_id_front: ["البطاقة الشخصية — الوجه", "National ID — front"],
+  national_id_back: ["البطاقة الشخصية — الظهر", "National ID — back"],
+  driving_license: ["رخصة القيادة", "Driving licence"],
+  vehicle_license: ["رخصة المركبة", "Vehicle licence"],
+  criminal_record: ["الفيش الجنائي", "Criminal record"],
+  selfie: ["صورة شخصية", "Selfie"],
+};
+
+const STATUS_STYLE: Record<RiderDocument["status"], string> = {
+  approved: "bg-success/15 text-success",
+  pending: "bg-warning/20 text-warning",
+  rejected: "bg-destructive/15 text-destructive",
+  missing: "bg-muted text-muted-foreground",
+};
 
 function VerificationPage() {
   const { t } = useI18n();
+  const bi = useBi();
   const { driver } = useSession();
-  const verified = driver?.documentsVerified ?? false;
+  const qc = useQueryClient();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [target, setTarget] = useState<RiderDocumentType | null>(null);
+
+  const documents = useQuery({
+    queryKey: ["rider", "documents"],
+    queryFn: listDocuments,
+    staleTime: 30_000,
+  });
+
+  const upload = useMutation({
+    mutationFn: ({ type, file }: { type: RiderDocumentType; file: File }) =>
+      uploadDocument(type, file),
+    onSuccess: () => {
+      toast.success(bi("تم رفع المستند وهو الآن قيد المراجعة", "Uploaded — now under review"));
+      void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
+    },
+    onError: (error) => toast.error(toAppError(error).message),
+  });
+
+  const serverDocs = documents.data;
+  const items: RiderDocument[] =
+    serverDocs && serverDocs.length > 0
+      ? serverDocs
+      : REQUIRED_DOCUMENTS.map((type) => ({
+          type,
+          status: driver?.documentsVerified ? "approved" : "pending",
+        }));
+
+  const verified = driver?.documentsVerified ?? items.every((d) => d.status === "approved");
+
+  const statusLabel = (status: RiderDocument["status"]) =>
+    status === "approved"
+      ? t("verify.statusApproved")
+      : status === "rejected"
+        ? bi("مرفوض", "Rejected")
+        : status === "missing"
+          ? bi("مطلوب", "Required")
+          : t("verify.statusPending");
 
   return (
     <AppShell title={t("verify.title")} showBack>
@@ -59,34 +113,65 @@ function VerificationPage() {
       <p className="mt-6 text-sm text-muted-foreground">{t("verify.desc")}</p>
 
       <ul className="mt-3 space-y-2">
-        {docs.map((key, i) => {
-          const approved = verified || i < 2;
+        {items.map((doc) => {
+          const [ar, en] = DOC_LABELS[doc.type] ?? [doc.type, doc.type];
           return (
             <li
-              key={key}
+              key={doc.type}
               className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5"
             >
               <span
                 className={cn(
                   "flex size-10 items-center justify-center rounded-xl",
-                  approved ? "bg-success/15 text-success" : "bg-warning/15 text-warning",
+                  STATUS_STYLE[doc.status],
                 )}
               >
                 <FileCheck2 className="size-5" />
               </span>
-              <span className="flex-1 text-sm font-semibold">{t(key)}</span>
+              <span className="flex-1">
+                <span className="block text-sm font-semibold">{bi(ar, en)}</span>
+                {doc.rejectionReason ? (
+                  <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
+                ) : null}
+              </span>
               <span
                 className={cn(
                   "rounded-full px-2.5 py-1 text-xs font-semibold",
-                  approved ? "bg-success/15 text-success" : "bg-warning/20 text-warning",
+                  STATUS_STYLE[doc.status],
                 )}
               >
-                {approved ? t("verify.statusApproved") : t("verify.statusPending")}
+                {statusLabel(doc.status)}
               </span>
+              {doc.status !== "approved" && doc.status !== "pending" ? (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={bi("رفع المستند", "Upload document")}
+                  disabled={upload.isPending}
+                  onClick={() => {
+                    setTarget(doc.type);
+                    fileInput.current?.click();
+                  }}
+                >
+                  <Upload className="size-4" />
+                </Button>
+              ) : null}
             </li>
           );
         })}
       </ul>
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file && target) upload.mutate({ type: target, file });
+        }}
+      />
 
       <Button asChild variant="outline" className="mt-6 h-12 w-full">
         <Link to="/support">
