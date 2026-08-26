@@ -16,8 +16,12 @@ export type RawUser = {
   name?: string | null;
   role?: string;
   city?: string;
-  vehicle?: string;
+  vehicle?: string | { type?: string; model?: string; plateNumber?: string };
   plateNumber?: string;
+  email?: string;
+  completionRate?: number;
+  documentsVerified?: boolean;
+  avatarUrl?: string | null;
   avatar?: string | null;
   rating?: number;
   acceptanceRate?: number;
@@ -57,6 +61,16 @@ const STATUS_MAP: Record<string, OrderStatus> = {
 
 export function mapStatus(value: unknown): OrderStatus {
   return STATUS_MAP[str(value, "pending")] ?? "pending";
+}
+
+/**
+ * v2 keeps the store lifecycle in `status` and the rider delivery lifecycle in
+ * `riderStatus`. The rider app always prefers `riderStatus` when present.
+ */
+export function mapRiderStatus(raw: RawOrder): OrderStatus {
+  const rider = raw["riderStatus"];
+  if (typeof rider === "string" && rider.length > 0) return mapStatus(rider);
+  return mapStatus(raw["status"]);
 }
 
 /** App status -> the status value the backend expects next. */
@@ -112,10 +126,24 @@ export function mapOrder(raw: RawOrder): Order {
   const total = fromPiasters(raw["total"]) || subtotal + deliveryFee;
   const id = str(raw["_id"], str(raw["id"]));
 
+  const status = mapRiderStatus(raw);
+  const rawHistory = Array.isArray(raw["statusHistory"])
+    ? (raw["statusHistory"] as Record<string, unknown>[])
+    : [];
+  const statusHistory = rawHistory
+    .map((entry) => ({
+      status: mapStatus(entry["status"]),
+      at: str(entry["at"], str(entry["createdAt"], "")),
+    }))
+    .filter((entry) => entry.at.length > 0);
+  const offerExpiresAt = typeof raw["offerExpiresAt"] === "string"
+    ? (raw["offerExpiresAt"] as string)
+    : undefined;
+
   return {
     id,
     code: str(raw["code"], `#${id.slice(-6).toUpperCase()}`),
-    status: mapStatus(raw["status"]),
+    status,
     createdAt: str(raw["createdAt"], new Date().toISOString()),
     store: {
       name: str(store["name"], "متجر أهو"),
@@ -142,25 +170,33 @@ export function mapOrder(raw: RawOrder): Order {
       : "cash") as PaymentMethod,
     distanceKm: num(raw["distanceKm"], 0),
     etaMinutes: num(raw["etaMinutes"], 30),
-    statusHistory: [
-      { status: mapStatus(raw["status"]), at: str(raw["updatedAt"], new Date().toISOString()) },
-    ],
+    statusHistory:
+      statusHistory.length > 0
+        ? statusHistory
+        : [{ status, at: str(raw["updatedAt"], new Date().toISOString()) }],
+    offerExpiresAt,
   };
 }
 
 export function mapDriver(user: RawUser, availability: DriverAvailability): Driver {
+  const vehicle = typeof user.vehicle === "object" && user.vehicle !== null ? user.vehicle : null;
+  const vehicleLabel = vehicle
+    ? [vehicle.type, vehicle.model].filter(Boolean).join(" · ")
+    : str(user.vehicle);
   return {
     id: str(user.id, str(user._id)),
     fullName: user.name ?? "مندوب أهو",
     phone: str(user.phone),
     city: str(user.city, "—"),
-    vehicle: str(user.vehicle, "—"),
-    plateNumber: str(user.plateNumber, "—"),
-    avatarUrl: user.avatar ?? null,
+    vehicle: str(vehicleLabel, "—"),
+    plateNumber: str(vehicle?.plateNumber, str(user.plateNumber, "—")),
+    avatarUrl: user.avatarUrl ?? user.avatar ?? null,
+    email: user.email,
+    completionRate: user.completionRate,
     rating: num(user.rating, 5),
     acceptanceRate: num(user.acceptanceRate, 100),
     joinedAt: str(user.createdAt, new Date().toISOString()),
     availability,
-    documentsVerified: user.isVerified !== false,
+    documentsVerified: user.documentsVerified ?? user.isVerified !== false,
   };
 }
