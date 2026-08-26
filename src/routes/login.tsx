@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
+import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { signIn } = useSession();
   const [phone, setPhone] = useState("");
 
   const mutation = useMutation({
@@ -71,6 +73,20 @@ function LoginPage() {
         </div>
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
           {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 w-full text-base"
+          onClick={async () => {
+            const { mockDataSource } = await import("@/data/mock/mock-data-source");
+            const session = await mockDataSource.auth.verifyOtp({ phone, code: "000000" });
+            signIn(session);
+            toast.success("تم الدخول بوضع التجربة");
+            navigate({ to: "/home", replace: true });
+          }}
+        >
+          تخطي مؤقتًا (وضع تجربة)
         </Button>
       </form>
 

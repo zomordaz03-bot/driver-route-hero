@@ -73,6 +73,22 @@ function OtpPage() {
       >
         {t("auth.resend")}
       </Button>
+      <Button
+        variant="outline"
+        className="mt-4 w-full"
+        onClick={async () => {
+          const { mockDataSource } = await import("@/data/mock/mock-data-source");
+          const session = await mockDataSource.auth.verifyOtp({
+            phone: phone ?? "",
+            code: "000000",
+          });
+          signIn(session);
+          toast.success("تم الدخول بوضع التجربة");
+          navigate({ to: "/home", replace: true });
+        }}
+      >
+        تخطي مؤقتًا (وضع تجربة)
+      </Button>
     </AuthShell>
   );
 }
