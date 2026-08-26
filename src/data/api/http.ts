@@ -4,12 +4,22 @@ import { localStore, secureStorage } from "@/lib/storage";
 /**
  * HTTP client for the shared AHO backend (same backend as the customer app).
  * Everything goes through the same-origin proxy so cookies/auth survive.
+ * Implements the v2 contract: envelopes, machine error codes, Idempotency-Key
+ * and X-Reauth-Token for financial / sensitive operations.
  */
 const BASE_URL = "/api/proxy";
 const TOKENS_KEY = "driver.auth.tokens";
+const REAUTH_KEY = "driver.auth.reauth";
 
 export type AuthTokens = { accessToken?: string; refreshToken?: string };
-type Envelope<T> = { ok?: boolean; data?: T; message?: string };
+type Envelope<T> = { ok?: boolean; data?: T; message?: string; code?: string };
+
+export type ApiOptions = RequestInit & {
+  /** Sends Idempotency-Key so retries never double-charge or double-transition. */
+  idempotencyKey?: string;
+  /** Sends X-Reauth-Token for withdrawals / phone change / account deletion. */
+  reauth?: boolean;
+};
 
 export function getTokens(): AuthTokens | null {
   return localStore.get<AuthTokens>(TOKENS_KEY);
@@ -23,14 +33,52 @@ export function setTokens(tokens: AuthTokens) {
 
 export function clearTokens() {
   localStore.remove(TOKENS_KEY);
+  localStore.remove(REAUTH_KEY);
   secureStorage.clearToken();
 }
 
-function buildHeaders(init: RequestInit) {
-  const headers = new Headers({ "Content-Type": "application/json", Accept: "application/json" });
+type ReauthEntry = { token: string; expiresAt: number };
+
+/** Stores the short-lived re-auth token returned by POST /auth/reauth. */
+export function setReauthToken(token: string, expiresInSeconds = 300) {
+  localStore.set<ReauthEntry>(REAUTH_KEY, {
+    token,
+    expiresAt: Date.now() + expiresInSeconds * 1000,
+  });
+}
+
+export function getReauthToken(): string | null {
+  const entry = localStore.get<ReauthEntry>(REAUTH_KEY);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    localStore.remove(REAUTH_KEY);
+    return null;
+  }
+  return entry.token;
+}
+
+export function clearReauthToken() {
+  localStore.remove(REAUTH_KEY);
+}
+
+export function newIdempotencyKey(): string {
+  const c = globalThis.crypto;
+  if (c && "randomUUID" in c) return c.randomUUID();
+  return `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function buildHeaders(init: ApiOptions, isForm: boolean) {
+  const headers = new Headers({ Accept: "application/json" });
+  if (!isForm) headers.set("Content-Type", "application/json");
   new Headers(init.headers ?? {}).forEach((value, key) => headers.set(key, value));
+
   const token = getTokens()?.accessToken;
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+  if (init.idempotencyKey) headers.set("Idempotency-Key", init.idempotencyKey);
+  if (init.reauth) {
+    const reauth = getReauthToken();
+    if (reauth) headers.set("X-Reauth-Token", reauth);
+  }
   return headers;
 }
 
@@ -55,9 +103,34 @@ async function refresh(): Promise<boolean> {
   return false;
 }
 
-export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+/** Maps the backend machine code (section 11 of the spec) to the app error kind. */
+function kindFor(status: number, code?: string): AppError["code"] {
+  if (status === 401 || status === 403) return "auth";
+  if (status === 400 || status === 409 || status === 422 || status === 404) return "validation";
+  if (code === "RATE_LIMIT" || status === 429) return "validation";
+  return "unknown";
+}
+
+export class ApiError extends AppError {
+  constructor(
+    message: string,
+    kind: AppError["code"],
+    readonly status: number,
+    readonly serverCode: string | null,
+  ) {
+    super(message, kind);
+    this.name = "ApiError";
+  }
+}
+
+export async function api<T = unknown>(path: string, init: ApiOptions = {}): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
   const run = () =>
-    fetch(`${BASE_URL}${path}`, { ...init, credentials: "include", headers: buildHeaders(init) });
+    fetch(`${BASE_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: buildHeaders(init, isForm),
+    });
 
   let res: Response;
   try {
@@ -78,9 +151,21 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
   }
 
   if (!res.ok) {
-    const code = res.status === 401 || res.status === 403 ? "auth" : "unknown";
-    throw new AppError(body?.message || `فشل الاتصال بالخادم (${res.status})`, code);
+    const code = body?.code ?? null;
+    if (code === "SESSION_EXPIRED") clearTokens();
+    if (code === "REAUTH_REQUIRED") clearReauthToken();
+    throw new ApiError(
+      body?.message || `فشل الاتصال بالخادم (${res.status})`,
+      kindFor(res.status, code ?? undefined),
+      res.status,
+      code,
+    );
   }
 
   return (body?.data ?? (body as unknown)) as T;
+}
+
+/** True when the endpoint is not deployed yet, so callers can fall back locally. */
+export function isMissingEndpoint(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 501);
 }
