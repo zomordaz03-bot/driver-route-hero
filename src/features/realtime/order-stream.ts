@@ -5,7 +5,13 @@ export type RealtimeEvent = { type: string; payload: unknown };
 
 type Listener = (event: RealtimeEvent) => void;
 
-const STREAM_URL = "/api/realtime/orders";
+/**
+ * v2 exposes a real change-stream SSE endpoint. The internal polling bridge
+ * stays as a fallback for backends that don't serve it yet.
+ */
+const STREAM_URL = "/api/proxy/rider/stream";
+const FALLBACK_STREAM_URL = "/api/realtime/orders";
+let streamUrl = STREAM_URL;
 
 let status: RealtimeStatus = "idle";
 let refCount = 0;
@@ -80,12 +86,18 @@ async function connect() {
     const token = getTokens()?.accessToken;
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
-    const res = await fetch(STREAM_URL, {
+    const res = await fetch(streamUrl, {
       headers,
       credentials: "include",
       signal: abort.signal,
       cache: "no-store",
     });
+    if ((res.status === 404 || res.status === 501) && streamUrl === STREAM_URL) {
+      streamUrl = FALLBACK_STREAM_URL;
+      abort = null;
+      void connect();
+      return;
+    }
     if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
 
     const reader = res.body.getReader();
@@ -99,7 +111,7 @@ async function connect() {
       const { events, rest } = parseChunk(buffer);
       buffer = rest;
       for (const event of events) {
-        if (event.type === "ready") {
+        if (event.type === "ready" || event.type === "ping" || event.type === "orders") {
           retry = 0;
           setStatus("live");
         }

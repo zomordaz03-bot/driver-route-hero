@@ -9,7 +9,14 @@ async function handle({ request, params }: { request: Request; params: { _splat?
   const target = `${UPSTREAM}/${rest}${url.search}`;
 
   const headers = new Headers();
-  for (const key of ["content-type", "accept", "cookie", "authorization"]) {
+  for (const key of [
+    "content-type",
+    "accept",
+    "cookie",
+    "authorization",
+    "idempotency-key",
+    "x-reauth-token",
+  ]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
   }
@@ -32,6 +39,12 @@ async function handle({ request, params }: { request: Request; params: { _splat?
     }
     outHeaders.set(key, value);
   });
+
+  // Never buffer SSE responses.
+  if ((upstream.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    outHeaders.set("cache-control", "no-cache, no-transform");
+    outHeaders.set("x-accel-buffering", "no");
+  }
 
   return new Response(upstream.body, {
     status: upstream.status,

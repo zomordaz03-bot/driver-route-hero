@@ -43,10 +43,14 @@ export interface OrdersRepository {
   getActive(): Promise<Order | null>;
   getById(id: string): Promise<Order>;
   accept(id: string): Promise<Order>;
-  reject(id: string): Promise<void>;
+  reject(id: string, reason?: string): Promise<void>;
   advanceStatus(id: string): Promise<Order>;
   /** Explicit lifecycle transition; rejects invalid state changes. */
-  setStatus(id: string, status: OrderStatus): Promise<Order>;
+  setStatus(
+    id: string,
+    status: OrderStatus,
+    location?: { lat: number; lng: number },
+  ): Promise<Order>;
   cancel(id: string, reason?: string, reasonCode?: string): Promise<Order>;
   listHistory(cursor?: number): Promise<Page<Order>>;
 }

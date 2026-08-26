@@ -45,6 +45,7 @@ const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
   cash_collected: Banknote,
   compensation: ShieldCheck,
   cash_return: RotateCcw,
+  adjustment: ShieldCheck,
 };
 
 function WalletPage() {
