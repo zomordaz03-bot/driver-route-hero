@@ -48,15 +48,44 @@ type MockState = {
 
 let state: MockState | null = null;
 
+const ACTIVE_KEY = "driver.demo.activeOrder";
+
+/** Persist the in-flight order so a page reload keeps the demo consistent. */
+function persistActive(order: Order | null) {
+  if (order) localStore.set(ACTIVE_KEY, order);
+  else localStore.set(ACTIVE_KEY, null);
+}
+
+function initialActive(available: Order[]): Order | null {
+  const stored = localStore.get<Order | null>(ACTIVE_KEY);
+  if (stored !== null) return stored;
+  // First run of the demo account: hand the rider an order already picked up.
+  const seed = available[0];
+  if (!seed) return null;
+  const order = appendStatusEvent(
+    appendStatusEvent(appendStatusEvent(appendStatusEvent(seed, "accepted"), "arrived_pickup"), "picked_up"),
+    "on_the_way",
+  );
+  persistActive(order);
+  return order;
+}
+
 function db(): MockState {
   if (!state) {
     // Keep availability across reloads so the mock behaves like a real backend.
     const cached = localStore.get<{ availability?: DriverAvailability }>("driver.profile");
     const driver = makeDriver();
+    const available = makeAvailableOrders();
+    const active = initialActive(available);
     state = {
-      driver: cached?.availability ? { ...driver, availability: cached.availability } : driver,
-      available: makeAvailableOrders(),
-      active: null,
+      driver: {
+        ...driver,
+        availability: active
+          ? availabilityForStatus(active.status)
+          : (cached?.availability ?? driver.availability),
+      },
+      available: available.filter((o) => o.id !== active?.id),
+      active,
       history: makeHistoryOrders(),
       wallet: makeWallet(),
       notifications: makeNotifications(),
