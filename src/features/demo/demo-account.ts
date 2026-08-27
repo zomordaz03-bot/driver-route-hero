@@ -134,7 +134,6 @@ function seedNotifications() {
 /** Enables demo mode and creates a signed-in demo session payload. */
 export function enterDemoMode(): Session {
   localStore.set("driver.useMockData", true);
-  window.localStorage.setItem("driver.useMockData", "true");
   localStore.set("driver.onboarded", true);
 
   if (!localStore.get<boolean>(SEED_FLAG)) {
