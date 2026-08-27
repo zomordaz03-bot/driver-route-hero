@@ -77,13 +77,9 @@ function OtpPage() {
         variant="outline"
         className="mt-4 w-full"
         onClick={async () => {
-          const { mockDataSource } = await import("@/data/mock/mock-data-source");
-          const session = await mockDataSource.auth.verifyOtp({
-            phone: phone ?? "",
-            code: "000000",
-          });
-          signIn(session);
-          toast.success("تم الدخول بوضع التجربة");
+          const { enterDemoMode } = await import("@/features/demo/demo-account");
+          signIn(enterDemoMode());
+          toast.success("تم الدخول بحساب تجريبي جاهز بالبيانات");
           navigate({ to: "/home", replace: true });
         }}
       >
