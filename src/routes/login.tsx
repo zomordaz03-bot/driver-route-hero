@@ -79,10 +79,9 @@ function LoginPage() {
           variant="outline"
           className="h-12 w-full text-base"
           onClick={async () => {
-            const { mockDataSource } = await import("@/data/mock/mock-data-source");
-            const session = await mockDataSource.auth.verifyOtp({ phone, code: "000000" });
-            signIn(session);
-            toast.success("تم الدخول بوضع التجربة");
+            const { enterDemoMode } = await import("@/features/demo/demo-account");
+            signIn(enterDemoMode());
+            toast.success("تم الدخول بحساب تجريبي جاهز بالبيانات");
             navigate({ to: "/home", replace: true });
           }}
         >
