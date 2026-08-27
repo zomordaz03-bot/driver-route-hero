@@ -12,7 +12,7 @@ import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import { saveProfileOverrides } from "@/data/profile-store";
 
-export const Route = createFileRoute("/_authenticated/profile/edit")({
+export const Route = createFileRoute("/_authenticated/profile_/edit")({
   head: () => ({
     meta: [
       { title: "تعديل الملف الشخصي — مندوب أهو" },
