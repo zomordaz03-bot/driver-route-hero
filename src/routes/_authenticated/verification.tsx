@@ -50,10 +50,13 @@ function VerificationPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<RiderDocumentType | null>(null);
 
+  // The demo account has no backend session — keep the local snapshot instead.
+  const demo = isDemoMode();
   const documents = useQuery({
     queryKey: ["rider", "documents"],
     queryFn: listDocuments,
     staleTime: 30_000,
+    enabled: !demo,
   });
 
   const upload = useMutation({
