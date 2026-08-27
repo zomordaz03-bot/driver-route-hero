@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
+import { isDemoMode } from "@/features/demo/demo-account";
 import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import { cn } from "@/lib/utils";
