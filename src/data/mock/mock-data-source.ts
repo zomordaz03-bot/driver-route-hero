@@ -166,6 +166,7 @@ export const mockDataSource: DataSource = {
       const accepted = appendStatusEvent(order, "accepted");
       s.available = s.available.filter((o) => o.id !== id);
       s.active = accepted;
+      persistActive(accepted);
       s.driver = { ...s.driver, availability: availabilityForStatus("accepted") };
       s.notifications = [
         {
@@ -213,9 +214,11 @@ export const mockDataSource: DataSource = {
       if (status === "delivered" || status === "cancelled") {
         s.history = [updated, ...s.history];
         s.active = null;
+        persistActive(null);
         s.driver = { ...s.driver, availability: "online" };
       } else {
         s.active = updated;
+        persistActive(updated);
         s.driver = { ...s.driver, availability: availabilityForStatus(status) };
       }
       return delay(updated);
