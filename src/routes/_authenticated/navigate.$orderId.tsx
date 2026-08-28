@@ -61,6 +61,13 @@ function NavigationPage() {
   const driverPoint = useCoarsePoint(location.position);
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
 
+  // Streams the live position the customer app tracks while navigating.
+  useLocationBroadcast(orderId, location.position, {
+    enabled: nav.active,
+    heading: location.heading,
+    accuracy: location.accuracy,
+  });
+
   useOrderStatusChange(query.data, (status) => {
     toast.success(`تحديث لحظي: ${t(`orderStatus.${status}` as TranslationKey)}`);
     if (status === "delivered" || status === "cancelled") void nav.stop();
