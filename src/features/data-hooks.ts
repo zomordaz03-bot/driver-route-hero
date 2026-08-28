@@ -71,6 +71,8 @@ export function useOrderActions() {
     reason?: string,
   ) => {
     markLocalChange(order.id, order.status);
+    // Demo/mock mode has no backend to fan out to.
+    if (typeof window !== "undefined" && window.localStorage.getItem("driver.useMockData") === "true") return;
     void notifyCustomerOrderEvent({
       orderId: order.id,
       event,
