@@ -1,12 +1,16 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/data";
+import { notifyCategory } from "@/features/notifications/lifecycle-alerts";
 import {
   getRealtimeStatus,
   subscribeRealtime,
   subscribeRealtimeStatus,
 } from "./order-stream";
 import type { RealtimeStatus } from "./order-stream";
+import { reconcileEvent, type NormalizedOrderEvent } from "./event-reconciler";
+import type { NotificationCategory } from "@/data/notification-center";
+import type { OrderStatus } from "@/data/types";
 
 function useMockMode() {
   if (typeof window === "undefined") return false;
@@ -23,24 +27,55 @@ export function useRealtimeLive() {
   return useRealtimeStatus() === "live";
 }
 
-/**
- * Event names shared with the customer app: `order.offered`, `order.updated`,
- * `order.cancelled`. The legacy internal bridge emits a plain `orders` frame,
- * and some backends put the name inside the payload instead of the SSE event.
- */
-function eventName(event: { type: string; payload: unknown }): string {
-  if (event.type && event.type !== "message") return event.type;
-  const payload = event.payload as Record<string, unknown> | null;
-  if (payload && typeof payload === "object") {
-    const inner = payload["type"] ?? payload["event"];
-    if (typeof inner === "string") return inner;
+const STATUS_TEXT: Partial<Record<OrderStatus, string>> = {
+  accepted: "تم قبول الطلب",
+  arriving_pickup: "في الطريق إلى المتجر",
+  arrived_pickup: "وصلت إلى المتجر",
+  picked_up: "تم استلام الطلب",
+  on_the_way: "في الطريق إلى العميل",
+  arrived_customer: "وصلت إلى العميل",
+  delivered: "تم تسليم الطلب",
+  cancelled: "تم إلغاء الطلب",
+  rejected: "تم رفض الطلب",
+};
+
+function describe(event: NormalizedOrderEvent): {
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  urgent?: boolean;
+} {
+  const label = event.orderCode ? `طلب #${event.orderCode}` : `طلب ${event.orderId}`;
+  const reason =
+    typeof event.payload["cancelReason"] === "string"
+      ? (event.payload["cancelReason"] as string)
+      : typeof event.payload["reason"] === "string"
+        ? (event.payload["reason"] as string)
+        : undefined;
+
+  if (event.name === "order.offered") {
+    return { title: "طلب جديد متاح", body: `${label} — اضغط للاطلاع والقبول`, category: "order_new", urgent: true };
   }
-  return event.type;
+  if (event.name === "order.cancelled") {
+    return {
+      title: "تم إلغاء الطلب",
+      body: reason ? `${label} — السبب: ${reason}` : label,
+      category: "order_cancelled",
+      urgent: true,
+    };
+  }
+  const status = event.status ? STATUS_TEXT[event.status] : undefined;
+  return {
+    title: "تحديث حالة الطلب",
+    body: status ? `${label} — ${status}` : `${label} — تم تحديث الطلب`,
+    category: event.status === "delivered" ? "earnings" : "order_accepted",
+  };
 }
 
 /**
- * Opens the shared SSE stream once (mounted in the authenticated layout) and
- * refreshes the order-related caches whenever the backend reports a change.
+ * Opens the shared SSE stream once (mounted in the authenticated layout),
+ * reconciles duplicate/out-of-order frames coming from the two apps, refreshes
+ * the caches and raises the driver notification for every accepted change.
  */
 export function useRealtimeOrders() {
   const qc = useQueryClient();
@@ -48,13 +83,23 @@ export function useRealtimeOrders() {
 
   useEffect(() => {
     if (mock) return;
-    return subscribeRealtime((event) => {
-      const name = eventName(event);
-      const isOrderEvent =
-        name === "orders" || name.startsWith("order.") || name.startsWith("order_");
-      if (!isOrderEvent) return;
+    return subscribeRealtime((raw) => {
+      const event = reconcileEvent(raw);
+      if (!event) return; // duplicate, stale, or backwards frame
+
       void qc.invalidateQueries({ queryKey: ["orders"] });
       void qc.invalidateQueries({ queryKey: queryKeys.notifications });
+
+      const info = describe(event);
+      notifyCategory({
+        id: `${event.name}-${event.orderId}-${event.status ?? event.at}`,
+        title: info.title,
+        body: info.body,
+        category: info.category,
+        deepLink:
+          event.name === "order.offered" ? "/orders/available" : `/orders/${event.orderId}`,
+        ...(info.urgent ? { urgent: true } : {}),
+      });
     });
   }, [qc, mock]);
 }

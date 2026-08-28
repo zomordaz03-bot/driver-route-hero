@@ -4,6 +4,8 @@ import { withRetry } from "@/data/api/client";
 import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types";
 import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
+import { markLocalChange } from "@/features/realtime/event-reconciler";
+import { notifyCustomerOrderEvent } from "@/data/api/rider-api";
 
 export function useAvailableOrders() {
   // With the SSE stream up, polling drops to a slow safety net.
@@ -61,9 +63,28 @@ export function useOrderActions() {
     if (profile) updateDriver(profile);
   };
 
+  // Locally-initiated change: remember it (so the realtime echo does not
+  // double-notify) and ask the backend to push the customer-side notification.
+  const fanOut = (
+    order: { id: string; status: OrderStatus },
+    event: "order.offered" | "order.updated" | "order.cancelled",
+    reason?: string,
+  ) => {
+    markLocalChange(order.id, order.status);
+    void notifyCustomerOrderEvent({
+      orderId: order.id,
+      event,
+      status: order.status,
+      ...(reason ? { reason } : {}),
+    });
+  };
+
   const accept = useMutation({
     mutationFn: (id: string) => dataSource.orders.accept(id),
-    onSuccess: invalidate,
+    onSuccess: async (order) => {
+      fanOut(order, "order.updated");
+      await invalidate();
+    },
   });
   const reject = useMutation({
     mutationFn: (id: string) => dataSource.orders.reject(id),
@@ -71,17 +92,26 @@ export function useOrderActions() {
   });
   const advance = useMutation({
     mutationFn: (id: string) => dataSource.orders.advanceStatus(id),
-    onSuccess: invalidate,
+    onSuccess: async (order) => {
+      fanOut(order, "order.updated");
+      await invalidate();
+    },
   });
   const setStatus = useMutation({
     mutationFn: (input: { id: string; status: OrderStatus }) =>
       dataSource.orders.setStatus(input.id, input.status),
-    onSuccess: invalidate,
+    onSuccess: async (order) => {
+      fanOut(order, "order.updated");
+      await invalidate();
+    },
   });
   const cancel = useMutation({
     mutationFn: (input: { id: string; reason?: string; reasonCode?: string }) =>
       dataSource.orders.cancel(input.id, input.reason, input.reasonCode),
-    onSuccess: invalidate,
+    onSuccess: async (order, input) => {
+      fanOut(order, "order.cancelled", input.reason);
+      await invalidate();
+    },
   });
 
   return { accept, reject, advance, setStatus, cancel };

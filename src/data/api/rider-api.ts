@@ -271,3 +271,28 @@ export async function listSupportTickets(): Promise<Record<string, unknown>[] | 
     throw error;
   }
 }
+
+/* --------------------------- customer fan-out ---------------------------- */
+
+/**
+ * Asks the backend to push the matching customer-facing notification for an
+ * order lifecycle change (the customer app subscribes to the same events).
+ * Fire-and-forget: the driver UI must never block on it.
+ */
+export async function notifyCustomerOrderEvent(input: {
+  orderId: string;
+  event: "order.offered" | "order.updated" | "order.cancelled";
+  status?: string;
+  reason?: string;
+}): Promise<boolean> {
+  try {
+    await api(`/rider/orders/${input.orderId}/notify`, {
+      method: "POST",
+      body: JSON.stringify(input),
+      idempotencyKey: `notify-${input.orderId}-${input.event}-${input.status ?? "na"}`,
+    });
+    return true;
+  } catch (error) {
+    return isMissingEndpoint(error);
+  }
+}
