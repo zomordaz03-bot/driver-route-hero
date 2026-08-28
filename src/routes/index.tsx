@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AhoLogo } from "@/components/common/aho-logo";
 import { localStore, secureStorage } from "@/lib/storage";
@@ -21,9 +21,6 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  beforeLoad: () => {
-    if (secureStorage.getToken()) throw redirect({ to: "/home" });
-  },
   component: Splash,
 });
 
@@ -31,7 +28,14 @@ function Splash() {
   const { t } = useI18n();
   const navigate = useNavigate();
 
+  // Redirecting in beforeLoad breaks hydration: the server has no access to the
+  // token, so it renders the splash while the client would jump straight to
+  // /home. Both sides render the splash, and the client routes after mount.
   useEffect(() => {
+    if (secureStorage.getToken()) {
+      navigate({ to: "/home", replace: true });
+      return;
+    }
     const onboarded = localStore.get<boolean>("driver.onboarded");
     const timer = setTimeout(
       () => navigate({ to: onboarded ? "/login" : "/onboarding", replace: true }),

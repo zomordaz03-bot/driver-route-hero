@@ -141,8 +141,8 @@ function HomePage() {
             />
             <ProgressStat
               label={t("home.completion")}
-              value={`${earnings.data?.deliveries ?? 0}`}
-              percent={Math.min(100, (earnings.data?.deliveries ?? 0) * 10)}
+              value={`${Math.round((driver.completionRate ?? driver.acceptanceRate) * 100)}%`}
+              percent={(driver.completionRate ?? driver.acceptanceRate) * 100}
             />
             <ProgressStat
               label={t("home.rating")}
