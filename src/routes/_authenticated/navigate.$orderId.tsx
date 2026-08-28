@@ -19,6 +19,7 @@ import {
 import { isPickupPhase } from "@/features/orders/order-flow";
 import type { TranslationKey } from "@/i18n/translations";
 import { useCoarsePoint, useNavigationSession } from "@/features/navigation/use-navigation-session";
+import { useLocationBroadcast } from "@/features/navigation/location-broadcast";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 import { NAV_STOP_REASONS, ReasonDialog } from "@/features/orders/reason-dialog";
 import { useOrderActions } from "@/features/data-hooks";
