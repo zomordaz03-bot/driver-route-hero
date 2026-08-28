@@ -19,6 +19,7 @@ import {
 import { isPickupPhase } from "@/features/orders/order-flow";
 import type { TranslationKey } from "@/i18n/translations";
 import { useCoarsePoint, useNavigationSession } from "@/features/navigation/use-navigation-session";
+import { useLocationBroadcast } from "@/features/navigation/location-broadcast";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 import { NAV_STOP_REASONS, ReasonDialog } from "@/features/orders/reason-dialog";
 import { useOrderActions } from "@/features/data-hooks";
@@ -60,6 +61,13 @@ function NavigationPage() {
   const location = useDriverLocation(true, nav.active ? "precise" : "economy");
   const driverPoint = useCoarsePoint(location.position);
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
+
+  // Streams the live position the customer app tracks while navigating.
+  useLocationBroadcast(orderId, location.position, {
+    enabled: nav.active,
+    heading: location.heading,
+    accuracy: location.accuracy,
+  });
 
   useOrderStatusChange(query.data, (status) => {
     toast.success(`تحديث لحظي: ${t(`orderStatus.${status}` as TranslationKey)}`);

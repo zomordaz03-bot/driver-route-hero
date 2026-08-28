@@ -86,18 +86,38 @@ export async function uploadAvatar(file: File): Promise<string | null> {
 export type LocationPing = {
   lat: number;
   lng: number;
+  orderId?: string | undefined;
   heading?: number | undefined;
   speed?: number | undefined;
   accuracy?: number | undefined;
   batteryLevel?: number | undefined;
+  at?: string | undefined;
 };
 
-/** Fire-and-forget; a dropped ping must never break navigation. */
-export async function sendLocation(ping: LocationPing | LocationPing[]): Promise<void> {
-  const body = Array.isArray(ping) ? { points: ping } : ping;
-  await api("/rider/location", { method: "PATCH", body: JSON.stringify(body) }).catch(
-    () => undefined,
-  );
+/**
+ * Fire-and-forget position ping. The backend fans it out to the customer app,
+ * so a dropped ping must never break navigation — it is queued instead.
+ * Returns false when the ping did not reach the server.
+ */
+export async function sendLocation(ping: LocationPing): Promise<boolean> {
+  try {
+    await api("/rider/location", { method: "POST", body: JSON.stringify(ping) });
+    return true;
+  } catch (error) {
+    // A backend without the endpoint should not build an endless queue.
+    return isMissingEndpoint(error);
+  }
+}
+
+/** Buffered pings flushed after an offline window. */
+export async function sendLocationBatch(points: LocationPing[]): Promise<boolean> {
+  if (points.length === 0) return true;
+  try {
+    await api("/rider/location/batch", { method: "POST", body: JSON.stringify({ points }) });
+    return true;
+  } catch (error) {
+    return isMissingEndpoint(error);
+  }
 }
 
 /* -------------------------------- pricing ------------------------------- */
