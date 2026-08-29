@@ -254,7 +254,7 @@ function RegisterPage() {
                 <input
                   id={`doc-${doc.type}`}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  accept={DOCUMENT_ACCEPT}
                   className="sr-only"
                   onChange={(e) => {
                     pickDoc(doc.type, e.target.files?.[0] ?? null);
@@ -264,11 +264,7 @@ function RegisterPage() {
                 <button
                   type="button"
                   className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
-                  onClick={() =>
-                    document.getElementById(`doc-${doc.type}`)?.dispatchEvent(
-                      new MouseEvent("click", { bubbles: false }),
-                    )
-                  }
+                  onClick={() => void openDocPicker(doc.type)}
                 >
                   {docs[doc.type] ? "تغيير" : "رفع"}
                 </button>
