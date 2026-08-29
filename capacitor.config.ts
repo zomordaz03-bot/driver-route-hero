@@ -5,8 +5,13 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.aho.driver",
   appName: "AHO Driver",
-  webDir: "dist/client",
+  webDir: "capacitor-web",
   backgroundColor: "#1D4ED8",
+  // التطبيق SSR — الـ WebView يحمّل النسخة المنشورة مباشرة.
+  server: {
+    url: "https://driver-route-hero.lovable.app",
+    cleartext: false,
+  },
   android: {
     allowMixedContent: false,
   },
