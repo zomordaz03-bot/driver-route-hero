@@ -34,6 +34,8 @@ export const REQUIRED_DOCUMENTS: RiderDocumentType[] = [
   "national_id_back",
   "driving_license",
   "vehicle_license",
+  "drug_test",
+  "criminal_record",
   "selfie",
 ];
 

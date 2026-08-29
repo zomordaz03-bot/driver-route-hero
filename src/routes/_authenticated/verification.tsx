@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Camera, Clock, FileCheck2, LifeBuoy, ScanFace, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -13,6 +13,7 @@ import { useSession } from "@/features/session/session-context";
 import { cn } from "@/lib/utils";
 import { listDocuments, REQUIRED_DOCUMENTS, uploadDocument } from "@/data/api/rider-api";
 import { toAppError } from "@/data/api/client";
+import { takePendingDocuments } from "@/features/verification/pending-documents";
 import type { RiderDocument, RiderDocumentType } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/verification")({
@@ -32,6 +33,8 @@ const DOC_LABELS: Record<RiderDocumentType, [string, string]> = {
   national_id_back: ["البطاقة الشخصية — الظهر", "National ID — back"],
   driving_license: ["رخصة القيادة", "Driving licence"],
   vehicle_license: ["رخصة المركبة", "Vehicle licence"],
+  drug_test: ["تحليل المخدرات", "Drug test"],
+  criminal_record: ["الفيش الجنائي", "Criminal record"],
   selfie: ["صورة شخصية", "Selfie"],
 };
 
@@ -68,6 +71,24 @@ function VerificationPage() {
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
+
+  // Documents picked during registration are uploaded once a session exists.
+  useEffect(() => {
+    if (demo) return;
+    const queued = takePendingDocuments();
+    if (queued.length === 0) return;
+    void (async () => {
+      for (const item of queued) {
+        try {
+          await uploadDocument(item.type, item.file);
+        } catch (error) {
+          toast.error(toAppError(error).message);
+        }
+      }
+      toast.success(bi("تم رفع مستنداتك للمراجعة", "Your documents were uploaded for review"));
+      void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
+    })();
+  }, [demo, qc, bi]);
 
   const serverDocs = documents.data;
   const items: RiderDocument[] =

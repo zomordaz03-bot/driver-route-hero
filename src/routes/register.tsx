@@ -14,6 +14,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { dataSource } from "@/data";
+import { Camera, Check, FileUp } from "lucide-react";
+import { setPendingDocument } from "@/features/verification/pending-documents";
+import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
 
@@ -29,6 +32,15 @@ export const Route = createFileRoute("/register")({
   }),
   component: RegisterPage,
 });
+
+const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
+  { type: "national_id_front", label: "البطاقة الشخصية — الوجه" },
+  { type: "national_id_back", label: "البطاقة الشخصية — الظهر" },
+  { type: "driving_license", label: "رخصة القيادة" },
+  { type: "vehicle_license", label: "رخصة المركبة" },
+  { type: "drug_test", label: "تحليل المخدرات" },
+  { type: "criminal_record", label: "الفيش الجنائي" },
+];
 
 function RegisterPage() {
   const { t } = useI18n();
@@ -46,6 +58,13 @@ function RegisterPage() {
     onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
     onError: (error) => toast.error(toAppError(error).message),
   });
+
+  const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
+
+  const pickDoc = (type: RiderDocumentType, file: File | null) => {
+    setPendingDocument(type, file);
+    setDocs((prev) => ({ ...prev, [type]: file?.name }));
+  };
 
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -124,6 +143,57 @@ function RegisterPage() {
               </SelectContent>
             </Select>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="text-sm font-extrabold">المستندات المطلوبة</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            ارفع صور واضحة للمستندات. يراجعها فريق العمليات ويفعّل حسابك بعد القبول.
+          </p>
+
+          <ul className="mt-3 space-y-2">
+            {REGISTER_DOCS.map((doc) => (
+              <li
+                key={doc.type}
+                className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5"
+              >
+                <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  {docs[doc.type] ? (
+                    <Check className="size-4 text-success" />
+                  ) : (
+                    <FileUp className="size-4" />
+                  )}
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">{doc.label}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {docs[doc.type] ?? "لم يتم الرفع بعد"}
+                  </span>
+                </span>
+                <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary">
+                  {docs[doc.type] ? "تغيير" : "رفع"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    className="hidden"
+                    onChange={(e) => pickDoc(doc.type, e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </li>
+            ))}
+
+            <li className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-background px-3 py-2.5">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Camera className="size-4" />
+              </span>
+              <span className="flex-1">
+                <span className="block text-sm font-semibold">الصورة الشخصية (سيلفي حي)</span>
+                <span className="block text-xs text-muted-foreground">
+                  تُلتقط بالكاميرا مباشرة بعد تأكيد رقم الهاتف للتحقق من هويتك.
+                </span>
+              </span>
+            </li>
+          </ul>
         </div>
 
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
