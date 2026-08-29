@@ -51,7 +51,10 @@ function OrderDetailsPage() {
             <OrderTimeline order={query.data} />
           </section>
 
-          <OrderProofStatus orderId={orderId} />
+          {/* Handover proof is irrelevant once an order is cancelled. */}
+          {query.data.status === "cancelled" ? null : <OrderProofStatus orderId={orderId} />}
+
+
 
 
 

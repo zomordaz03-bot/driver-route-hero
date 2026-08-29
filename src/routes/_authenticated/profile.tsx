@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { listRiderVerifications } from "@/data/api/admin-api";
+import { isDemoMode } from "@/features/demo/demo-account";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -41,9 +42,11 @@ function ProfilePage() {
   const { t } = useI18n();
   const bi = useBi();
   // The review desk only shows for accounts the backend recognises as operators.
+  // Demo mode has no backend, so skip the probe instead of logging a 404.
   const operatorProbe = useQuery({
     queryKey: ["admin", "probe"],
     queryFn: () => listRiderVerifications("pending"),
+    enabled: !isDemoMode(),
     staleTime: 10 * 60_000,
     retry: false,
   });
