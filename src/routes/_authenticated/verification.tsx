@@ -76,7 +76,7 @@ function VerificationPage() {
       ? serverDocs
       : REQUIRED_DOCUMENTS.map((type) => ({
           type,
-          status: driver?.documentsVerified ? "approved" : "pending",
+          status: driver?.documentsVerified ? "approved" : "missing",
         }));
 
   const approvedCount = items.filter((d) => d.status === "approved").length;
@@ -211,7 +211,8 @@ function VerificationPage() {
       <input
         ref={fileInput}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,application/pdf"
+        capture="environment"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
