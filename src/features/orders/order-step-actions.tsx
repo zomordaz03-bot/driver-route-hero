@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronLeft, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, Loader2, XCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,9 +21,19 @@ import { haversineKm, isValidPoint } from "@/features/navigation/geo";
 import { isPickupPhase, stepAction } from "./order-flow";
 import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
+import { ProofCameraDialog } from "./proof-camera-dialog";
+import { getProof, uploadOrderProof, type ProofKind } from "./proof-photo";
 import type { GeoPoint } from "@/data/types";
 
 const PROXIMITY_KM = 0.4;
+
+/** Steps that require a handover photo before the status can change. */
+function proofKindFor(next: string): ProofKind | null {
+  if (next === "picked_up") return "pickup";
+  if (next === "delivered") return "delivery";
+  return null;
+}
+
 
 /**
  * The single valid next step of the lifecycle, guarded by a confirmation
