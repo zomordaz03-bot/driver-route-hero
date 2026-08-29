@@ -30,6 +30,7 @@ import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedOrdersActiveRouteImport } from './routes/_authenticated/orders.active'
 import { Route as AuthenticatedOrdersAvailableRouteImport } from './routes/_authenticated/orders.available'
 import { Route as AuthenticatedProfileEditRouteImport } from './routes/_authenticated/profile_.edit'
+import { Route as AuthenticatedVerificationSelfieRouteImport } from './routes/_authenticated/verification_.selfie'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet.index'
 import { Route as AuthenticatedWalletWithdrawRouteImport } from './routes/_authenticated/wallet.withdraw'
 import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
@@ -146,6 +147,12 @@ const AuthenticatedProfileEditRoute =
     path: '/profile/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedVerificationSelfieRoute =
+  AuthenticatedVerificationSelfieRouteImport.update({
+    id: '/verification_/selfie',
+    path: '/verification/selfie',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedWalletIndexRoute =
   AuthenticatedWalletIndexRouteImport.update({
     id: '/wallet/',
@@ -190,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
@@ -216,6 +224,7 @@ export interface FileRoutesByTo {
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
@@ -244,6 +253,7 @@ export interface FileRoutesById {
   '/_authenticated/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/_authenticated/orders/available': typeof AuthenticatedOrdersAvailableRoute
   '/_authenticated/profile_/edit': typeof AuthenticatedProfileEditRoute
+  '/_authenticated/verification_/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/_authenticated/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
@@ -272,6 +282,7 @@ export interface FileRouteTypes {
     | '/orders/active'
     | '/orders/available'
     | '/profile/edit'
+    | '/verification/selfie'
     | '/wallet/withdraw'
     | '/api/proxy/$'
     | '/api/realtime/orders'
@@ -298,6 +309,7 @@ export interface FileRouteTypes {
     | '/orders/active'
     | '/orders/available'
     | '/profile/edit'
+    | '/verification/selfie'
     | '/wallet/withdraw'
     | '/api/proxy/$'
     | '/api/realtime/orders'
@@ -325,6 +337,7 @@ export interface FileRouteTypes {
     | '/_authenticated/orders/active'
     | '/_authenticated/orders/available'
     | '/_authenticated/profile_/edit'
+    | '/_authenticated/verification_/selfie'
     | '/_authenticated/wallet/withdraw'
     | '/api/proxy/$'
     | '/api/realtime/orders'
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/verification_/selfie': {
+      id: '/_authenticated/verification_/selfie'
+      path: '/verification/selfie'
+      fullPath: '/verification/selfie'
+      preLoaderRoute: typeof AuthenticatedVerificationSelfieRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/wallet/': {
       id: '/_authenticated/wallet/'
       path: '/wallet'
@@ -538,6 +558,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOrdersActiveRoute: typeof AuthenticatedOrdersActiveRoute
   AuthenticatedOrdersAvailableRoute: typeof AuthenticatedOrdersAvailableRoute
   AuthenticatedProfileEditRoute: typeof AuthenticatedProfileEditRoute
+  AuthenticatedVerificationSelfieRoute: typeof AuthenticatedVerificationSelfieRoute
   AuthenticatedWalletWithdrawRoute: typeof AuthenticatedWalletWithdrawRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
 }
@@ -557,6 +578,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOrdersActiveRoute: AuthenticatedOrdersActiveRoute,
   AuthenticatedOrdersAvailableRoute: AuthenticatedOrdersAvailableRoute,
   AuthenticatedProfileEditRoute: AuthenticatedProfileEditRoute,
+  AuthenticatedVerificationSelfieRoute: AuthenticatedVerificationSelfieRoute,
   AuthenticatedWalletWithdrawRoute: AuthenticatedWalletWithdrawRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
 }
