@@ -170,7 +170,14 @@ function Tile({
   label,
   icon,
 }: {
-  to: "/wallet" | "/history" | "/settings" | "/security" | "/support" | "/verification";
+  to:
+    | "/wallet"
+    | "/history"
+    | "/settings"
+    | "/security"
+    | "/support"
+    | "/verification"
+    | "/admin/verification";
   label: string;
   icon: React.ReactNode;
 }) {
