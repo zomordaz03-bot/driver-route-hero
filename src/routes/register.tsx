@@ -206,15 +206,28 @@ function RegisterPage() {
                     {docs[doc.type] ?? "لم يتم الرفع بعد"}
                   </span>
                 </span>
-                <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary">
+                <input
+                  id={`doc-${doc.type}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    pickDoc(doc.type, e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
+                  onClick={() =>
+                    document.getElementById(`doc-${doc.type}`)?.dispatchEvent(
+                      new MouseEvent("click", { bubbles: false }),
+                    )
+                  }
+                >
                   {docs[doc.type] ? "تغيير" : "رفع"}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    className="hidden"
-                    onChange={(e) => pickDoc(doc.type, e.target.files?.[0] ?? null)}
-                  />
-                </label>
+                </button>
+
               </li>
             ))}
 

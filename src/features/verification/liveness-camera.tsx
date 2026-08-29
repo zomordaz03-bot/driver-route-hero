@@ -71,8 +71,28 @@ export function LivenessCamera({
   const metaRef = useRef<CaptureFrameMeta[]>([]);
   const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
 
+  const [blocked, setBlocked] = useState(false);
+
   const start = useCallback(async () => {
     setError(null);
+    setBlocked(false);
+    const inIframe = typeof window !== "undefined" && window.self !== window.top;
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setBlocked(inIframe);
+      setError(
+        typeof window !== "undefined" && !window.isSecureContext
+          ? bi(
+              "الكاميرا بتشتغل بس على اتصال آمن (HTTPS). افتح التطبيق من الرابط الرسمي.",
+              "The camera requires a secure (HTTPS) connection.",
+            )
+          : bi(
+              "المتصفح ده مش بيسمح بفتح الكاميرا. جرّب تفتح التطبيق في نافذة جديدة أو من التطبيق نفسه.",
+              "This browser blocked camera access. Open the app in a new window instead.",
+            ),
+      );
+      setReady(false);
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 960 } },
@@ -86,17 +106,31 @@ export function LivenessCamera({
       setReady(true);
     } catch (err) {
       const name = (err as { name?: string }).name;
+      setBlocked(inIframe);
       setError(
-        name === "NotAllowedError"
-          ? bi(
-              "لازم تسمح باستخدام الكاميرا عشان نقدر نتحقق من هويتك.",
-              "Camera access is required to verify your identity.",
-            )
-          : bi("مش قادرين نفتح الكاميرا على الجهاز ده.", "Could not open the camera on this device."),
+        name === "NotAllowedError" || name === "SecurityError"
+          ? inIframe
+            ? bi(
+                "معاينة المتصفح مش بتسمح بالكاميرا. افتح التطبيق في نافذة جديدة وبعدين اسمح بالكاميرا.",
+                "The preview frame blocks the camera. Open the app in a new window and allow camera access.",
+              )
+            : bi(
+                "لازم تسمح باستخدام الكاميرا عشان نقدر نتحقق من هويتك، من إعدادات المتصفح فعّل إذن الكاميرا.",
+                "Camera access is required. Enable the camera permission in your browser settings.",
+              )
+          : name === "NotFoundError" || name === "OverconstrainedError"
+            ? bi("مفيش كاميرا أمامية متاحة على الجهاز ده.", "No front camera is available on this device.")
+            : name === "NotReadableError"
+              ? bi(
+                  "الكاميرا مشغولة بتطبيق تاني، اقفله وحاول تاني.",
+                  "The camera is used by another app. Close it and retry.",
+                )
+              : bi("مش قادرين نفتح الكاميرا على الجهاز ده.", "Could not open the camera on this device."),
       );
       setReady(false);
     }
   }, [bi]);
+
 
   useEffect(() => {
     void start();
@@ -215,15 +249,29 @@ export function LivenessCamera({
       </div>
 
       {error ? (
-        <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          <span className="flex-1">{error}</span>
-          <Button size="sm" variant="outline" onClick={() => void start()}>
-            <RefreshCw className="size-4" />
-            {bi("إعادة المحاولة", "Retry")}
-          </Button>
+        <div className="space-y-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <span className="flex-1">{error}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => void start()}>
+              <RefreshCw className="size-4" />
+              {bi("إعادة المحاولة", "Retry")}
+            </Button>
+            {blocked ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => window.open(window.location.href, "_blank", "noopener")}
+              >
+                {bi("افتح في نافذة جديدة", "Open in a new window")}
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
+
 
       <div className="flex items-center justify-center gap-1.5">
         {[0, 1, 2].map((i) => (
