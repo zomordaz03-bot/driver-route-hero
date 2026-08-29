@@ -63,9 +63,10 @@ export function LivenessCamera({
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState<"neutral" | "challenge">("neutral");
+  const [stepIndex, setStepIndex] = useState(0); // 0 = neutral, 1 = right, 2 = left
   const [counting, setCounting] = useState<number | null>(null);
-  const [challenge] = useState<Challenge>(pickChallenge);
+  const challenge: Challenge | undefined = SEQUENCE[stepIndex - 1];
+
   const framesRef = useRef<string[]>([]);
   const metaRef = useRef<CaptureFrameMeta[]>([]);
   const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
