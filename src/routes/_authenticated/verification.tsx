@@ -114,11 +114,33 @@ function VerificationPage() {
         </p>
       </Surface>
 
+      <Surface className="mt-4">
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <span>{bi("اكتمال الملف", "Profile completion")}</span>
+          <span dir="ltr">
+            {approvedCount}/{items.length}
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${Math.round((approvedCount / Math.max(items.length, 1)) * 100)}%` }}
+          />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {bi(
+            "بعد رفع كل المستندات يراجعها فريق العمليات ويفعّل حسابك.",
+            "Once every document is uploaded, operations reviews them and activates your account.",
+          )}
+        </p>
+      </Surface>
+
       <p className="mt-6 text-sm text-muted-foreground">{t("verify.desc")}</p>
 
       <ul className="mt-3 space-y-2">
         {items.map((doc) => {
           const [ar, en] = DOC_LABELS[doc.type] ?? [doc.type, doc.type];
+          const locked = doc.status === "approved" || doc.status === "pending";
           return (
             <li
               key={doc.type}
@@ -130,12 +152,21 @@ function VerificationPage() {
                   STATUS_STYLE[doc.status],
                 )}
               >
-                <FileCheck2 className="size-5" />
+                {doc.type === "selfie" ? (
+                  <ScanFace className="size-5" />
+                ) : (
+                  <FileCheck2 className="size-5" />
+                )}
               </span>
               <span className="flex-1">
                 <span className="block text-sm font-semibold">{bi(ar, en)}</span>
                 {doc.rejectionReason ? (
                   <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
+                ) : null}
+                {doc.type === "selfie" && !locked ? (
+                  <span className="block text-xs text-muted-foreground">
+                    {bi("تصوير حي مع تحقق تلقائي", "Live capture with automatic checks")}
+                  </span>
                 ) : null}
               </span>
               <span
@@ -146,7 +177,18 @@ function VerificationPage() {
               >
                 {statusLabel(doc.status)}
               </span>
-              {doc.status !== "approved" && doc.status !== "pending" ? (
+              {doc.status === "approved" ? null : doc.type === "selfie" ? (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  asChild
+                  aria-label={bi("التقاط صورة شخصية", "Capture selfie")}
+                >
+                  <Link to="/verification/selfie">
+                    <Camera className="size-4" />
+                  </Link>
+                </Button>
+              ) : (
                 <Button
                   size="icon"
                   variant="ghost"
@@ -159,7 +201,7 @@ function VerificationPage() {
                 >
                   <Upload className="size-4" />
                 </Button>
-              ) : null}
+              )}
             </li>
           );
         })}
