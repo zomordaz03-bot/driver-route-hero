@@ -100,10 +100,12 @@ export function LivenessCamera({
   const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
 
   const [blocked, setBlocked] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   const start = useCallback(async () => {
     setError(null);
     setBlocked(false);
+    setPermissionDenied(false);
     const inIframe = typeof window !== "undefined" && window.self !== window.top;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setBlocked(inIframe);
