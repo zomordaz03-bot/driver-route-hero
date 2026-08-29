@@ -18,7 +18,7 @@ export async function pickDocumentFromDevice(): Promise<PickDocumentResult> {
     .showOpenFilePicker;
   if (!picker) return { status: "cancelled" }; // caller uses the input fallback
   try {
-    const [handle] = await picker({
+    const handles = await picker({
       multiple: false,
       types: [
         {
