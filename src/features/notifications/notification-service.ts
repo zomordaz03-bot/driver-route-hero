@@ -74,9 +74,13 @@ export const notificationService = {
     if (result === "granted") {
       const reg = await registerServiceWorker();
       if (reg) await subscribeToPush(reg);
+      // FCM (web push) registers on top when the Firebase connection exists.
+      const { enableFcmPush, isFcmConfigured } = await import("./fcm");
+      if (isFcmConfigured()) await enableFcmPush();
     }
     return result as PermissionState;
   },
+
 
   /** Shows a system notification (or an in-app toast when permission is missing). */
   async notify(
