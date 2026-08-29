@@ -295,3 +295,33 @@ export async function notifyCustomerOrderEvent(input: {
     return isMissingEndpoint(error);
   }
 }
+
+/* -------------------------- liveness audit trail ------------------------- */
+
+export type LivenessAttemptLog = {
+  sessionId: string;
+  challenge: string;
+  durationMs: number;
+  flags: string[];
+  frameHashes: string[];
+  camera: Record<string, unknown>;
+  device: Record<string, unknown>;
+  verdict: { ok: boolean; reason: string; confidence: number };
+};
+
+/**
+ * Stores the capture fingerprint (hashes + device provenance, never imagery)
+ * so operations can spot re-used photos across riders. Optional endpoint.
+ */
+export async function logLivenessAttempt(log: LivenessAttemptLog): Promise<boolean> {
+  try {
+    await api("/rider/verification/liveness-log", {
+      method: "POST",
+      body: JSON.stringify(log),
+      idempotencyKey: `liveness-${log.sessionId}`,
+    });
+    return true;
+  } catch (error) {
+    return isMissingEndpoint(error);
+  }
+}

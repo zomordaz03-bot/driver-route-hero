@@ -10,7 +10,10 @@ import {
   ShieldCheck,
   Star,
   Wallet,
+  ClipboardCheck,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { listRiderVerifications } from "@/data/api/admin-api";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -37,6 +40,14 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function ProfilePage() {
   const { t } = useI18n();
   const bi = useBi();
+  // The review desk only shows for accounts the backend recognises as operators.
+  const operatorProbe = useQuery({
+    queryKey: ["admin", "probe"],
+    queryFn: () => listRiderVerifications("pending"),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const isOperator = Array.isArray(operatorProbe.data);
   const { driver, signOut } = useSession();
   const navigate = useNavigate();
   const email = (driver as { email?: string } | null)?.email;
@@ -110,6 +121,13 @@ function ProfilePage() {
           label={t("profile.documents")}
           icon={<BadgeCheck className="size-5" />}
         />
+        {isOperator ? (
+          <Tile
+            to="/admin/verification"
+            label={bi("مراجعة التوثيق", "Verification review")}
+            icon={<ClipboardCheck className="size-5" />}
+          />
+        ) : null}
       </section>
 
       <Button
@@ -152,7 +170,14 @@ function Tile({
   label,
   icon,
 }: {
-  to: "/wallet" | "/history" | "/settings" | "/security" | "/support" | "/verification";
+  to:
+    | "/wallet"
+    | "/history"
+    | "/settings"
+    | "/security"
+    | "/support"
+    | "/verification"
+    | "/admin/verification";
   label: string;
   icon: React.ReactNode;
 }) {

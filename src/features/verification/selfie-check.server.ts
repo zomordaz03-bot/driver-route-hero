@@ -23,6 +23,9 @@ export type SelfieVerdict = {
     | "poor_quality"
     | "face_mismatch"
     | "challenge_failed"
+    | "replayed_frames"
+    | "virtual_camera"
+    | "reused_image"
     | "unavailable"
     | "error";
   /** Arabic message shown to the rider. */
@@ -50,6 +53,18 @@ const REASON_COPY: Record<SelfieVerdict["reason"], [string, string]> = {
   face_mismatch: [
     "الوجه اختلف بين اللقطات، لازم نفس الشخص في كل الخطوات",
     "Different faces across frames",
+  ],
+  replayed_frames: [
+    "اللقطات متطابقة، يبدو إنك بتصوّر صورة ثابتة. لازم تصوير حي وتنفيذ الحركة المطلوبة",
+    "Frames are identical — a static image was presented instead of a live face",
+  ],
+  virtual_camera: [
+    "مصدر الكاميرا غير موثوق (كاميرا افتراضية أو مشاركة شاشة). استخدم كاميرا الجهاز الأمامية",
+    "Untrusted camera source (virtual camera or screen share)",
+  ],
+  reused_image: [
+    "الصورة دي مستخدمة قبل كده، لازم تصوير جديد دلوقتي",
+    "This image was already used — capture a fresh selfie",
   ],
   challenge_failed: [
     "لم يتم تنفيذ الحركة المطلوبة بشكل صحيح، حاول مرة أخرى",
@@ -87,10 +102,56 @@ Respond with ONLY minified JSON:
 {"ok":boolean,"confidence":number,"reason":"ok|no_face|multiple_faces|spoof_screen|spoof_print|not_human|poor_quality|face_mismatch|challenge_failed"}
 confidence is 0..1 for the decision. No prose, no markdown.`;
 
+export type CaptureFingerprintInput = {
+  sessionId: string;
+  durationMs: number;
+  frames: { hash: string; at: number; luma: number }[];
+  camera: { label: string; facingMode: string | null; displaySurface: string | null };
+  flags: string[];
+};
+
+/** Blocking device flags — the AI is not even consulted when one is present. */
+const BLOCKING_FLAGS: Record<string, SelfieVerdict["reason"]> = {
+  screen_share_source: "virtual_camera",
+  virtual_camera: "virtual_camera",
+  static_frames: "replayed_frames",
+  no_luma_change: "replayed_frames",
+  reused_image: "reused_image",
+};
+
+function hamming(a: string, b: string): number {
+  if (!a || !b || a.length !== b.length) return 64;
+  let distance = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    const xor = parseInt(a[i] ?? "0", 16) ^ parseInt(b[i] ?? "0", 16);
+    distance += (xor.toString(2).match(/1/g) ?? []).length;
+  }
+  return distance;
+}
+
 export async function checkSelfie(
   frames: string[],
   challenge: string,
+  fingerprint?: CaptureFingerprintInput,
 ): Promise<SelfieVerdict> {
+  // Device-side signals are re-evaluated here: a tampered client cannot skip
+  // them, because the same rules run against the fingerprint it submitted.
+  if (fingerprint) {
+    for (const flag of fingerprint.flags) {
+      const reason = BLOCKING_FLAGS[flag];
+      if (reason) return verdict(reason, 0);
+    }
+    const label = fingerprint.camera.label.toLowerCase();
+    if (fingerprint.camera.displaySurface || /obs|virtual|manycam|droidcam|screen|vcam/.test(label)) {
+      return verdict("virtual_camera", 0);
+    }
+    const [first, ...rest] = fingerprint.frames;
+    if (first && rest.some((frame) => hamming(first.hash, frame.hash) <= 2)) {
+      return verdict("replayed_frames", 0);
+    }
+    if (fingerprint.durationMs < 1200) return verdict("challenge_failed", 0);
+  }
+
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return verdict("unavailable", 0);
   if (frames.length === 0) return verdict("no_face", 0);

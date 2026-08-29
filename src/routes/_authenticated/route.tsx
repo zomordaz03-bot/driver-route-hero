@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { secureStorage } from "@/lib/storage";
 import { useOrderAlerts } from "@/features/notifications/use-order-alerts";
+import { useVerificationAlerts } from "@/features/verification/use-verification-alerts";
 import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
 import { useSessionActivity, wipeLocalData } from "@/features/session/security";
 import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
@@ -20,6 +21,7 @@ function AuthenticatedLayout() {
   const expired = useSessionActivity();
   useRealtimeOrders();
   useOrderAlerts();
+  useVerificationAlerts();
 
   // A notification tapped while signed out parks its target; resume it now.
   useEffect(() => {

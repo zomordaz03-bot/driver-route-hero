@@ -11,7 +11,7 @@ import { useBi } from "@/i18n/bilingual";
 import { useI18n } from "@/i18n/i18n-provider";
 import { LivenessCamera, type LivenessResult } from "@/features/verification/liveness-camera";
 import { verifySelfie } from "@/features/verification/selfie-check.functions";
-import { uploadDocument } from "@/data/api/rider-api";
+import { logLivenessAttempt, uploadDocument } from "@/data/api/rider-api";
 import { toAppError } from "@/data/api/client";
 import { isDemoMode } from "@/features/demo/demo-account";
 import { localStore } from "@/lib/storage";
@@ -65,11 +65,22 @@ function SelfieVerificationPage() {
     setAttempts(next);
   };
 
-  const handleCapture = async ({ frames, challenge, blob }: LivenessResult) => {
+  const handleCapture = async ({ frames, challenge, blob, fingerprint }: LivenessResult) => {
     setBusy(true);
     setFailure(null);
     try {
-      const verdict = await verify({ data: { frames, challenge } });
+      const verdict = await verify({ data: { frames, challenge, fingerprint } });
+      // Every attempt is logged (fingerprint only, no imagery) for fraud review.
+      void logLivenessAttempt({
+        sessionId: fingerprint.sessionId,
+        challenge: fingerprint.challenge,
+        durationMs: fingerprint.durationMs,
+        flags: fingerprint.flags,
+        frameHashes: fingerprint.frames.map((frame) => frame.hash),
+        camera: fingerprint.camera,
+        device: fingerprint.device,
+        verdict: { ok: verdict.ok, reason: verdict.reason, confidence: verdict.confidence },
+      });
       if (!verdict.ok) {
         bumpAttempts();
         setFailure(locale === "ar" ? verdict.messageAr : verdict.messageEn);

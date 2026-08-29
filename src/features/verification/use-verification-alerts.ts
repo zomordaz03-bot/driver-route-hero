@@ -1,0 +1,101 @@
+import { useEffect, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { listDocuments } from "@/data/api/rider-api";
+import { notificationService } from "@/features/notifications/notification-service";
+import { isDemoMode } from "@/features/demo/demo-account";
+import { useSession } from "@/features/session/session-context";
+import { localStore } from "@/lib/storage";
+import type { RiderDocument, RiderDocumentStatus, RiderDocumentType } from "@/data/types";
+
+const SNAPSHOT_KEY = "aho.verification.snapshot";
+
+const DOC_AR: Record<RiderDocumentType, string> = {
+  national_id_front: "البطاقة الشخصية (الوجه)",
+  national_id_back: "البطاقة الشخصية (الظهر)",
+  driving_license: "رخصة القيادة",
+  vehicle_license: "رخصة المركبة",
+  selfie: "الصورة الشخصية",
+};
+
+type Snapshot = Partial<Record<RiderDocumentType, RiderDocumentStatus>> & {
+  __account?: "approved" | "other";
+};
+
+function messageFor(doc: RiderDocument): { title: string; body: string } | null {
+  const name = DOC_AR[doc.type] ?? doc.type;
+  if (doc.status === "approved") {
+    return { title: "تم قبول مستند", body: `${name}: تمت الموافقة عليه ✅` };
+  }
+  if (doc.status === "rejected") {
+    return {
+      title: "تم رفض مستند",
+      body: `${name}: ${doc.rejectionReason ?? "غير مطابق للمواصفات"} — من فضلك ارفعه من جديد.`,
+    };
+  }
+  if (doc.status === "pending") {
+    return { title: "مستند قيد المراجعة", body: `${name}: وصل لفريق المراجعة وهيتم الرد قريبًا.` };
+  }
+  return null;
+}
+
+/**
+ * Watches the rider's verification state and raises an in-app + system
+ * notification on every transition (approved / rejected with reason /
+ * under review / account activated).
+ */
+export function useVerificationAlerts() {
+  const { driver, updateDriver } = useSession();
+  const qc = useQueryClient();
+  const first = useRef(true);
+
+  const enabled = Boolean(driver) && !isDemoMode();
+  const { data } = useQuery({
+    queryKey: ["rider", "documents"],
+    queryFn: listDocuments,
+    enabled,
+    refetchInterval: driver?.documentsVerified ? 5 * 60_000 : 60_000,
+    staleTime: 30_000,
+  });
+
+  useEffect(() => {
+    if (!data) return;
+    const previous = localStore.get<Snapshot>(SNAPSHOT_KEY) ?? {};
+    const next: Snapshot = {};
+    const changes: { title: string; body: string }[] = [];
+
+    for (const doc of data) {
+      next[doc.type] = doc.status;
+      if (previous[doc.type] === doc.status) continue;
+      // Silence the very first sync so a fresh install doesn't spam the rider.
+      if (previous[doc.type] === undefined && first.current) continue;
+      const message = messageFor(doc);
+      if (message) changes.push(message);
+    }
+
+    const allApproved = data.length > 0 && data.every((doc) => doc.status === "approved");
+    next.__account = allApproved ? "approved" : "other";
+    if (allApproved && previous.__account !== "approved" && !first.current) {
+      changes.length = 0;
+      changes.push({
+        title: "تم تفعيل حسابك 🎉",
+        body: "تمت الموافقة على كل مستنداتك، تقدر تشتغل وتستقبل الطلبات دلوقتي.",
+      });
+      if (driver && !driver.documentsVerified) {
+        updateDriver({ ...driver, documentsVerified: true });
+      }
+    }
+
+    localStore.set(SNAPSHOT_KEY, next);
+    first.current = false;
+
+    for (const change of changes) {
+      void notificationService.notify({
+        title: change.title,
+        body: change.body,
+        deepLink: "/verification",
+        tag: `verification-${change.title}`,
+      });
+    }
+    if (changes.length > 0) void qc.invalidateQueries({ queryKey: ["notifications"] });
+  }, [data, driver, updateDriver, qc]);
+}
