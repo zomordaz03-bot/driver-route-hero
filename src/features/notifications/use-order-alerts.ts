@@ -92,4 +92,27 @@ export function useOrderAlerts() {
     const timer = setTimeout(() => void notificationService.requestPermission(), 4000);
     return () => clearTimeout(timer);
   }, [driver]);
+
+  // Native (Capacitor/APNs) token capture + FCM foreground messages
+  useEffect(() => {
+    if (!driver) return;
+    let stopNative = () => undefined as void;
+    void import("./fcm").then(({ listenForNativePushToken }) => {
+      stopNative = listenForNativePushToken();
+    });
+    const onForeground = (event: Event) => {
+      const detail = (event as CustomEvent<{ title: string; body: string; deepLink: string }>).detail;
+      if (!detail) return;
+      void notificationService.notify(
+        { title: detail.title, body: detail.body, deepLink: detail.deepLink },
+        (path) => void navigate({ to: path }),
+      );
+    };
+    window.addEventListener("aho-push-message", onForeground);
+    return () => {
+      stopNative();
+      window.removeEventListener("aho-push-message", onForeground);
+    };
+  }, [driver, navigate]);
 }
+
