@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useOrder } from "@/features/data-hooks";
 import { computeOrderEarnings } from "@/data/earnings-ledger";
 import { OrderTimeline } from "@/features/orders/order-timeline";
+import { OrderProofStatus } from "@/features/orders/order-proof-status";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({
@@ -49,6 +50,10 @@ function OrderDetailsPage() {
             <h2 className="mb-3 text-sm font-bold">{t("orders.timeline")}</h2>
             <OrderTimeline order={query.data} />
           </section>
+
+          <OrderProofStatus orderId={orderId} />
+
+
 
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <Party
