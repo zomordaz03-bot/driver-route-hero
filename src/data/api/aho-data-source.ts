@@ -197,9 +197,17 @@ export const ahoDataSource: DataSource = {
       // The backend may return bearer tokens, or set httpOnly session cookies only.
       setTokens(tokens);
       const user = tokens.user ?? (await currentUser());
-      if (user.role && user.role !== "rider") {
+      // Backends label the delivery role differently; accept every known alias
+      // and only reject an account that is clearly a customer/merchant one.
+      const RIDER_ROLES = ["rider", "driver", "captain", "delivery", "courier"];
+      const role = typeof user.role === "string" ? user.role.toLowerCase() : "";
+      if (role && !RIDER_ROLES.includes(role)) {
         clearTokens();
-        throw new AppError("هذا الحساب ليس حساب مندوب", "auth");
+        throw new AppError(
+          `هذا الرقم مسجّل كحساب ${role === "customer" ? "عميل" : role} وليس مندوبًا. ` +
+            "اطلب من إدارة أهو تحويل الرقم إلى حساب مندوب (role = rider) ثم أعد تسجيل الدخول.",
+          "auth",
+        );
       }
       const token = tokens.accessToken ?? "cookie-session";
       secureStorage.setToken(token);
