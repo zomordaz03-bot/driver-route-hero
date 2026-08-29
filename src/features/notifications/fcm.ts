@@ -39,13 +39,13 @@ export async function registerDeviceToken(
   try {
     await api("/rider/devices", {
       method: "POST",
-      body: {
+      body: JSON.stringify({
         token,
         platform,
         provider: platform === "ios" ? "apns" : "fcm",
         locale: "ar",
-      },
-      idempotencyKey: `device-${platform}-${token.slice(-24)}`,
+      }),
+
     });
     return true;
   } catch {
