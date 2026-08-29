@@ -157,19 +157,36 @@ function mapWithdrawal(raw: Record<string, unknown>): WithdrawalRequest {
   };
 }
 
+export const DEV_OTP_KEY = "driver.auth.devOtp";
+
+/**
+ * While OTP_DEV_BYPASS is enabled the backend returns the generated code in
+ * `data.otp`; keep it so the verify screen can prefill it instead of waiting
+ * for an SMS provider that is not configured yet.
+ */
+async function requestOtpCode(phone: string): Promise<void> {
+  const raw = await api<{ otp?: string | number } | null>("/auth/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+  const otp = raw?.otp;
+  if (otp === undefined || otp === null) localStore.remove(DEV_OTP_KEY);
+  else localStore.set(DEV_OTP_KEY, { phone, code: String(otp) });
+}
+
 export const ahoDataSource: DataSource = {
   auth: {
     async login({ phone }) {
       // The AHO backend authenticates with a phone OTP, no password.
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       throw new AppError("otp_required", "validation");
     },
     async register({ phone }) {
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
     async requestOtp({ phone }) {
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
     async verifyOtp({ phone, code }): Promise<Session> {
