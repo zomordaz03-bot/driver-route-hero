@@ -16,6 +16,7 @@ import {
 import { dataSource } from "@/data";
 import { Camera, Check, FileUp } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
+import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -82,6 +83,8 @@ function RegisterPage() {
   });
 
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
+  const [selfieOpen, setSelfieOpen] = useState(false);
+  const [selfieDone, setSelfieDone] = useState(false);
 
   const pickDoc = (type: RiderDocumentType, file: File | null) => {
     setPendingDocument(type, file);
@@ -250,6 +253,14 @@ function RegisterPage() {
           {t("auth.login")}
         </Link>
       </p>
+      <SelfieCaptureDialog
+        open={selfieOpen}
+        onOpenChange={setSelfieOpen}
+        onVerified={(blob) => {
+          setPendingDocument("selfie", new File([blob], "selfie.jpg", { type: "image/jpeg" }));
+          setSelfieDone(true);
+        }}
+      />
     </AuthShell>
   );
 }
