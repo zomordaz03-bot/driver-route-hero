@@ -205,7 +205,34 @@ function RegisterPage() {
             ارفع صور واضحة للمستندات. يراجعها فريق العمليات ويفعّل حسابك بعد القبول.
           </p>
 
-          <ul className="mt-3 space-y-2">
+           {filesDenied && (
+             <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+               <div className="flex items-start gap-2">
+                 <FolderLock className="mt-0.5 size-4 shrink-0 text-destructive" />
+                 <div className="flex-1">
+                   <p className="text-xs font-bold text-destructive">
+                     التطبيق ممنوع من الوصول للصور والملفات
+                   </p>
+                   <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                     عشان تقدر ترفع مستنداتك، فعّل إذن الصور والملفات من إعدادات التطبيق:
+                     التطبيقات ← AHO Driver ← الأذونات ← الصور والفيديو / الملفات ← سماح.
+                   </p>
+                   <Button
+                     type="button"
+                     size="sm"
+                     variant="outline"
+                     className="mt-2 h-8 gap-1.5 text-xs"
+                     onClick={() => void openAppSettings()}
+                   >
+                     <Settings className="size-3.5" />
+                     فتح إعدادات التطبيق
+                   </Button>
+                 </div>
+               </div>
+             </div>
+           )}
+
+           <ul className="mt-3 space-y-2">
             {REGISTER_DOCS.map((doc) => (
               <li
                 key={doc.type}
