@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, Settings, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
