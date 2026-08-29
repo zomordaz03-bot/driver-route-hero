@@ -20,7 +20,7 @@ const fingerprintSchema = z.object({
         luma: z.number(),
       }),
     )
-    .max(5),
+    .max(6),
   camera: z.object({
     label: z.string().max(200),
     facingMode: z.string().max(40).nullable(),
@@ -47,13 +47,14 @@ export const verifySelfie = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        frames: z.array(dataUrl).min(2).max(3),
-        challenge: z.string().max(120),
+        frames: z.array(dataUrl).min(2).max(4),
+        challenge: z.string().max(160),
         fingerprint: fingerprintSchema,
+        references: z.array(dataUrl).max(3).optional(),
       })
       .parse(data),
   )
   .handler(
     async ({ data }): Promise<SelfieVerdict> =>
-      checkSelfie(data.frames, data.challenge, data.fingerprint),
+      checkSelfie(data.frames, data.challenge, data.fingerprint, data.references ?? []),
   );

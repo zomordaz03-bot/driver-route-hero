@@ -98,6 +98,8 @@ Reject aggressively. Approve ONLY when ALL are true:
 - the requested pose change is visible between frames (frames must not be identical)
 - image is sharp and lit well enough to identify the face
 
+When reference identity photos are supplied (national ID card / driving licence), also verify the selfie is the SAME PERSON as the face printed on them. If it is clearly a different person, return reason "face_mismatch". Judge identity on stable facial structure, not on lighting, age of the document photo, beard trimming or glasses.
+
 Respond with ONLY minified JSON:
 {"ok":boolean,"confidence":number,"reason":"ok|no_face|multiple_faces|spoof_screen|spoof_print|not_human|poor_quality|face_mismatch|challenge_failed"}
 confidence is 0..1 for the decision. No prose, no markdown.`;
@@ -133,6 +135,7 @@ export async function checkSelfie(
   frames: string[],
   challenge: string,
   fingerprint?: CaptureFingerprintInput,
+  references: string[] = [],
 ): Promise<SelfieVerdict> {
   // Device-side signals are re-evaluated here: a tampered client cannot skip
   // them, because the same rules run against the fingerprint it submitted.
@@ -162,6 +165,15 @@ export async function checkSelfie(
       text: `Challenge requested from the rider on the later frame(s): "${challenge}". Frames are ordered by capture time. Decide now.`,
     },
     ...frames.map((url) => ({ type: "image_url", image_url: { url } })),
+    ...(references.length
+      ? [
+          {
+            type: "text",
+            text: `The following ${references.length} image(s) are the rider's identity documents (national ID / driving licence). Confirm the selfie above shows the same person.`,
+          },
+          ...references.map((url) => ({ type: "image_url", image_url: { url } })),
+        ]
+      : []),
   ];
 
   try {
