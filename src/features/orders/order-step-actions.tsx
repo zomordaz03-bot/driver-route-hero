@@ -52,9 +52,17 @@ export function OrderStepActions({
   const { setStatus, cancel } = useOrderActions();
   const [confirmStep, setConfirmStep] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [proofOpen, setProofOpen] = useState(false);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofTaken, setProofTaken] = useState(false);
 
   const step = stepAction(order.status);
   const busy = setStatus.isPending || cancel.isPending;
+
+  const proofKind = step ? proofKindFor(step.next) : null;
+  const hasProof = proofKind
+    ? proofTaken || getProof(order.id, proofKind) !== null
+    : true;
 
   const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
   const distanceToTarget =
@@ -63,6 +71,31 @@ export function OrderStepActions({
     !!step?.requiresProximity && distanceToTarget !== null && distanceToTarget > PROXIMITY_KM;
 
   if (!step) return null;
+
+  const onPrimary = () => {
+    if (proofKind && !hasProof) {
+      setProofOpen(true);
+      return;
+    }
+    setConfirmStep(true);
+  };
+
+  const saveProof = async (blob: Blob) => {
+    if (!proofKind) return;
+    setUploadingProof(true);
+    const uploaded = await uploadOrderProof({
+      orderId: order.id,
+      kind: proofKind,
+      blob,
+      ...(driverPosition ? { lat: driverPosition.lat, lng: driverPosition.lng } : {}),
+    });
+    setUploadingProof(false);
+    setProofTaken(true);
+    setProofOpen(false);
+    toast.success(uploaded ? t("proof.uploaded") : t("proof.queued"));
+    setConfirmStep(true);
+  };
+
 
   const runStep = (note?: string) => {
     setConfirmStep(false);
