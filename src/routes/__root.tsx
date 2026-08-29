@@ -141,6 +141,7 @@ function RootComponent() {
           <SessionProvider>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <DeepLinkRouter />
+            <NotificationPermissionDialog />
             <Outlet />
             <Toaster position="top-center" richColors />
           </SessionProvider>
