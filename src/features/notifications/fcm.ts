@@ -1,4 +1,5 @@
 import { api } from "@/data/api/http";
+import { pushDeepLink } from "./deep-link-bus";
 
 /**
  * Firebase Cloud Messaging registration for the driver app.
@@ -56,6 +57,36 @@ export async function registerDeviceToken(
 /** Captures a native (Capacitor) APNs/FCM token when the shell provides one. */
 export function listenForNativePushToken(): () => void {
   if (typeof window === "undefined") return () => undefined;
+  const cleanups: Array<() => void> = [];
+
+  // 1) Real Capacitor plugin (installed native build).
+  void (async () => {
+    try {
+      const { Capacitor } = await import("@capacitor/core");
+      if (!Capacitor.isNativePlatform()) return;
+      const { PushNotifications } = await import("@capacitor/push-notifications");
+      const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
+
+      const perm = await PushNotifications.checkPermissions();
+      if (perm.receive !== "granted") {
+        const req = await PushNotifications.requestPermissions();
+        if (req.receive !== "granted") return;
+      }
+      await PushNotifications.addListener("registration", (token) => {
+        void registerDeviceToken(token.value, platform);
+      });
+      await PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
+        const data = (action.notification.data ?? {}) as Record<string, string>;
+        pushDeepLink(data["deepLink"] ?? data["path"] ?? null);
+      });
+      await PushNotifications.register();
+      cleanups.push(() => void PushNotifications.removeAllListeners());
+    } catch {
+      // Plugin unavailable (web preview) — fall through to the event bridge.
+    }
+  })();
+
+  // 2) Event bridge for custom shells that inject tokens manually.
   const bridge = window as unknown as {
     __AHO_NATIVE_PUSH_TOKEN__?: { token: string; platform: "ios" | "android" };
   };
@@ -67,7 +98,9 @@ export function listenForNativePushToken(): () => void {
     if (detail?.token) void registerDeviceToken(detail.token, detail.platform ?? "android");
   };
   window.addEventListener("aho-push-token", handler);
-  return () => window.removeEventListener("aho-push-token", handler);
+  cleanups.push(() => window.removeEventListener("aho-push-token", handler));
+
+  return () => cleanups.forEach((fn) => fn());
 }
 
 /** Must be called from a user gesture — browsers ignore silent permission requests. */
