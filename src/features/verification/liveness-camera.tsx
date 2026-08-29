@@ -1,0 +1,205 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useBi } from "@/i18n/bilingual";
+import { cn } from "@/lib/utils";
+
+export type LivenessResult = { frames: string[]; challenge: string; blob: Blob };
+
+type Challenge = { id: string; ar: string; en: string; prompt: string };
+
+const CHALLENGES: Challenge[] = [
+  { id: "turn_right", ar: "لُف وشك ناحية اليمين شوية", en: "Turn your head slightly right", prompt: "turn head to the right" },
+  { id: "turn_left", ar: "لُف وشك ناحية الشمال شوية", en: "Turn your head slightly left", prompt: "turn head to the left" },
+  { id: "smile", ar: "ابتسم ابتسامة واضحة", en: "Give a clear smile", prompt: "smile clearly" },
+  { id: "mouth_open", ar: "افتح بقك شوية", en: "Open your mouth slightly", prompt: "open the mouth" },
+];
+
+function pickChallenge(): Challenge {
+  return CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] ?? (CHALLENGES[0] as Challenge);
+}
+
+/**
+ * Live front-camera capture with a randomized pose challenge.
+ * Frames come straight from the camera stream — there is no file input, so a
+ * gallery image or a downloaded photo can never enter the flow.
+ */
+export function LivenessCamera({
+  busy,
+  onCaptured,
+}: {
+  busy: boolean;
+  onCaptured: (result: LivenessResult) => void;
+}) {
+  const bi = useBi();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<"neutral" | "challenge">("neutral");
+  const [counting, setCounting] = useState<number | null>(null);
+  const [challenge] = useState<Challenge>(pickChallenge);
+  const framesRef = useRef<string[]>([]);
+
+  const start = useCallback(async () => {
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+      }
+      setReady(true);
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      setError(
+        name === "NotAllowedError"
+          ? bi(
+              "لازم تسمح باستخدام الكاميرا عشان نقدر نتحقق من هويتك.",
+              "Camera access is required to verify your identity.",
+            )
+          : bi("مش قادرين نفتح الكاميرا على الجهاز ده.", "Could not open the camera on this device."),
+      );
+      setReady(false);
+    }
+  }, [bi]);
+
+  useEffect(() => {
+    void start();
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const grabFrame = (): { dataUrl: string; blob: Promise<Blob | null> } | null => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0) return null;
+    const size = Math.min(video.videoWidth, video.videoHeight, 720);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const sx = (video.videoWidth - Math.min(video.videoWidth, video.videoHeight)) / 2;
+    const sy = (video.videoHeight - Math.min(video.videoWidth, video.videoHeight)) / 2;
+    const side = Math.min(video.videoWidth, video.videoHeight);
+    ctx.drawImage(video, sx, sy, side, side, 0, 0, size, size);
+    return {
+      dataUrl: canvas.toDataURL("image/jpeg", 0.85),
+      blob: new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85)),
+    };
+  };
+
+  const countdownCapture = (after: (frame: { dataUrl: string; blob: Promise<Blob | null> }) => void) => {
+    let n = 3;
+    setCounting(n);
+    const timer = setInterval(() => {
+      n -= 1;
+      if (n > 0) {
+        setCounting(n);
+        return;
+      }
+      clearInterval(timer);
+      setCounting(null);
+      const frame = grabFrame();
+      if (!frame) {
+        setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
+        return;
+      }
+      after(frame);
+    }, 1000);
+  };
+
+  const captureNeutral = () =>
+    countdownCapture((frame) => {
+      framesRef.current = [frame.dataUrl];
+      setStep("challenge");
+    });
+
+  const captureChallenge = () =>
+    countdownCapture(async (frame) => {
+      const blob = await frame.blob;
+      if (!blob) {
+        setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
+        return;
+      }
+      onCaptured({
+        frames: [...framesRef.current, frame.dataUrl],
+        challenge: challenge.prompt,
+        blob,
+      });
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-muted">
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          className="size-full scale-x-[-1] object-cover"
+          aria-label={bi("كاميرا التحقق", "Verification camera")}
+        />
+        <div className="pointer-events-none absolute inset-6 rounded-[50%] border-2 border-dashed border-primary/70" />
+        {counting !== null ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-background/50 text-6xl font-extrabold text-primary">
+            {counting}
+          </div>
+        ) : null}
+        {busy ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/70 text-sm font-semibold">
+            <ShieldCheck className="size-8 animate-pulse text-primary" />
+            {bi("جارٍ التحقق من الصورة…", "Verifying your selfie…")}
+          </div>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <span className="flex-1">{error}</span>
+          <Button size="sm" variant="outline" onClick={() => void start()}>
+            <RefreshCw className="size-4" />
+            {bi("إعادة المحاولة", "Retry")}
+          </Button>
+        </div>
+      ) : null}
+
+      <div
+        className={cn(
+          "rounded-2xl border border-border bg-card p-4 text-center text-sm",
+          step === "challenge" && "border-primary/50 bg-primary/5",
+        )}
+      >
+        <p className="font-bold">
+          {step === "neutral"
+            ? bi("الخطوة 1: بص للكاميرا مباشرة", "Step 1: look straight at the camera")
+            : bi(`الخطوة 2: ${challenge.ar}`, `Step 2: ${challenge.en}`)}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {bi(
+            "من غير نضارة شمس أو كمامة، في مكان مضاء، ولازم تصوير مباشر — الصور من المعرض مرفوضة.",
+            "No sunglasses or mask, good lighting, live capture only — gallery photos are rejected.",
+          )}
+        </p>
+      </div>
+
+      <Button
+        className="h-12 w-full"
+        disabled={!ready || busy || counting !== null}
+        onClick={() => (step === "neutral" ? captureNeutral() : captureChallenge())}
+      >
+        <Camera className="size-4" />
+        {step === "neutral"
+          ? bi("التقاط الصورة الأولى", "Capture first frame")
+          : bi("التقاط صورة الحركة", "Capture pose frame")}
+      </Button>
+    </div>
+  );
+}

@@ -50,7 +50,11 @@ function OtpPage() {
     mutationFn: () => dataSource.auth.verifyOtp({ phone: phone ?? "", code }),
     onSuccess: (session) => {
       signIn(session);
-      navigate({ to: "/home", replace: true });
+      // A rider who is not verified yet must finish selfie + documents first.
+      navigate({
+        to: session.driver.documentsVerified ? "/home" : "/verification",
+        replace: true,
+      });
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
