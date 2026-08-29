@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { GeoPoint } from "@/data/types";
+import { computeRoute } from "./route.functions";
 
 /** Browser-safe geo helpers shared by the route page and the lazy map component. */
 
@@ -7,8 +8,14 @@ export type RoutePath = {
   points: GeoPoint[];
   distanceKm: number;
   durationMinutes: number;
-  source: "osrm" | "straight";
+  source: "google" | "osrm" | "straight";
+  /** Arabic note shown when the premium routing provider is unavailable. */
+  notice?: string;
 };
+
+const FALLBACK_NOTICE = "مفتاح Google Routes غير مضبوط — الملاحة تعمل بمزوّد مسارات بديل";
+const OFFLINE_NOTICE = "تعذّر حساب المسار الآن — يتم عرض خط مباشر تقريبي";
+
 
 export function haversineKm(a: GeoPoint, b: GeoPoint): number {
   const R = 6371;
