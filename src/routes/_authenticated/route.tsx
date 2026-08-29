@@ -5,6 +5,7 @@ import { secureStorage } from "@/lib/storage";
 import { useOrderAlerts } from "@/features/notifications/use-order-alerts";
 import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
 import { useSessionActivity, wipeLocalData } from "@/features/session/security";
+import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -19,6 +20,12 @@ function AuthenticatedLayout() {
   const expired = useSessionActivity();
   useRealtimeOrders();
   useOrderAlerts();
+
+  // A notification tapped while signed out parks its target; resume it now.
+  useEffect(() => {
+    const pending = takePendingDeepLink();
+    if (pending) navigate({ to: pending, replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     if (!expired) return;

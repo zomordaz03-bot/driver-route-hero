@@ -75,12 +75,46 @@ export function listenForNativePushToken(): () => void {
       await PushNotifications.addListener("registration", (token) => {
         void registerDeviceToken(token.value, platform);
       });
+      // Tap on a notification: works from background AND from a cold start —
+      // the plugin replays the launch intent once a listener is attached.
       await PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
         const data = (action.notification.data ?? {}) as Record<string, string>;
         pushDeepLink(data["deepLink"] ?? data["path"] ?? null);
       });
+      // Foreground delivery (app open): Android/iOS suppress the tray banner,
+      // so surface it in-app through the same channel the web path uses.
+      await PushNotifications.addListener("pushNotificationReceived", (notification) => {
+        const data = (notification.data ?? {}) as Record<string, string>;
+        window.dispatchEvent(
+          new CustomEvent("aho-push-message", {
+            detail: {
+              title: notification.title ?? data["title"] ?? "إشعار جديد",
+              body: notification.body ?? data["body"] ?? "",
+              deepLink: data["deepLink"] ?? data["path"] ?? "/home",
+            },
+          }),
+        );
+      });
       await PushNotifications.register();
       cleanups.push(() => void PushNotifications.removeAllListeners());
+
+      // Custom URL scheme / App Links (aho-driver://orders/123 or https://…/orders/123)
+      try {
+        const { App } = await import("@capacitor/app");
+        await App.addListener("appUrlOpen", ({ url }) => {
+          if (url.startsWith("http")) {
+            pushDeepLink(url);
+            return;
+          }
+          // Custom scheme: aho-driver://orders/123 -> /orders/123
+          const rest = url.split("://")[1] ?? "";
+          pushDeepLink(rest ? `/${rest.replace(/^\/+/, "")}` : null);
+        });
+        cleanups.push(() => void App.removeAllListeners());
+      } catch {
+        // @capacitor/app missing in this shell — push taps still work.
+      }
+
     } catch {
       // Plugin unavailable (web preview) — fall through to the event bridge.
     }

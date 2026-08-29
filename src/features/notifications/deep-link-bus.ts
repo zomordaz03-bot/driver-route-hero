@@ -94,3 +94,38 @@ export function subscribeDeepLinks(handler: (path: string) => void): () => void 
     subscribers.delete(handler);
   };
 }
+
+const PENDING_KEY = "aho.deepLink.pending";
+
+/** Paths that never require a session; a deep link to anything else must wait. */
+const PUBLIC_PREFIXES = ["/login", "/otp", "/register", "/onboarding", "/forgot-password"];
+
+export function isPublicDeepLink(path: string) {
+  return PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}?`) || path.startsWith(`${prefix}/`));
+}
+
+/**
+ * A notification tapped while signed out (or before the token is restored)
+ * would otherwise die on the auth redirect. Park it and resume after login.
+ */
+export function storePendingDeepLink(path: string) {
+  try {
+    window.localStorage.setItem(PENDING_KEY, JSON.stringify({ path, at: Date.now() }));
+  } catch {
+    // storage disabled — the link is simply dropped
+  }
+}
+
+/** Returns (and clears) a parked deep link that is still fresh (30 minutes). */
+export function takePendingDeepLink(): string | null {
+  try {
+    const raw = window.localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    window.localStorage.removeItem(PENDING_KEY);
+    const parsed = JSON.parse(raw) as { path?: string; at?: number };
+    if (!parsed.path || !parsed.at || Date.now() - parsed.at > 30 * 60 * 1000) return null;
+    return normalizeDeepLink(parsed.path);
+  } catch {
+    return null;
+  }
+}
