@@ -49,8 +49,25 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
     source: "straight",
   };
   straight.durationMinutes = Math.max(5, Math.round(straight.distanceKm * 3));
+  straight.notice = OFFLINE_NOTICE;
   if (waypoints.length < 2) return straight;
 
+  // 1) Google Routes (server-side, only when a key/connection exists).
+  try {
+    const google = await computeRoute({ data: { waypoints } });
+    if (google.available) {
+      return {
+        points: google.points,
+        distanceKm: google.distanceKm,
+        durationMinutes: google.durationMinutes,
+        source: "google",
+      };
+    }
+  } catch {
+    // ignore and fall through to the open provider
+  }
+
+  // 2) Open routing fallback — keeps navigation usable without any key.
   try {
     const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(";");
     const res = await fetch(
@@ -68,11 +85,13 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
       distanceKm: route.distance / 1000,
       durationMinutes: Math.round(route.duration / 60),
       source: "osrm",
+      notice: FALLBACK_NOTICE,
     };
   } catch {
     return straight;
   }
 }
+
 
 export type DriverLocationState = {
   position: GeoPoint | null;
