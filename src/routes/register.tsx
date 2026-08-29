@@ -42,6 +42,28 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
   { type: "criminal_record", label: "الفيش الجنائي" },
 ];
 
+const DAKAHLIA_HUBS: readonly string[] = [
+  "المنصورة",
+  "طلخا",
+  "ميت غمر",
+  "دكرنس",
+  "أجا",
+  "السنبلاوين",
+  "بلقاس",
+  "شربين",
+  "المنزلة",
+  "منية النصر",
+  "تمي الأمديد",
+  "الجمالية",
+  "بني عبيد",
+  "محلة دمنة",
+  "ميت سلسيل",
+  "جمصة",
+  "نبروه",
+  "المطرية",
+  "الكردي",
+];
+
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
