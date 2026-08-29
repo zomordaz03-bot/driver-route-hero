@@ -82,8 +82,8 @@ export const BACKEND_STATUS: Record<OrderStatus, string> = {
   arriving_pickup: "accepted",
   arrived_pickup: "accepted",
   picked_up: "picked_up",
-  on_the_way: "picked_up",
-  arrived_customer: "picked_up",
+  on_the_way: "on_the_way",
+  arrived_customer: "on_the_way",
   delivered: "delivered",
   cancelled: "cancelled",
 };
