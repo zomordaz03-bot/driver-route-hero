@@ -1,0 +1,108 @@
+import type { GeoPoint } from "@/data/types";
+
+export type ServerRouteResult =
+  | { available: false; reason: "no_key" | "error" }
+  | { available: true; points: GeoPoint[]; distanceKm: number; durationMinutes: number };
+
+/** Decodes a Google encoded polyline into lat/lng points. */
+export function decodePolyline(encoded: string): GeoPoint[] {
+  const points: GeoPoint[] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  while (index < encoded.length) {
+    let result = 0;
+    let shift = 0;
+    let byte = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+
+    result = 0;
+    shift = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lng += result & 1 ? ~(result >> 1) : result >> 1;
+
+    points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+  }
+  return points;
+}
+
+type RoutesResponse = {
+  routes?: { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string } }[];
+};
+
+function waypoint(point: GeoPoint) {
+  return { location: { latLng: { latitude: point.lat, longitude: point.lng } } };
+}
+
+/**
+ * Calls Google Routes either through the Lovable connector gateway
+ * (when the Google Maps connector is linked) or with a plain
+ * GOOGLE_ROUTES_API_KEY secret. Returns `available: false` when neither exists.
+ */
+export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
+  const gatewayKey = process.env["GOOGLE_MAPS_API_KEY"];
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const directKey = process.env["GOOGLE_ROUTES_API_KEY"] ?? process.env["GOOGLE_MAPS_SERVER_KEY"];
+
+  const useGateway = Boolean(gatewayKey && lovableKey);
+  if (!useGateway && !directKey) return { available: false, reason: "no_key" };
+
+  const origin = waypoints[0];
+  const destination = waypoints[waypoints.length - 1];
+  if (!origin || !destination) return { available: false, reason: "no_key" };
+
+  const url = useGateway
+    ? "https://connector-gateway.lovable.dev/google_maps/routes/directions/v2:computeRoutes"
+    : `https://routes.googleapis.com/directions/v2:computeRoutes?key=${directKey}`;
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline",
+  };
+  if (useGateway) {
+    headers["Authorization"] = `Bearer ${lovableKey}`;
+    headers["X-Connection-Api-Key"] = gatewayKey as string;
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        origin: waypoint(origin),
+        destination: waypoint(destination),
+        intermediates: waypoints.slice(1, -1).map(waypoint),
+        travelMode: "TWO_WHEELER",
+        routingPreference: "TRAFFIC_AWARE",
+        polylineEncoding: "ENCODED_POLYLINE",
+      }),
+    });
+    if (!response.ok) {
+      console.error(`Google Routes failed [${response.status}]: ${await response.text()}`);
+      return { available: false, reason: "error" };
+    }
+    const body = (await response.json()) as RoutesResponse;
+    const route = body.routes?.[0];
+    const encoded = route?.polyline?.encodedPolyline;
+    if (!route || !encoded) return { available: false, reason: "error" };
+    const seconds = Number.parseInt(route.duration?.replace("s", "") ?? "0", 10);
+    return {
+      available: true,
+      points: decodePolyline(encoded),
+      distanceKm: (route.distanceMeters ?? 0) / 1000,
+      durationMinutes: Math.max(1, Math.round(seconds / 60)),
+    };
+  } catch (error) {
+    console.error("Google Routes request error", error);
+    return { available: false, reason: "error" };
+  }
+}
