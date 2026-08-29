@@ -11,6 +11,8 @@ import {
   Star,
   Wallet,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { listRiderVerifications } from "@/data/api/admin-api";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -110,6 +112,13 @@ function ProfilePage() {
           label={t("profile.documents")}
           icon={<BadgeCheck className="size-5" />}
         />
+        {isOperator ? (
+          <Tile
+            to="/admin/verification"
+            label={bi("مراجعة التوثيق", "Verification review")}
+            icon={<ClipboardCheck className="size-5" />}
+          />
+        ) : null}
       </section>
 
       <Button
