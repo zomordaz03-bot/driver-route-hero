@@ -1,4 +1,5 @@
 import { api } from "@/data/api/http";
+import { pushDeepLink } from "./deep-link-bus";
 
 /**
  * Firebase Cloud Messaging registration for the driver app.
@@ -76,10 +77,7 @@ export function listenForNativePushToken(): () => void {
       });
       await PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
         const data = (action.notification.data ?? {}) as Record<string, string>;
-        const deepLink = data["deepLink"] ?? data["path"];
-        if (deepLink) {
-          window.dispatchEvent(new CustomEvent("aho-deep-link", { detail: { url: deepLink } }));
-        }
+        pushDeepLink(data["deepLink"] ?? data["path"] ?? null);
       });
       await PushNotifications.register();
       cleanups.push(() => void PushNotifications.removeAllListeners());
