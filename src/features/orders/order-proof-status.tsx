@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { Camera, CheckCircle2, CloudOff, RefreshCw, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/i18n-provider";
+import {
+  getProof,
+  uploadOrderProof,
+  type ProofKind,
+  type ProofRecord,
+} from "@/features/orders/proof-photo";
+
+type ProofState = "pending" | "uploaded" | "failed";
+
+function stateOf(record: ProofRecord | null): ProofState {
+  if (!record) return "pending";
+  return record.uploaded ? "uploaded" : "failed";
+}
+
+/**
+ * Proof-of-handover panel for the order details page: shows the state of the
+ * pickup and delivery photos (awaiting / uploaded / failed) with a thumbnail
+ * and a manual retry when an upload never reached the server.
+ */
+export function OrderProofStatus({ orderId }: { orderId: string }) {
+  const { t, lang } = useI18n();
+  const [, setTick] = useState(0);
+  const [retrying, setRetrying] = useState<ProofKind | null>(null);
+  const refresh = () => setTick((v) => v + 1);
+
+  async function retry(kind: ProofKind) {
+    const record = getProof(orderId, kind);
+    if (!record || retrying) return;
+    setRetrying(kind);
+    try {
+      const blob = await (await fetch(record.dataUrl)).blob();
+      const ok = await uploadOrderProof({ orderId, kind, blob });
+      toast[ok ? "success" : "error"](t(ok ? "proof.retrySuccess" : "proof.retryFailed"));
+    } catch {
+      toast.error(t("proof.retryFailed"));
+    } finally {
+      setRetrying(null);
+      refresh();
+    }
+  }
+
+  const rows: { kind: ProofKind; label: string }[] = [
+    { kind: "pickup", label: t("proof.pickupLabel") },
+    { kind: "delivery", label: t("proof.deliveryLabel") },
+  ];
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-sm font-bold">{t("proof.sectionTitle")}</h2>
+      {rows.map(({ kind, label }) => {
+        const record = getProof(orderId, kind);
+        const state = stateOf(record);
+        return (
+          <div
+            key={kind}
+            className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 p-3"
+          >
+            {record ? (
+              <img
+                src={record.dataUrl}
+                alt={label}
+                className="size-12 shrink-0 rounded-lg object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Camera className="size-5" />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">{label}</p>
+              {state === "pending" ? (
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Camera className="size-3.5" />
+                  {t("proof.statusPending")}
+                </p>
+              ) : state === "uploaded" ? (
+                <p className="flex items-center gap-1 text-xs font-medium text-success">
+                  <CheckCircle2 className="size-3.5" />
+                  {t("proof.statusUploaded")}
+                  {record
+                    ? ` · ${new Date(record.at).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
+                    : ""}
+                </p>
+              ) : (
+                <p className="flex items-center gap-1 text-xs font-medium text-destructive">
+                  <XCircle className="size-3.5" />
+                  {t("proof.statusFailed")} — {t("proof.statusQueued")}
+                </p>
+              )}
+            </div>
+            {state === "failed" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 gap-1.5"
+                disabled={retrying !== null}
+                onClick={() => retry(kind)}
+              >
+                {retrying === kind ? (
+                  <CloudOff className="size-4 animate-pulse" />
+                ) : (
+                  <RefreshCw className="size-4" />
+                )}
+                {retrying === kind ? t("proof.retrying") : t("proof.retry")}
+              </Button>
+            ) : null}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
