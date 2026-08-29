@@ -1,0 +1,134 @@
+import { api } from "@/data/api/http";
+
+/**
+ * Firebase Cloud Messaging registration for the driver app.
+ *
+ * Web  : registers `/firebase-messaging-sw.js` and gets a web push token.
+ * iOS  : APNs tokens are produced by the native shell (Capacitor) and pushed
+ *        into `window.__AHO_NATIVE_PUSH_TOKEN__` / a `aho-push-token` event.
+ * Both paths end at `registerDeviceToken`, so the backend targets one table.
+ */
+
+export type FcmStatus =
+  | { status: "registered"; token: string; platform: "web" | "ios" | "android" }
+  | { status: "not-configured" | "unsupported" | "open-in-new-tab" | "denied" | "error" };
+
+const appId = import.meta.env["VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_APP_ID"] as string | undefined;
+const vapidKey = import.meta.env["VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_VAPID_KEY"] as
+  | string
+  | undefined;
+
+const firebaseConfig = {
+  apiKey: import.meta.env["VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_WEB_API_KEY"] as string | undefined,
+  projectId: import.meta.env["VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_PROJECT_ID"] as string | undefined,
+  appId,
+  messagingSenderId: appId?.split(":")[1] ?? "",
+};
+
+export function isFcmConfigured() {
+  return Boolean(
+    firebaseConfig.apiKey && firebaseConfig.projectId && appId && vapidKey && firebaseConfig.messagingSenderId,
+  );
+}
+
+/** Sends the device token to the backend so it can target this device. */
+export async function registerDeviceToken(
+  token: string,
+  platform: "web" | "ios" | "android",
+): Promise<boolean> {
+  try {
+    await api("/rider/devices", {
+      method: "POST",
+      body: JSON.stringify({
+        token,
+        platform,
+        provider: platform === "ios" ? "apns" : "fcm",
+        locale: "ar",
+      }),
+
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Captures a native (Capacitor) APNs/FCM token when the shell provides one. */
+export function listenForNativePushToken(): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const bridge = window as unknown as {
+    __AHO_NATIVE_PUSH_TOKEN__?: { token: string; platform: "ios" | "android" };
+  };
+  const existing = bridge.__AHO_NATIVE_PUSH_TOKEN__;
+  if (existing?.token) void registerDeviceToken(existing.token, existing.platform);
+
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<{ token?: string; platform?: "ios" | "android" }>).detail;
+    if (detail?.token) void registerDeviceToken(detail.token, detail.platform ?? "android");
+  };
+  window.addEventListener("aho-push-token", handler);
+  return () => window.removeEventListener("aho-push-token", handler);
+}
+
+/** Must be called from a user gesture — browsers ignore silent permission requests. */
+export async function enableFcmPush(): Promise<FcmStatus> {
+  if (!isFcmConfigured()) return { status: "not-configured" };
+  if (typeof window === "undefined" || !("Notification" in window)) return { status: "unsupported" };
+
+  try {
+    const { isSupported, getMessaging, getToken, onMessage } = await import("firebase/messaging");
+    if (!(await isSupported())) return { status: "unsupported" };
+    if (window.top !== window.self) return { status: "open-in-new-tab" };
+
+    const permission =
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (permission !== "granted") return { status: "denied" };
+
+    const { initializeApp, getApps } = await import("firebase/app");
+    const query = new URLSearchParams(firebaseConfig as Record<string, string>).toString();
+    const serviceWorkerRegistration = await navigator.serviceWorker.register(
+      `/firebase-messaging-sw.js?${query}`,
+    );
+    const app = getApps()[0] ?? initializeApp(firebaseConfig as Record<string, string>);
+    const messaging = getMessaging(app);
+    const token = await getToken(messaging, { vapidKey: vapidKey as string, serviceWorkerRegistration });
+    if (!token) return { status: "denied" };
+
+    // Foreground pushes still need to reach the UI.
+    onMessage(messaging, (payload) => {
+      const data = payload.data ?? {};
+      window.dispatchEvent(
+        new CustomEvent("aho-push-message", {
+          detail: {
+            title: payload.notification?.title ?? data["title"] ?? "إشعار جديد",
+            body: payload.notification?.body ?? data["body"] ?? "",
+            deepLink: data["deepLink"] ?? data["path"] ?? "/home",
+          },
+        }),
+      );
+    });
+
+    await registerDeviceToken(token, "web");
+    return { status: "registered", token, platform: "web" };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Arabic copy for each non-success status. */
+export function fcmStatusMessage(status: FcmStatus["status"]): string {
+  switch (status) {
+    case "registered":
+      return "تم تفعيل الإشعارات على هذا الجهاز";
+    case "not-configured":
+      return "إشعارات Firebase غير مضبوطة بعد — التطبيق يستخدم إشعارات المتصفح المحلية";
+    case "unsupported":
+      return "هذا المتصفح لا يدعم الإشعارات في الخلفية";
+    case "open-in-new-tab":
+      return "افتح التطبيق في تبويب مستقل لتفعيل الإشعارات";
+    case "denied":
+      return "تم رفض إذن الإشعارات — فعّله من إعدادات المتصفح";
+    default:
+      return "تعذّر تفعيل الإشعارات الآن، حاول مرة أخرى";
+  }
+}
