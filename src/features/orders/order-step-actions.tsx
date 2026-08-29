@@ -152,14 +152,46 @@ export function OrderStepActions({
         </p>
       ) : null}
 
-      <Button
-        className="h-12 w-full text-base"
-        disabled={busy}
-        onClick={() => setConfirmStep(true)}
-      >
+      {proofKind ? (
+        <p
+          className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
+            hasProof ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {hasProof ? (
+            <CheckCircle2 className="size-3.5 shrink-0" />
+          ) : (
+            <Camera className="size-3.5 shrink-0" />
+          )}
+          {hasProof
+            ? t("proof.uploaded")
+            : proofKind === "pickup"
+              ? t("proof.pickupBody")
+              : t("proof.deliveryBody")}
+        </p>
+      ) : null}
+
+      {proofKind ? (
+        <Button
+          variant="outline"
+          className="h-11 w-full"
+          disabled={busy}
+          onClick={() => setProofOpen(true)}
+        >
+          <Camera className="size-4" />
+          {hasProof
+            ? t("proof.retake")
+            : proofKind === "pickup"
+              ? t("proof.pickupTitle")
+              : t("proof.deliveryTitle")}
+        </Button>
+      ) : null}
+
+      <Button className="h-12 w-full text-base" disabled={busy} onClick={onPrimary}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
         {t(step.labelKey as TranslationKey)}
       </Button>
+
 
       <Button
         variant="ghost"
