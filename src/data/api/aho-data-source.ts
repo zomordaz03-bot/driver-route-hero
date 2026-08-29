@@ -321,7 +321,7 @@ export const ahoDataSource: DataSource = {
           method: "PATCH",
           idempotencyKey: newIdempotencyKey(),
           body: JSON.stringify({
-            status,
+            status: BACKEND_STATUS[status],
             at: new Date().toISOString(),
             ...(location ? { location } : {}),
           }),
@@ -334,6 +334,13 @@ export const ahoDataSource: DataSource = {
             ? "online"
             : availabilityForStatus(status),
         );
+        // COD settlement is a separate idempotent endpoint in the new contract.
+        if (status === "delivered" && order.paymentMethod === "cash") {
+          await api(`/rider/orders/${id}/cash-collected`, {
+            method: "POST",
+            idempotencyKey: `cash-${id}`,
+          }).catch(() => undefined);
+        }
         return order;
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
