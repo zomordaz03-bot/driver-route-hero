@@ -14,10 +14,22 @@
 
 ## خطوات البناء بعد أي تحديث
 ```bash
-bun run build            # ينتج dist/
-npx cap sync android     # ينسخ الويب ويحدّث المشروع الأصلي
+npx cap sync android     # يحدّث المشروع الأصلي (android/ موجود بالفعل في المستودع)
 cd android && ./gradlew assembleRelease
 ```
+
+التطبيق SSR، لذلك الـ WebView يحمّل النسخة المنشورة عبر `server.url` في
+`capacitor.config.ts` (https://driver-route-hero.lovable.app)، ومجلد
+`capacitor-web/` مجرد shell احتياطي. أي تحديث ويب يظهر تلقائيًا دون إعادة بناء
+الـ APK — إعادة البناء مطلوبة فقط عند تغيير الإعدادات الأصلية أو الإضافات.
+
+## ما تم ضبطه في مشروع android/
+- `applicationId "com.aho.driver"` في `android/app/build.gradle`
+- الاسم «AHO Driver» في `res/values/strings.xml`
+- الأيقونات (adaptive + legacy + round) وشاشة البداية مولّدة من شعار AHO
+  على خلفية `#1D4ED8` في `res/mipmap-*` و`res/drawable/splash.png`
+- أذونات `POST_NOTIFICATIONS` و`ACCESS_FINE_LOCATION` و`ACCESS_COARSE_LOCATION`
+  في `AndroidManifest.xml`
 
 ## تحقق بعد `cap sync`
 افتح `android/app/build.gradle` وتأكد أن:
