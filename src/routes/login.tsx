@@ -11,6 +11,7 @@ import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
+import { enterDemoMode } from "@/features/demo/demo-account";
 
 
 export const Route = createFileRoute("/login")({
@@ -75,6 +76,21 @@ function LoginPage() {
           {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
         </Button>
       </form>
+
+      {/* Temporary: keeps the app usable until the SMS provider is connected. */}
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-3 h-12 w-full text-base"
+        onClick={() => {
+          const session = enterDemoMode();
+          signIn(session);
+          toast.success("تم الدخول بدون كود (وضع مؤقت)");
+          navigate({ to: "/home", replace: true });
+        }}
+      >
+        دخول بدون كود (مؤقت)
+      </Button>
 
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
         <p className="text-muted-foreground">
