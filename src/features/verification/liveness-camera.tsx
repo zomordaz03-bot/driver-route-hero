@@ -23,16 +23,28 @@ export type LivenessResult = {
 
 type Challenge = { id: string; ar: string; en: string; prompt: string };
 
-const CHALLENGES: Challenge[] = [
-  { id: "turn_right", ar: "لُف وشك ناحية اليمين شوية", en: "Turn your head slightly right", prompt: "turn head to the right" },
-  { id: "turn_left", ar: "لُف وشك ناحية الشمال شوية", en: "Turn your head slightly left", prompt: "turn head to the left" },
-  { id: "smile", ar: "ابتسم ابتسامة واضحة", en: "Give a clear smile", prompt: "smile clearly" },
-  { id: "mouth_open", ar: "افتح بقك شوية", en: "Open your mouth slightly", prompt: "open the mouth" },
+/**
+ * Fixed head-turn sequence: right then left. A static photo or a screen
+ * recapture cannot satisfy both poses, and the three frames give the matcher
+ * several angles of the same face.
+ */
+const SEQUENCE: Challenge[] = [
+  {
+    id: "turn_right",
+    ar: "لُف وشك ناحية اليمين شوية",
+    en: "Turn your head slightly right",
+    prompt: "turn head to the right",
+  },
+  {
+    id: "turn_left",
+    ar: "لُف وشك ناحية الشمال شوية",
+    en: "Turn your head slightly left",
+    prompt: "turn head to the left",
+  },
 ];
 
-function pickChallenge(): Challenge {
-  return CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] ?? (CHALLENGES[0] as Challenge);
-}
+const CHALLENGE_PROMPT = "frame 1 neutral, frame 2 head turned right, frame 3 head turned left";
+
 
 /**
  * Live front-camera capture with a randomized pose challenge.
@@ -51,9 +63,10 @@ export function LivenessCamera({
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState<"neutral" | "challenge">("neutral");
+  const [stepIndex, setStepIndex] = useState(0); // 0 = neutral, 1 = right, 2 = left
   const [counting, setCounting] = useState<number | null>(null);
-  const [challenge] = useState<Challenge>(pickChallenge);
+  const challenge: Challenge | undefined = SEQUENCE[stepIndex - 1];
+
   const framesRef = useRef<string[]>([]);
   const metaRef = useRef<CaptureFrameMeta[]>([]);
   const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
@@ -133,28 +146,29 @@ export function LivenessCamera({
     }, 1000);
   };
 
-  const captureNeutral = () =>
+  const captureStep = () =>
     countdownCapture(async (frame) => {
       const { hash, luma } = await hashDataUrl(frame.dataUrl);
-      framesRef.current = [frame.dataUrl];
-      metaRef.current = [{ hash, luma, at: Date.now() - sessionRef.current.startedAt }];
-      setStep("challenge");
-    });
+      const meta = { hash, luma, at: Date.now() - sessionRef.current.startedAt };
 
-  const captureChallenge = () =>
-    countdownCapture(async (frame) => {
+      if (stepIndex < SEQUENCE.length) {
+        framesRef.current = [...framesRef.current, frame.dataUrl];
+        metaRef.current = [...metaRef.current, meta];
+        setStepIndex(stepIndex + 1);
+        return;
+      }
+
       const blob = await frame.blob;
       if (!blob) {
         setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
         return;
       }
-      const { hash, luma } = await hashDataUrl(frame.dataUrl);
-      const frames = [...metaRef.current, { hash, luma, at: Date.now() - sessionRef.current.startedAt }];
+      const frames = [...metaRef.current, meta];
       const base = {
         sessionId: sessionRef.current.id,
         startedAt: new Date(sessionRef.current.startedAt).toISOString(),
         durationMs: Date.now() - sessionRef.current.startedAt,
-        challenge: challenge.id,
+        challenge: "turn_right_then_left",
         frames,
         camera: describeStream(streamRef.current),
         device: describeDevice(),
@@ -163,11 +177,18 @@ export function LivenessCamera({
       appendHashLog(fingerprint);
       onCaptured({
         frames: [...framesRef.current, frame.dataUrl],
-        challenge: challenge.prompt,
+        challenge: CHALLENGE_PROMPT,
         blob,
         fingerprint,
       });
     });
+
+  const stepLabelAr = challenge
+    ? `الخطوة ${stepIndex + 1} من 3: ${challenge.ar}`
+    : "الخطوة 1 من 3: بص للكاميرا مباشرة";
+  const stepLabelEn = challenge
+    ? `Step ${stepIndex + 1} of 3: ${challenge.en}`
+    : "Step 1 of 3: look straight at the camera";
 
   return (
     <div className="space-y-4">
@@ -204,17 +225,25 @@ export function LivenessCamera({
         </div>
       ) : null}
 
+      <div className="flex items-center justify-center gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={cn(
+              "h-1.5 w-10 rounded-full",
+              i <= stepIndex ? "bg-primary" : "bg-muted",
+            )}
+          />
+        ))}
+      </div>
+
       <div
         className={cn(
           "rounded-2xl border border-border bg-card p-4 text-center text-sm",
-          step === "challenge" && "border-primary/50 bg-primary/5",
+          challenge && "border-primary/50 bg-primary/5",
         )}
       >
-        <p className="font-bold">
-          {step === "neutral"
-            ? bi("الخطوة 1: بص للكاميرا مباشرة", "Step 1: look straight at the camera")
-            : bi(`الخطوة 2: ${challenge.ar}`, `Step 2: ${challenge.en}`)}
-        </p>
+        <p className="font-bold">{bi(stepLabelAr, stepLabelEn)}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {bi(
             "من غير نضارة شمس أو كمامة، في مكان مضاء، ولازم تصوير مباشر — الصور من المعرض مرفوضة.",
@@ -226,13 +255,14 @@ export function LivenessCamera({
       <Button
         className="h-12 w-full"
         disabled={!ready || busy || counting !== null}
-        onClick={() => (step === "neutral" ? captureNeutral() : captureChallenge())}
+        onClick={() => captureStep()}
       >
         <Camera className="size-4" />
-        {step === "neutral"
-          ? bi("التقاط الصورة الأولى", "Capture first frame")
-          : bi("التقاط صورة الحركة", "Capture pose frame")}
+        {challenge
+          ? bi("التقاط صورة الحركة", "Capture pose frame")
+          : bi("التقاط الصورة الأولى", "Capture first frame")}
       </Button>
     </div>
   );
+
 }
