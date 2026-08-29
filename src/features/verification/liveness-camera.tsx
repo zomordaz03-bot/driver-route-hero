@@ -256,6 +256,39 @@ export function LivenessCamera({
     ? `Step ${stepIndex + 1} of 3: ${challenge.en}`
     : "Step 1 of 3: look straight at the camera";
 
+  if (permissionDenied) {
+    return (
+      <div className="space-y-4 rounded-3xl border border-destructive/40 bg-destructive/5 p-6 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-destructive/15">
+          <CameraOff className="size-8 text-destructive" />
+        </div>
+        <p className="text-base font-extrabold">
+          {bi("صلاحية الكاميرا مرفوضة", "Camera permission denied")}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {bi(
+            "محتاجين الكاميرا عشان نتحقق من هويتك بسيلفي حي. افتح إعدادات التطبيق وفعّل إذن الكاميرا، وبعدين ارجع واضغط إعادة المحاولة.",
+            "We need the camera to verify your identity with a live selfie. Open the app settings, allow the camera permission, then come back and retry.",
+          )}
+        </p>
+        <Button className="h-12 w-full" onClick={() => void openAppSettings()}>
+          <Settings className="size-4" />
+          {bi("فتح إعدادات التطبيق", "Open app settings")}
+        </Button>
+        <Button variant="outline" className="h-12 w-full" onClick={() => void start()}>
+          <RefreshCw className="size-4" />
+          {bi("إعادة المحاولة", "Retry")}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          {bi(
+            "لو فتحت الإعدادات: التطبيقات ← AHO Driver ← الأذونات ← الكاميرا ← سماح.",
+            "In settings: Apps ← AHO Driver ← Permissions ← Camera ← Allow.",
+          )}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-muted">
