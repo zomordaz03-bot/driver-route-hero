@@ -16,6 +16,7 @@ import { I18nProvider } from "@/i18n/i18n-provider";
 import { SessionProvider } from "@/features/session/session-context";
 import { ThemeProvider } from "@/features/theme/theme-provider";
 import { DeepLinkRouter } from "@/features/notifications/deep-link-router";
+import { NotificationPermissionDialog } from "@/features/notifications/notification-permission-dialog";
 
 
 function NotFoundComponent() {
@@ -140,6 +141,7 @@ function RootComponent() {
           <SessionProvider>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <DeepLinkRouter />
+            <NotificationPermissionDialog />
             <Outlet />
             <Toaster position="top-center" richColors />
           </SessionProvider>

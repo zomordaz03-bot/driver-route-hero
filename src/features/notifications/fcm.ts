@@ -26,6 +26,49 @@ const firebaseConfig = {
   messagingSenderId: appId?.split(":")[1] ?? "",
 };
 
+/** Fired when the native POST_NOTIFICATIONS prompt is denied on Android. */
+export const NOTIFICATION_PERMISSION_DENIED_EVENT = "aho-notification-permission-denied";
+const NOTIF_ASKED_KEY = "aho.notifPermission.askedAt";
+
+function notifyPermissionDenied(canAskAgain: boolean) {
+  window.dispatchEvent(
+    new CustomEvent(NOTIFICATION_PERMISSION_DENIED_EVENT, { detail: { canAskAgain } }),
+  );
+}
+
+/**
+ * Android 13+ requires a runtime POST_NOTIFICATIONS prompt. Called on first
+ * native launch (and from the denial dialog's retry). Returns true when the
+ * permission is granted.
+ */
+export async function requestNativeNotificationPermission(): Promise<boolean> {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (!Capacitor.isNativePlatform()) return false;
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+
+    const current = await PushNotifications.checkPermissions();
+    if (current.receive === "granted") return true;
+
+    // Android returns "prompt-with-rationale" after a first denial and
+    // "denied" once the user picked "Don't ask again".
+    const canAskAgain = current.receive === "prompt" || current.receive === "prompt-with-rationale";
+    const askedBefore = localStorage.getItem(NOTIF_ASKED_KEY) !== null;
+    if (askedBefore && current.receive === "denied") {
+      notifyPermissionDenied(false);
+      return false;
+    }
+
+    localStorage.setItem(NOTIF_ASKED_KEY, String(Date.now()));
+    const req = await PushNotifications.requestPermissions();
+    if (req.receive === "granted") return true;
+    notifyPermissionDenied(canAskAgain);
+    return false;
+  } catch {
+    return false; // web preview / plugin missing
+  }
+}
+
 export function isFcmConfigured() {
   return Boolean(
     firebaseConfig.apiKey && firebaseConfig.projectId && appId && vapidKey && firebaseConfig.messagingSenderId,
@@ -67,11 +110,9 @@ export function listenForNativePushToken(): () => void {
       const { PushNotifications } = await import("@capacitor/push-notifications");
       const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
 
-      const perm = await PushNotifications.checkPermissions();
-      if (perm.receive !== "granted") {
-        const req = await PushNotifications.requestPermissions();
-        if (req.receive !== "granted") return;
-      }
+      // First native launch: ask for POST_NOTIFICATIONS up front; on denial
+      // the Arabic explainer dialog appears via the dispatched event.
+      if (!(await requestNativeNotificationPermission())) return;
       await PushNotifications.addListener("registration", (token) => {
         void registerDeviceToken(token.value, platform);
       });
