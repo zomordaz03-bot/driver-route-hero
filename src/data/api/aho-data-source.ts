@@ -75,6 +75,35 @@ async function currentUser(): Promise<RawUser> {
   return user;
 }
 
+/**
+ * Canonical listing (handover 2026-08-28): `/rider/orders/available` and
+ * `/rider/orders/history` are page-based. Falls back to the v2 cursor feed and
+ * then to the v1 unfiltered feed when a route is not deployed.
+ */
+async function listCanonical(
+  kind: "available" | "history",
+  cursor = 0,
+): Promise<Page<Order> | null> {
+  const page = Math.floor(cursor / PAGE_SIZE) + 1;
+  try {
+    const raw = await api<Record<string, unknown>>(
+      `/rider/orders/${kind}?page=${page}&limit=${PAGE_SIZE}`,
+    );
+    const items = Array.isArray(raw?.["items"]) ? (raw["items"] as RawOrder[]) : null;
+    if (!items) return null;
+    const hasMore =
+      raw["hasMore"] === true ||
+      (typeof raw["total"] === "number" && cursor + items.length < (raw["total"] as number));
+    return {
+      items: items.map(mapOrder),
+      nextCursor: hasMore ? cursor + PAGE_SIZE : null,
+    };
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
 /** v2 server-side listing; falls back to the v1 unfiltered feed when absent. */
 async function listOrders(
   status: "pending" | "assigned" | "history",
@@ -128,19 +157,36 @@ function mapWithdrawal(raw: Record<string, unknown>): WithdrawalRequest {
   };
 }
 
+export const DEV_OTP_KEY = "driver.auth.devOtp";
+
+/**
+ * While OTP_DEV_BYPASS is enabled the backend returns the generated code in
+ * `data.otp`; keep it so the verify screen can prefill it instead of waiting
+ * for an SMS provider that is not configured yet.
+ */
+async function requestOtpCode(phone: string): Promise<void> {
+  const raw = await api<{ otp?: string | number } | null>("/auth/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+  const otp = raw?.otp;
+  if (otp === undefined || otp === null) localStore.remove(DEV_OTP_KEY);
+  else localStore.set(DEV_OTP_KEY, { phone, code: String(otp) });
+}
+
 export const ahoDataSource: DataSource = {
   auth: {
     async login({ phone }) {
       // The AHO backend authenticates with a phone OTP, no password.
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       throw new AppError("otp_required", "validation");
     },
     async register({ phone }) {
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
     async requestOtp({ phone }) {
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+      await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
     async verifyOtp({ phone, code }): Promise<Session> {
@@ -184,6 +230,21 @@ export const ahoDataSource: DataSource = {
       return mapDriver(user, availability);
     },
     async setAvailability(status: DriverAvailability): Promise<Driver> {
+      // Canonical POST /rider/status only knows online/offline; the richer
+      // internal states stay on the legacy availability route.
+      if (status === "online" || status === "offline") {
+        try {
+          const raw = await api<RawUser | null>("/rider/status", {
+            method: "POST",
+            body: JSON.stringify({ status }),
+          });
+          localStore.set(AVAILABILITY_KEY, status);
+          if (raw && (raw.id || raw._id)) return mapDriver(raw, status);
+          return mapDriver(await currentUser(), status);
+        } catch (error) {
+          if (!isMissingEndpoint(error)) throw error;
+        }
+      }
       try {
         const raw = await api<RawUser | null>("/rider/availability", {
           method: "PATCH",
@@ -202,6 +263,8 @@ export const ahoDataSource: DataSource = {
 
   orders: {
     async listAvailable(cursor = 0) {
+      const canonical = await listCanonical("available", cursor);
+      if (canonical) return canonical;
       const page = await listOrders("pending", cursor);
       if (page) return page;
       if (getAvailability() === "offline") return { items: [], nextCursor: null };
@@ -212,6 +275,13 @@ export const ahoDataSource: DataSource = {
       );
     },
     async getActive() {
+      try {
+        const raw = await api<RawOrder | null>("/rider/orders/active");
+        if (raw && (raw["id"] || raw["_id"])) return mapOrder(raw);
+        if (raw === null) return null;
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       const page = await listOrders("assigned");
       if (page) return page.items.find(isAssigned) ?? page.items[0] ?? null;
       const orders = await fetchOrders();
@@ -268,7 +338,7 @@ export const ahoDataSource: DataSource = {
           method: "PATCH",
           idempotencyKey: newIdempotencyKey(),
           body: JSON.stringify({
-            status,
+            status: BACKEND_STATUS[status],
             at: new Date().toISOString(),
             ...(location ? { location } : {}),
           }),
@@ -281,6 +351,13 @@ export const ahoDataSource: DataSource = {
             ? "online"
             : availabilityForStatus(status),
         );
+        // COD settlement is a separate idempotent endpoint in the new contract.
+        if (status === "delivered" && order.paymentMethod === "cash") {
+          await api(`/rider/orders/${id}/cash-collected`, {
+            method: "POST",
+            idempotencyKey: `cash-${id}`,
+          }).catch(() => undefined);
+        }
         return order;
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
@@ -343,6 +420,8 @@ export const ahoDataSource: DataSource = {
       return ahoDataSource.orders.setStatus(id, next);
     },
     async listHistory(cursor = 0) {
+      const canonical = await listCanonical("history", cursor);
+      if (canonical) return canonical;
       const page = await listOrders("history", cursor);
       if (page) return page;
       const orders = await fetchOrders();
@@ -372,6 +451,18 @@ export const ahoDataSource: DataSource = {
             bonus: fromPiasters(raw["bonus"]),
             base: fromPiasters(raw["base"]),
             series,
+          };
+        }
+        // Integration summary shape: { today, week, month, pendingPayout }.
+        if (raw && typeof raw[range] !== "undefined") {
+          return {
+            range,
+            total: fromPiasters(raw[range]),
+            deliveries: Number(raw["deliveries"] ?? 0),
+            tips: 0,
+            bonus: 0,
+            base: fromPiasters(raw[range]),
+            series: [],
           };
         }
       } catch (error) {

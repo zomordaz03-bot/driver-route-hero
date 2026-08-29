@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AuthShell } from "@/components/layout/app-shell";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
+import { DEV_OTP_KEY } from "@/data/api/aho-data-source";
+import { localStore } from "@/lib/storage";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useSession } from "@/features/session/session-context";
 
@@ -33,6 +35,16 @@ function OtpPage() {
   const { signIn } = useSession();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
+  const [devCode, setDevCode] = useState<string | null>(null);
+
+  // Dev bypass: the backend echoes the code until an SMS provider is live.
+  useEffect(() => {
+    const saved = localStore.get<{ phone?: string; code?: string }>(DEV_OTP_KEY);
+    if (!saved?.code) return;
+    if (saved.phone && phone && saved.phone !== phone) return;
+    setDevCode(saved.code);
+    setCode(saved.code);
+  }, [phone]);
 
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.verifyOtp({ phone: phone ?? "", code }),
@@ -48,6 +60,13 @@ function OtpPage() {
       <h1 className="text-2xl font-extrabold">{t("auth.otp")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.otpDesc")}</p>
       {phone ? <p className="mt-1 text-sm font-semibold" dir="ltr">{phone}</p> : null}
+      {devCode ? (
+        <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
+          كود التحقق المؤقت من الخادم: <span dir="ltr">{devCode}</span>
+        </p>
+      ) : null}
+
+
 
       <div className="mt-8 flex justify-center" dir="ltr">
         <InputOTP maxLength={6} value={code} onChange={setCode}>

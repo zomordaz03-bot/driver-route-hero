@@ -103,6 +103,18 @@ async function refresh(): Promise<boolean> {
   return false;
 }
 
+/**
+ * Stable rider-integration codes (handover 2026-08-28). The backend already
+ * answers in Arabic; these keep the wording consistent if it does not.
+ */
+const INTEGRATION_MESSAGES: Record<string, string> = {
+  ORDER_TAKEN: "الطلب اتاخد من مندوب تاني",
+  INVALID_TRANSITION: "لا يمكن تنفيذ هذه الخطوة من الحالة الحالية",
+  RIDER_OFFLINE: "لازم تكون أونلاين علشان تستقبل الطلبات",
+  NOT_ASSIGNED: "الطلب ده مش مُسند ليك",
+  OUT_OF_ZONE: "الطلب خارج منطقة عملك",
+};
+
 /** Maps the backend machine code (section 11 of the spec) to the app error kind. */
 function kindFor(status: number, code?: string): AppError["code"] {
   if (status === 401 || status === 403) return "auth";
@@ -151,11 +163,15 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
   }
 
   if (!res.ok) {
-    const code = body?.code ?? null;
+    const nested = (body as { error?: { code?: string; message?: string } } | null)?.error;
+    const code = body?.code ?? nested?.code ?? null;
     if (code === "SESSION_EXPIRED") clearTokens();
     if (code === "REAUTH_REQUIRED") clearReauthToken();
     throw new ApiError(
-      body?.message || `فشل الاتصال بالخادم (${res.status})`,
+      INTEGRATION_MESSAGES[code ?? ""] ||
+        body?.message ||
+        nested?.message ||
+        `فشل الاتصال بالخادم (${res.status})`,
       kindFor(res.status, code ?? undefined),
       res.status,
       code,
