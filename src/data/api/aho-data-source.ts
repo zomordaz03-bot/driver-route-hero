@@ -213,6 +213,21 @@ export const ahoDataSource: DataSource = {
       return mapDriver(user, availability);
     },
     async setAvailability(status: DriverAvailability): Promise<Driver> {
+      // Canonical POST /rider/status only knows online/offline; the richer
+      // internal states stay on the legacy availability route.
+      if (status === "online" || status === "offline") {
+        try {
+          const raw = await api<RawUser | null>("/rider/status", {
+            method: "POST",
+            body: JSON.stringify({ status }),
+          });
+          localStore.set(AVAILABILITY_KEY, status);
+          if (raw && (raw.id || raw._id)) return mapDriver(raw, status);
+          return mapDriver(await currentUser(), status);
+        } catch (error) {
+          if (!isMissingEndpoint(error)) throw error;
+        }
+      }
       try {
         const raw = await api<RawUser | null>("/rider/availability", {
           method: "PATCH",
@@ -231,6 +246,8 @@ export const ahoDataSource: DataSource = {
 
   orders: {
     async listAvailable(cursor = 0) {
+      const canonical = await listCanonical("available", cursor);
+      if (canonical) return canonical;
       const page = await listOrders("pending", cursor);
       if (page) return page;
       if (getAvailability() === "offline") return { items: [], nextCursor: null };
@@ -241,6 +258,13 @@ export const ahoDataSource: DataSource = {
       );
     },
     async getActive() {
+      try {
+        const raw = await api<RawOrder | null>("/rider/orders/active");
+        if (raw && (raw.id || raw._id)) return mapOrder(raw);
+        if (raw === null) return null;
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       const page = await listOrders("assigned");
       if (page) return page.items.find(isAssigned) ?? page.items[0] ?? null;
       const orders = await fetchOrders();
