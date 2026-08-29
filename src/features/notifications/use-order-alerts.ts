@@ -26,13 +26,10 @@ export function useOrderAlerts() {
   const active = useActiveOrder();
   const bootstrapped = useRef(false);
 
-  // Service worker + deep-link routing
+  // Service worker registration; deep-link routing lives in <DeepLinkRouter />.
   useEffect(() => {
     void registerServiceWorker();
-    return notificationService.onDeepLink((path) => {
-      void navigate({ to: path });
-    });
-  }, [navigate]);
+  }, []);
 
   // New available orders
   useEffect(() => {

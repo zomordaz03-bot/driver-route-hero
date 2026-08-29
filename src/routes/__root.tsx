@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/i18n/i18n-provider";
 import { SessionProvider } from "@/features/session/session-context";
 import { ThemeProvider } from "@/features/theme/theme-provider";
+import { DeepLinkRouter } from "@/features/notifications/deep-link-router";
 
 
 function NotFoundComponent() {
@@ -138,6 +139,7 @@ function RootComponent() {
         <I18nProvider>
           <SessionProvider>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <DeepLinkRouter />
             <Outlet />
             <Toaster position="top-center" richColors />
           </SessionProvider>
