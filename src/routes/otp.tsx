@@ -92,18 +92,6 @@ function OtpPage() {
       >
         {t("auth.resend")}
       </Button>
-      <Button
-        variant="outline"
-        className="mt-4 w-full"
-        onClick={async () => {
-          const { enterDemoMode } = await import("@/features/demo/demo-account");
-          signIn(enterDemoMode());
-          toast.success("تم الدخول بحساب تجريبي جاهز بالبيانات");
-          navigate({ to: "/home", replace: true });
-        }}
-      >
-        تخطي مؤقتًا (وضع تجربة)
-      </Button>
     </AuthShell>
   );
 }

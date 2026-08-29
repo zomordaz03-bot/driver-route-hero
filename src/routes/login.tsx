@@ -74,19 +74,6 @@ function LoginPage() {
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
           {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-12 w-full text-base"
-          onClick={async () => {
-            const { enterDemoMode } = await import("@/features/demo/demo-account");
-            signIn(enterDemoMode());
-            toast.success("تم الدخول بحساب تجريبي جاهز بالبيانات");
-            navigate({ to: "/home", replace: true });
-          }}
-        >
-          تخطي مؤقتًا (وضع تجربة)
-        </Button>
       </form>
 
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
