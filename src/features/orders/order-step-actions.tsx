@@ -230,6 +230,17 @@ export function OrderStepActions({
         </AlertDialog>
       )}
 
+      {proofKind ? (
+        <ProofCameraDialog
+          open={proofOpen}
+          onOpenChange={setProofOpen}
+          kind={proofKind}
+          pending={uploadingProof}
+          onConfirm={(blob) => void saveProof(blob)}
+        />
+      ) : null}
+
+
 
       <ReasonDialog
         open={confirmCancel}
