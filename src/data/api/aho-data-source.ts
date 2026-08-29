@@ -75,6 +75,35 @@ async function currentUser(): Promise<RawUser> {
   return user;
 }
 
+/**
+ * Canonical listing (handover 2026-08-28): `/rider/orders/available` and
+ * `/rider/orders/history` are page-based. Falls back to the v2 cursor feed and
+ * then to the v1 unfiltered feed when a route is not deployed.
+ */
+async function listCanonical(
+  kind: "available" | "history",
+  cursor = 0,
+): Promise<Page<Order> | null> {
+  const page = Math.floor(cursor / PAGE_SIZE) + 1;
+  try {
+    const raw = await api<Record<string, unknown>>(
+      `/rider/orders/${kind}?page=${page}&limit=${PAGE_SIZE}`,
+    );
+    const items = Array.isArray(raw?.["items"]) ? (raw["items"] as RawOrder[]) : null;
+    if (!items) return null;
+    const hasMore =
+      raw["hasMore"] === true ||
+      (typeof raw["total"] === "number" && cursor + items.length < (raw["total"] as number));
+    return {
+      items: items.map(mapOrder),
+      nextCursor: hasMore ? cursor + PAGE_SIZE : null,
+    };
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
 /** v2 server-side listing; falls back to the v1 unfiltered feed when absent. */
 async function listOrders(
   status: "pending" | "assigned" | "history",
