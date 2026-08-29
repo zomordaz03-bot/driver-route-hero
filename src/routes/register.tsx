@@ -49,7 +49,8 @@ function RegisterPage() {
     fullName: "",
     phone: "",
     nationalId: "",
-    city: "القاهرة",
+    city: "الدقهلية",
+    center: "",
     vehicle: "دراجة نارية",
   });
 
@@ -120,11 +121,7 @@ function RegisterPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {["القاهرة", "الجيزة", "الإسكندرية", "المنصورة"].map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
+                <SelectItem value="الدقهلية">الدقهلية</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -143,6 +140,16 @@ function RegisterPage() {
               </SelectContent>
             </Select>
           </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="center">المركز التابع له في الدقهلية</Label>
+          <Input
+            id="center"
+            placeholder="مثال: المنصورة، طلخا، ميت غمر، السنبلاوين…"
+            value={form.center}
+            onChange={(e) => set("center")(e.target.value)}
+            required
+          />
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4">
