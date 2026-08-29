@@ -260,7 +260,7 @@ export const ahoDataSource: DataSource = {
     async getActive() {
       try {
         const raw = await api<RawOrder | null>("/rider/orders/active");
-        if (raw && (raw.id || raw._id)) return mapOrder(raw);
+        if (raw && (raw["id"] || raw["_id"])) return mapOrder(raw);
         if (raw === null) return null;
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
