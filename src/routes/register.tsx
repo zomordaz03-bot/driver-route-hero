@@ -142,14 +142,19 @@ function RegisterPage() {
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="center">المركز التابع له في الدقهلية</Label>
-          <Input
-            id="center"
-            placeholder="مثال: المنصورة، طلخا، ميت غمر، السنبلاوين…"
-            value={form.center}
-            onChange={(e) => set("center")(e.target.value)}
-            required
-          />
+          <Label>المركز التابع له في الدقهلية</Label>
+          <Select value={form.center} onValueChange={set("center")}>
+            <SelectTrigger>
+              <SelectValue placeholder="اختر المركز" />
+            </SelectTrigger>
+            <SelectContent>
+              {DAKAHLIA_HUBS.map((hub) => (
+                <SelectItem key={hub} value={hub}>
+                  {hub}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4">
