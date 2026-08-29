@@ -249,15 +249,29 @@ export function LivenessCamera({
       </div>
 
       {error ? (
-        <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          <span className="flex-1">{error}</span>
-          <Button size="sm" variant="outline" onClick={() => void start()}>
-            <RefreshCw className="size-4" />
-            {bi("إعادة المحاولة", "Retry")}
-          </Button>
+        <div className="space-y-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            <span className="flex-1">{error}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => void start()}>
+              <RefreshCw className="size-4" />
+              {bi("إعادة المحاولة", "Retry")}
+            </Button>
+            {blocked ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => window.open(window.location.href, "_blank", "noopener")}
+              >
+                {bi("افتح في نافذة جديدة", "Open in a new window")}
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
+
 
       <div className="flex items-center justify-center gap-1.5">
         {[0, 1, 2].map((i) => (
