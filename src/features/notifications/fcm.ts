@@ -110,11 +110,9 @@ export function listenForNativePushToken(): () => void {
       const { PushNotifications } = await import("@capacitor/push-notifications");
       const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
 
-      const perm = await PushNotifications.checkPermissions();
-      if (perm.receive !== "granted") {
-        const req = await PushNotifications.requestPermissions();
-        if (req.receive !== "granted") return;
-      }
+      // First native launch: ask for POST_NOTIFICATIONS up front; on denial
+      // the Arabic explainer dialog appears via the dispatched event.
+      if (!(await requestNativeNotificationPermission())) return;
       await PushNotifications.addListener("registration", (token) => {
         void registerDeviceToken(token.value, platform);
       });
