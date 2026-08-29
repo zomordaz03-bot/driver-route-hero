@@ -49,7 +49,8 @@ function RegisterPage() {
     fullName: "",
     phone: "",
     nationalId: "",
-    city: "القاهرة",
+    city: "الدقهلية",
+    center: "",
     vehicle: "دراجة نارية",
   });
 
@@ -120,11 +121,7 @@ function RegisterPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {["القاهرة", "الجيزة", "الإسكندرية", "المنصورة"].map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
+                <SelectItem value="الدقهلية">الدقهلية</SelectItem>
               </SelectContent>
             </Select>
           </div>
