@@ -103,6 +103,18 @@ async function refresh(): Promise<boolean> {
   return false;
 }
 
+/**
+ * Stable rider-integration codes (handover 2026-08-28). The backend already
+ * answers in Arabic; these keep the wording consistent if it does not.
+ */
+const INTEGRATION_MESSAGES: Record<string, string> = {
+  ORDER_TAKEN: "الطلب اتاخد من مندوب تاني",
+  INVALID_TRANSITION: "لا يمكن تنفيذ هذه الخطوة من الحالة الحالية",
+  RIDER_OFFLINE: "لازم تكون أونلاين علشان تستقبل الطلبات",
+  NOT_ASSIGNED: "الطلب ده مش مُسند ليك",
+  OUT_OF_ZONE: "الطلب خارج منطقة عملك",
+};
+
 /** Maps the backend machine code (section 11 of the spec) to the app error kind. */
 function kindFor(status: number, code?: string): AppError["code"] {
   if (status === 401 || status === 403) return "auth";
