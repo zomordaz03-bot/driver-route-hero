@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { BadgeCheck, Clock, FileCheck2, LifeBuoy, Upload } from "lucide-react";
+import { BadgeCheck, Camera, Clock, FileCheck2, LifeBuoy, ScanFace, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,7 @@ function VerificationPage() {
           status: driver?.documentsVerified ? "approved" : "pending",
         }));
 
+  const approvedCount = items.filter((d) => d.status === "approved").length;
   const verified = driver?.documentsVerified ?? items.every((d) => d.status === "approved");
 
   const statusLabel = (status: RiderDocument["status"]) =>
