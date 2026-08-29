@@ -102,12 +102,13 @@ export function listenForNativePushToken(): () => void {
       try {
         const { App } = await import("@capacitor/app");
         await App.addListener("appUrlOpen", ({ url }) => {
-          try {
-            const parsed = new URL(url);
-            pushDeepLink(`${parsed.pathname}${parsed.search}`);
-          } catch {
+          if (url.startsWith("http")) {
             pushDeepLink(url);
+            return;
           }
+          // Custom scheme: aho-driver://orders/123 -> /orders/123
+          const rest = url.split("://")[1] ?? "";
+          pushDeepLink(rest ? `/${rest.replace(/^\/+/, "")}` : null);
         });
         cleanups.push(() => void App.removeAllListeners());
       } catch {
