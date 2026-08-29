@@ -3,8 +3,23 @@ import { Camera, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
+import {
+  appendHashLog,
+  describeDevice,
+  describeStream,
+  evaluateFlags,
+  hashDataUrl,
+  newSessionId,
+  type CaptureFingerprint,
+  type CaptureFrameMeta,
+} from "./anti-spoof";
 
-export type LivenessResult = { frames: string[]; challenge: string; blob: Blob };
+export type LivenessResult = {
+  frames: string[];
+  challenge: string;
+  blob: Blob;
+  fingerprint: CaptureFingerprint;
+};
 
 type Challenge = { id: string; ar: string; en: string; prompt: string };
 
@@ -40,6 +55,8 @@ export function LivenessCamera({
   const [counting, setCounting] = useState<number | null>(null);
   const [challenge] = useState<Challenge>(pickChallenge);
   const framesRef = useRef<string[]>([]);
+  const metaRef = useRef<CaptureFrameMeta[]>([]);
+  const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
 
   const start = useCallback(async () => {
     setError(null);
@@ -117,8 +134,10 @@ export function LivenessCamera({
   };
 
   const captureNeutral = () =>
-    countdownCapture((frame) => {
+    countdownCapture(async (frame) => {
+      const { hash, luma } = await hashDataUrl(frame.dataUrl);
       framesRef.current = [frame.dataUrl];
+      metaRef.current = [{ hash, luma, at: Date.now() - sessionRef.current.startedAt }];
       setStep("challenge");
     });
 
@@ -129,10 +148,24 @@ export function LivenessCamera({
         setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
         return;
       }
+      const { hash, luma } = await hashDataUrl(frame.dataUrl);
+      const frames = [...metaRef.current, { hash, luma, at: Date.now() - sessionRef.current.startedAt }];
+      const base = {
+        sessionId: sessionRef.current.id,
+        startedAt: new Date(sessionRef.current.startedAt).toISOString(),
+        durationMs: Date.now() - sessionRef.current.startedAt,
+        challenge: challenge.id,
+        frames,
+        camera: describeStream(streamRef.current),
+        device: describeDevice(),
+      };
+      const fingerprint: CaptureFingerprint = { ...base, flags: evaluateFlags(base) };
+      appendHashLog(fingerprint);
       onCaptured({
         frames: [...framesRef.current, frame.dataUrl],
         challenge: challenge.prompt,
         blob,
+        fingerprint,
       });
     });
 
