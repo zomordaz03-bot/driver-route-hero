@@ -151,11 +151,15 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
   }
 
   if (!res.ok) {
-    const code = body?.code ?? null;
+    const nested = (body as { error?: { code?: string; message?: string } } | null)?.error;
+    const code = body?.code ?? nested?.code ?? null;
     if (code === "SESSION_EXPIRED") clearTokens();
     if (code === "REAUTH_REQUIRED") clearReauthToken();
     throw new ApiError(
-      body?.message || `فشل الاتصال بالخادم (${res.status})`,
+      INTEGRATION_MESSAGES[code ?? ""] ||
+        body?.message ||
+        nested?.message ||
+        `فشل الاتصال بالخادم (${res.status})`,
       kindFor(res.status, code ?? undefined),
       res.status,
       code,
