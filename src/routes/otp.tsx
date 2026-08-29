@@ -33,6 +33,16 @@ function OtpPage() {
   const { signIn } = useSession();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
+  const [devCode, setDevCode] = useState<string | null>(null);
+
+  // Dev bypass: the backend echoes the code until an SMS provider is live.
+  useEffect(() => {
+    const saved = localStore.get<{ phone?: string; code?: string }>(DEV_OTP_KEY);
+    if (!saved?.code) return;
+    if (saved.phone && phone && saved.phone !== phone) return;
+    setDevCode(saved.code);
+    setCode(saved.code);
+  }, [phone]);
 
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.verifyOtp({ phone: phone ?? "", code }),
