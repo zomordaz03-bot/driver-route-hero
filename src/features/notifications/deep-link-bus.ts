@@ -40,6 +40,23 @@ export function pushDeepLink(url: string | undefined | null) {
   if (path) emit(path);
 }
 
+/** Asks the service worker for an intent that fired before this page existed. */
+function claimPending() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  void navigator.serviceWorker.ready
+    .then((registration) => {
+      const target = navigator.serviceWorker.controller ?? registration.active;
+      if (!target) return;
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event: MessageEvent) => {
+        const data = event.data as { deepLink?: string | null } | null;
+        pushDeepLink(data?.deepLink ?? null);
+      };
+      target.postMessage({ type: "claim-deep-link" }, [channel.port2]);
+    })
+    .catch(() => undefined);
+}
+
 function install() {
   if (installed || typeof window === "undefined") return;
   installed = true;
@@ -49,12 +66,18 @@ function install() {
       const data = event.data as { type?: string; deepLink?: string } | null;
       if (data?.type === "deep-link") pushDeepLink(data.deepLink);
     });
+    claimPending();
+    // Returning from lock screen / background: pick up anything missed.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") claimPending();
+    });
   }
 
   // Cold start through openWindow(): /orders/x?dl=1 or /?deepLink=/orders/x
   const params = new URLSearchParams(window.location.search);
   pushDeepLink(params.get("deepLink"));
 }
+
 
 install();
 
