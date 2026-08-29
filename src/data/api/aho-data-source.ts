@@ -436,6 +436,18 @@ export const ahoDataSource: DataSource = {
             series,
           };
         }
+        // Integration summary shape: { today, week, month, pendingPayout }.
+        if (raw && typeof raw[range] !== "undefined") {
+          return {
+            range,
+            total: fromPiasters(raw[range]),
+            deliveries: Number(raw["deliveries"] ?? 0),
+            tips: 0,
+            bonus: 0,
+            base: fromPiasters(raw[range]),
+            series: [],
+          };
+        }
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
       }
