@@ -217,15 +217,25 @@ function RegisterPage() {
 
             <li className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-background px-3 py-2.5">
               <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <Camera className="size-4" />
+                {selfieDone ? <Check className="size-4 text-success" /> : <Camera className="size-4" />}
               </span>
               <span className="flex-1">
                 <span className="block text-sm font-semibold">الصورة الشخصية (سيلفي حي)</span>
                 <span className="block text-xs text-muted-foreground">
-                  تُلتقط بالكاميرا مباشرة بعد تأكيد رقم الهاتف للتحقق من هويتك.
+                  {selfieDone
+                    ? "تم التحقق من الصورة الحية ✓"
+                    : "اضغط لفتح الكاميرا: بص قدامك، بعدين لُف وشك يمين وشمال للتأكد إنك شخص حقيقي ونفس صاحب البطاقة."}
                 </span>
               </span>
+              <button
+                type="button"
+                onClick={() => setSelfieOpen(true)}
+                className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
+              >
+                {selfieDone ? "إعادة" : "فتح الكاميرا"}
+              </button>
             </li>
+
           </ul>
         </div>
 
