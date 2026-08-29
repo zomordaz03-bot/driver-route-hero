@@ -41,9 +41,11 @@ function ProfilePage() {
   const { t } = useI18n();
   const bi = useBi();
   // The review desk only shows for accounts the backend recognises as operators.
+  // Demo mode has no backend, so skip the probe instead of logging a 404.
   const operatorProbe = useQuery({
     queryKey: ["admin", "probe"],
     queryFn: () => listRiderVerifications("pending"),
+    enabled: !isDemoMode(),
     staleTime: 10 * 60_000,
     retry: false,
   });
