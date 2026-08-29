@@ -3,6 +3,7 @@ import { Camera, CameraOff, RefreshCw, Settings, ShieldCheck, TriangleAlert } fr
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
+import { openAppSettings } from "@/lib/app-settings";
 import {
   appendHashLog,
   describeDevice,
