@@ -23,16 +23,28 @@ export type LivenessResult = {
 
 type Challenge = { id: string; ar: string; en: string; prompt: string };
 
-const CHALLENGES: Challenge[] = [
-  { id: "turn_right", ar: "لُف وشك ناحية اليمين شوية", en: "Turn your head slightly right", prompt: "turn head to the right" },
-  { id: "turn_left", ar: "لُف وشك ناحية الشمال شوية", en: "Turn your head slightly left", prompt: "turn head to the left" },
-  { id: "smile", ar: "ابتسم ابتسامة واضحة", en: "Give a clear smile", prompt: "smile clearly" },
-  { id: "mouth_open", ar: "افتح بقك شوية", en: "Open your mouth slightly", prompt: "open the mouth" },
+/**
+ * Fixed head-turn sequence: right then left. A static photo or a screen
+ * recapture cannot satisfy both poses, and the three frames give the matcher
+ * several angles of the same face.
+ */
+const SEQUENCE: Challenge[] = [
+  {
+    id: "turn_right",
+    ar: "لُف وشك ناحية اليمين شوية",
+    en: "Turn your head slightly right",
+    prompt: "turn head to the right",
+  },
+  {
+    id: "turn_left",
+    ar: "لُف وشك ناحية الشمال شوية",
+    en: "Turn your head slightly left",
+    prompt: "turn head to the left",
+  },
 ];
 
-function pickChallenge(): Challenge {
-  return CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] ?? (CHALLENGES[0] as Challenge);
-}
+const CHALLENGE_PROMPT = "frame 1 neutral, frame 2 head turned right, frame 3 head turned left";
+
 
 /**
  * Live front-camera capture with a randomized pose challenge.
