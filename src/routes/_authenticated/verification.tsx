@@ -32,7 +32,6 @@ const DOC_LABELS: Record<RiderDocumentType, [string, string]> = {
   national_id_back: ["البطاقة الشخصية — الظهر", "National ID — back"],
   driving_license: ["رخصة القيادة", "Driving licence"],
   vehicle_license: ["رخصة المركبة", "Vehicle licence"],
-  criminal_record: ["الفيش الجنائي", "Criminal record"],
   selfie: ["صورة شخصية", "Selfie"],
 };
 

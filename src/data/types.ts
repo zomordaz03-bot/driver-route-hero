@@ -146,7 +146,6 @@ export type RiderDocumentType =
   | "national_id_back"
   | "driving_license"
   | "vehicle_license"
-  | "criminal_record"
   | "selfie";
 
 export type RiderDocumentStatus = "missing" | "pending" | "approved" | "rejected";
