@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronLeft, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, Loader2, XCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,9 +21,19 @@ import { haversineKm, isValidPoint } from "@/features/navigation/geo";
 import { isPickupPhase, stepAction } from "./order-flow";
 import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
+import { ProofCameraDialog } from "./proof-camera-dialog";
+import { getProof, uploadOrderProof, type ProofKind } from "./proof-photo";
 import type { GeoPoint } from "@/data/types";
 
 const PROXIMITY_KM = 0.4;
+
+/** Steps that require a handover photo before the status can change. */
+function proofKindFor(next: string): ProofKind | null {
+  if (next === "picked_up") return "pickup";
+  if (next === "delivered") return "delivery";
+  return null;
+}
+
 
 /**
  * The single valid next step of the lifecycle, guarded by a confirmation
@@ -42,9 +52,17 @@ export function OrderStepActions({
   const { setStatus, cancel } = useOrderActions();
   const [confirmStep, setConfirmStep] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [proofOpen, setProofOpen] = useState(false);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofTaken, setProofTaken] = useState(false);
 
   const step = stepAction(order.status);
   const busy = setStatus.isPending || cancel.isPending;
+
+  const proofKind = step ? proofKindFor(step.next) : null;
+  const hasProof = proofKind
+    ? proofTaken || getProof(order.id, proofKind) !== null
+    : true;
 
   const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
   const distanceToTarget =
@@ -53,6 +71,31 @@ export function OrderStepActions({
     !!step?.requiresProximity && distanceToTarget !== null && distanceToTarget > PROXIMITY_KM;
 
   if (!step) return null;
+
+  const onPrimary = () => {
+    if (proofKind && !hasProof) {
+      setProofOpen(true);
+      return;
+    }
+    setConfirmStep(true);
+  };
+
+  const saveProof = async (blob: Blob) => {
+    if (!proofKind) return;
+    setUploadingProof(true);
+    const uploaded = await uploadOrderProof({
+      orderId: order.id,
+      kind: proofKind,
+      blob,
+      ...(driverPosition ? { lat: driverPosition.lat, lng: driverPosition.lng } : {}),
+    });
+    setUploadingProof(false);
+    setProofTaken(true);
+    setProofOpen(false);
+    toast.success(uploaded ? t("proof.uploaded") : t("proof.queued"));
+    setConfirmStep(true);
+  };
+
 
   const runStep = (note?: string) => {
     setConfirmStep(false);
@@ -109,14 +152,46 @@ export function OrderStepActions({
         </p>
       ) : null}
 
-      <Button
-        className="h-12 w-full text-base"
-        disabled={busy}
-        onClick={() => setConfirmStep(true)}
-      >
+      {proofKind ? (
+        <p
+          className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
+            hasProof ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {hasProof ? (
+            <CheckCircle2 className="size-3.5 shrink-0" />
+          ) : (
+            <Camera className="size-3.5 shrink-0" />
+          )}
+          {hasProof
+            ? t("proof.uploaded")
+            : proofKind === "pickup"
+              ? t("proof.pickupBody")
+              : t("proof.deliveryBody")}
+        </p>
+      ) : null}
+
+      {proofKind ? (
+        <Button
+          variant="outline"
+          className="h-11 w-full"
+          disabled={busy}
+          onClick={() => setProofOpen(true)}
+        >
+          <Camera className="size-4" />
+          {hasProof
+            ? t("proof.retake")
+            : proofKind === "pickup"
+              ? t("proof.pickupTitle")
+              : t("proof.deliveryTitle")}
+        </Button>
+      ) : null}
+
+      <Button className="h-12 w-full text-base" disabled={busy} onClick={onPrimary}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
         {t(step.labelKey as TranslationKey)}
       </Button>
+
 
       <Button
         variant="ghost"
@@ -154,6 +229,17 @@ export function OrderStepActions({
           </AlertDialogContent>
         </AlertDialog>
       )}
+
+      {proofKind ? (
+        <ProofCameraDialog
+          open={proofOpen}
+          onOpenChange={setProofOpen}
+          kind={proofKind}
+          pending={uploadingProof}
+          onConfirm={(blob) => void saveProof(blob)}
+        />
+      ) : null}
+
 
 
       <ReasonDialog
