@@ -136,17 +136,19 @@ export function LivenessCamera({
       setReady(true);
     } catch (err) {
       const name = (err as { name?: string }).name;
-      setBlocked(inIframe);
+      const denied = name === "NotAllowedError" || name === "SecurityError";
+      setBlocked(inIframe && denied);
+      setPermissionDenied(denied && !inIframe);
       setError(
-        name === "NotAllowedError" || name === "SecurityError"
+        denied
           ? inIframe
             ? bi(
                 "معاينة المتصفح مش بتسمح بالكاميرا. افتح التطبيق في نافذة جديدة وبعدين اسمح بالكاميرا.",
                 "The preview frame blocks the camera. Open the app in a new window and allow camera access.",
               )
             : bi(
-                "لازم تسمح باستخدام الكاميرا عشان نقدر نتحقق من هويتك، من إعدادات المتصفح فعّل إذن الكاميرا.",
-                "Camera access is required. Enable the camera permission in your browser settings.",
+                "صلاحية الكاميرا مرفوضة. فعّلها من إعدادات التطبيق عشان نقدر نتحقق من هويتك.",
+                "Camera permission is denied. Enable it in the app settings so we can verify your identity.",
               )
           : name === "NotFoundError" || name === "OverconstrainedError"
             ? bi("مفيش كاميرا أمامية متاحة على الجهاز ده.", "No front camera is available on this device.")
