@@ -5,7 +5,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.aho.driver",
   appName: "AHO Driver",
-  webDir: "dist",
+  webDir: "dist/client",
   backgroundColor: "#1D4ED8",
   android: {
     allowMixedContent: false,
