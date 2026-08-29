@@ -138,8 +138,8 @@ function SelfieVerificationPage() {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {bi(
-              "جرّبت أكتر من 5 مرات من غير تحقق ناجح. استنى نص ساعة أو تواصل مع الدعم لمراجعة يدوية.",
-              "More than 5 failed attempts. Wait 30 minutes or contact support for manual review.",
+              "مقدرناش نتأكد إن الوجه هو نفس صاحب البطاقة والرخصة بعد عدة محاولات. فريق الدعم هيتواصل معاك خلال 48 ساعة لاستكمال باقي الإجراءات.",
+              "We could not match your face to your ID after several attempts. Support will contact you within 48 hours to complete the process.",
             )}
           </p>
           <Button asChild variant="outline" className="mt-4 h-11 w-full">
