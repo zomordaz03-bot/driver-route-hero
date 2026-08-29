@@ -60,6 +60,13 @@ function OtpPage() {
       <h1 className="text-2xl font-extrabold">{t("auth.otp")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.otpDesc")}</p>
       {phone ? <p className="mt-1 text-sm font-semibold" dir="ltr">{phone}</p> : null}
+      {devCode ? (
+        <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
+          كود التحقق المؤقت من الخادم: <span dir="ltr">{devCode}</span>
+        </p>
+      ) : null}
+
+
 
       <div className="mt-8 flex justify-center" dir="ltr">
         <InputOTP maxLength={6} value={code} onChange={setCode}>
