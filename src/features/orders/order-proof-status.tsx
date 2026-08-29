@@ -23,7 +23,7 @@ function stateOf(record: ProofRecord | null): ProofState {
  * and a manual retry when an upload never reached the server.
  */
 export function OrderProofStatus({ orderId }: { orderId: string }) {
-  const { t, lang } = useI18n();
+  const { t, locale } = useI18n();
   const [, setTick] = useState(0);
   const [retrying, setRetrying] = useState<ProofKind | null>(null);
   const refresh = () => setTick((v) => v + 1);
@@ -84,7 +84,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
                   <CheckCircle2 className="size-3.5" />
                   {t("proof.statusUploaded")}
                   {record
-                    ? ` · ${new Date(record.at).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
+                    ? ` · ${new Date(record.at).toLocaleTimeString(locale === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
                     : ""}
                 </p>
               ) : (
