@@ -403,6 +403,8 @@ export const ahoDataSource: DataSource = {
       return ahoDataSource.orders.setStatus(id, next);
     },
     async listHistory(cursor = 0) {
+      const canonical = await listCanonical("history", cursor);
+      if (canonical) return canonical;
       const page = await listOrders("history", cursor);
       if (page) return page;
       const orders = await fetchOrders();
