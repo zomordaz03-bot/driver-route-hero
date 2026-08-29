@@ -36,6 +36,7 @@ import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedWalletWithdrawRouteImport } from './routes/_authenticated/wallet.withdraw'
 import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
 import { Route as ApiRealtimeOrdersRouteImport } from './routes/api/realtime.orders'
+import { Route as AuthenticatedAdminVerificationRiderIdRouteImport } from './routes/_authenticated/admin.verification_.$riderId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -182,6 +183,12 @@ const ApiRealtimeOrdersRoute = ApiRealtimeOrdersRouteImport.update({
   path: '/api/realtime/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminVerificationRiderIdRoute =
+  AuthenticatedAdminVerificationRiderIdRouteImport.update({
+    id: '/admin/verification_/$riderId',
+    path: '/admin/verification/$riderId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
+  '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -268,6 +277,7 @@ export interface FileRoutesById {
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/_authenticated/admin/verification_/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/wallet/'
+    | '/admin/verification/$riderId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/wallet'
+    | '/admin/verification/$riderId'
   id:
     | '__root__'
     | '/'
@@ -355,6 +367,7 @@ export interface FileRouteTypes {
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/_authenticated/wallet/'
+    | '/_authenticated/admin/verification_/$riderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -560,6 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRealtimeOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/verification_/$riderId': {
+      id: '/_authenticated/admin/verification_/$riderId'
+      path: '/admin/verification/$riderId'
+      fullPath: '/admin/verification/$riderId'
+      preLoaderRoute: typeof AuthenticatedAdminVerificationRiderIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -582,6 +602,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVerificationSelfieRoute: typeof AuthenticatedVerificationSelfieRoute
   AuthenticatedWalletWithdrawRoute: typeof AuthenticatedWalletWithdrawRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
+  AuthenticatedAdminVerificationRiderIdRoute: typeof AuthenticatedAdminVerificationRiderIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -603,6 +624,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedVerificationSelfieRoute: AuthenticatedVerificationSelfieRoute,
   AuthenticatedWalletWithdrawRoute: AuthenticatedWalletWithdrawRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
+  AuthenticatedAdminVerificationRiderIdRoute:
+    AuthenticatedAdminVerificationRiderIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

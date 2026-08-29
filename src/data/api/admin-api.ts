@@ -145,7 +145,7 @@ export async function decideDocument(input: {
   riderId: string;
   type: RiderDocumentType;
   decision: "approve" | "reject";
-  reason?: string;
+  reason?: string | undefined;
 }): Promise<void> {
   await api(`/admin/riders/${input.riderId}/documents/${input.type}/decision`, {
     method: "POST",
@@ -158,7 +158,7 @@ export async function decideDocument(input: {
 export async function decideRiderAccount(input: {
   riderId: string;
   decision: "approve" | "reject";
-  reason?: string;
+  reason?: string | undefined;
 }): Promise<void> {
   await api(`/admin/riders/${input.riderId}/verification/decision`, {
     method: "POST",
