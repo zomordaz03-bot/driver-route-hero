@@ -95,8 +95,15 @@ function SettingsPage() {
               variant="outline"
               onClick={async () => {
                 const result = await notificationService.requestPermission();
-                toast[result === "granted" ? "success" : "error"](result);
+                if (result !== "granted") {
+                  toast.error(bi("تعذّر تفعيل الإشعارات — راجع إعدادات المتصفح", "Notifications blocked"));
+                  return;
+                }
+                const { enableFcmPush, fcmStatusMessage } = await import("@/features/notifications/fcm");
+                const fcm = await enableFcmPush();
+                toast[fcm.status === "registered" ? "success" : "info"](fcmStatusMessage(fcm.status));
               }}
+
             >
               {bi("تفعيل", "Enable")}
             </Button>
