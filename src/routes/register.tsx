@@ -14,9 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { dataSource } from "@/data";
-import { Camera, Check, FileUp } from "lucide-react";
+import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
+import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification/pick-document";
+import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
