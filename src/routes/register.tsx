@@ -37,7 +37,6 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
   { type: "national_id_front", label: "البطاقة الشخصية — الوجه" },
   { type: "national_id_back", label: "البطاقة الشخصية — الظهر" },
   { type: "driving_license", label: "رخصة القيادة" },
-  { type: "vehicle_license", label: "رخصة المركبة" },
   { type: "drug_test", label: "تحليل المخدرات" },
   { type: "criminal_record", label: "الفيش الجنائي" },
 ];
