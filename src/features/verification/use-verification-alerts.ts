@@ -14,6 +14,8 @@ const DOC_AR: Record<RiderDocumentType, string> = {
   national_id_back: "البطاقة الشخصية (الظهر)",
   driving_license: "رخصة القيادة",
   vehicle_license: "رخصة المركبة",
+  drug_test: "تحليل المخدرات",
+  criminal_record: "الفيش الجنائي",
   selfie: "الصورة الشخصية",
 };
 
