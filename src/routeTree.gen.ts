@@ -25,6 +25,7 @@ import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedVerificationRouteImport } from './routes/_authenticated/verification'
+import { Route as AuthenticatedAdminVerificationRouteImport } from './routes/_authenticated/admin.verification'
 import { Route as AuthenticatedNavigateOrderIdRouteImport } from './routes/_authenticated/navigate.$orderId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedOrdersActiveRouteImport } from './routes/_authenticated/orders.active'
@@ -117,6 +118,12 @@ const AuthenticatedVerificationRoute =
     path: '/verification',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminVerificationRoute =
+  AuthenticatedAdminVerificationRouteImport.update({
+    id: '/admin/verification',
+    path: '/admin/verification',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedNavigateOrderIdRoute =
   AuthenticatedNavigateOrderIdRouteImport.update({
     id: '/navigate/$orderId',
@@ -192,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
   '/verification': typeof AuthenticatedVerificationRoute
+  '/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
@@ -219,6 +227,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
   '/verification': typeof AuthenticatedVerificationRoute
+  '/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
@@ -248,6 +257,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/verification': typeof AuthenticatedVerificationRoute
+  '/_authenticated/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/_authenticated/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/orders/active': typeof AuthenticatedOrdersActiveRoute
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/verification'
+    | '/admin/verification'
     | '/navigate/$orderId'
     | '/orders/$orderId'
     | '/orders/active'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/verification'
+    | '/admin/verification'
     | '/navigate/$orderId'
     | '/orders/$orderId'
     | '/orders/active'
@@ -332,6 +344,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/support'
     | '/_authenticated/verification'
+    | '/_authenticated/admin/verification'
     | '/_authenticated/navigate/$orderId'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/orders/active'
@@ -470,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVerificationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/verification': {
+      id: '/_authenticated/admin/verification'
+      path: '/admin/verification'
+      fullPath: '/admin/verification'
+      preLoaderRoute: typeof AuthenticatedAdminVerificationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/navigate/$orderId': {
       id: '/_authenticated/navigate/$orderId'
       path: '/navigate/$orderId'
@@ -553,6 +573,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedVerificationRoute: typeof AuthenticatedVerificationRoute
+  AuthenticatedAdminVerificationRoute: typeof AuthenticatedAdminVerificationRoute
   AuthenticatedNavigateOrderIdRoute: typeof AuthenticatedNavigateOrderIdRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedOrdersActiveRoute: typeof AuthenticatedOrdersActiveRoute
@@ -573,6 +594,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedVerificationRoute: AuthenticatedVerificationRoute,
+  AuthenticatedAdminVerificationRoute: AuthenticatedAdminVerificationRoute,
   AuthenticatedNavigateOrderIdRoute: AuthenticatedNavigateOrderIdRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedOrdersActiveRoute: AuthenticatedOrdersActiveRoute,
