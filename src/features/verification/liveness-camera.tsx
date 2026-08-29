@@ -3,6 +3,7 @@ import { Camera, CameraOff, RefreshCw, Settings, ShieldCheck, TriangleAlert } fr
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
+import { openAppSettings } from "@/lib/app-settings";
 import {
   appendHashLog,
   describeDevice,
@@ -44,35 +45,6 @@ const SEQUENCE: Challenge[] = [
 ];
 
 const CHALLENGE_PROMPT = "frame 1 neutral, frame 2 head turned right, frame 3 head turned left";
-
-/**
- * Take the rider straight to this app's system settings so they can grant the
- * camera permission. Native builds use the Capacitor bridge; the web fallbacks
- * cover iOS (`app-settings:`) and Android (package-details intent).
- */
-async function openAppSettings(): Promise<void> {
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor.isNativePlatform()) {
-      const app = (await import("@capacitor/app")).App as unknown as {
-        openSettings?: () => Promise<void>;
-      };
-      if (app.openSettings) {
-        await app.openSettings();
-        return;
-      }
-    }
-  } catch {
-    /* fall through to the URL schemes */
-  }
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  if (/android/i.test(ua)) {
-    window.location.href =
-      "intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;scheme=package;end";
-  } else {
-    window.open("app-settings:", "_self");
-  }
-}
 
 /**
  * Live front-camera capture with a randomized pose challenge.

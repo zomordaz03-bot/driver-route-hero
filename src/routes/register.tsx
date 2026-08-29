@@ -14,9 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { dataSource } from "@/data";
-import { Camera, Check, FileUp } from "lucide-react";
+import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
+import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification/pick-document";
+import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -85,10 +87,26 @@ function RegisterPage() {
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
   const [selfieOpen, setSelfieOpen] = useState(false);
   const [selfieDone, setSelfieDone] = useState(false);
+  const [filesDenied, setFilesDenied] = useState(false);
 
   const pickDoc = (type: RiderDocumentType, file: File | null) => {
     setPendingDocument(type, file);
     setDocs((prev) => ({ ...prev, [type]: file?.name }));
+  };
+
+  const openDocPicker = async (type: RiderDocumentType) => {
+    setFilesDenied(false);
+    const result = await pickDocumentFromDevice();
+    if (result.status === "picked") {
+      pickDoc(type, result.file);
+      return;
+    }
+    if (result.status === "denied") {
+      setFilesDenied(true);
+      return;
+    }
+    // File System Access API غير متاحة — fallback لمدخل الملفات الكلاسيكي.
+    document.getElementById(`doc-${type}`)?.click();
   };
 
   const set = (key: keyof typeof form) => (value: string) =>
@@ -187,7 +205,34 @@ function RegisterPage() {
             ارفع صور واضحة للمستندات. يراجعها فريق العمليات ويفعّل حسابك بعد القبول.
           </p>
 
-          <ul className="mt-3 space-y-2">
+           {filesDenied && (
+             <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+               <div className="flex items-start gap-2">
+                 <FolderLock className="mt-0.5 size-4 shrink-0 text-destructive" />
+                 <div className="flex-1">
+                   <p className="text-xs font-bold text-destructive">
+                     التطبيق ممنوع من الوصول للصور والملفات
+                   </p>
+                   <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                     عشان تقدر ترفع مستنداتك، فعّل إذن الصور والملفات من إعدادات التطبيق:
+                     التطبيقات ← AHO Driver ← الأذونات ← الصور والفيديو / الملفات ← سماح.
+                   </p>
+                   <Button
+                     type="button"
+                     size="sm"
+                     variant="outline"
+                     className="mt-2 h-8 gap-1.5 text-xs"
+                     onClick={() => void openAppSettings()}
+                   >
+                     <Settings className="size-3.5" />
+                     فتح إعدادات التطبيق
+                   </Button>
+                 </div>
+               </div>
+             </div>
+           )}
+
+           <ul className="mt-3 space-y-2">
             {REGISTER_DOCS.map((doc) => (
               <li
                 key={doc.type}
@@ -209,7 +254,7 @@ function RegisterPage() {
                 <input
                   id={`doc-${doc.type}`}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  accept={DOCUMENT_ACCEPT}
                   className="sr-only"
                   onChange={(e) => {
                     pickDoc(doc.type, e.target.files?.[0] ?? null);
@@ -219,11 +264,7 @@ function RegisterPage() {
                 <button
                   type="button"
                   className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
-                  onClick={() =>
-                    document.getElementById(`doc-${doc.type}`)?.dispatchEvent(
-                      new MouseEvent("click", { bubbles: false }),
-                    )
-                  }
+                  onClick={() => void openDocPicker(doc.type)}
                 >
                   {docs[doc.type] ? "تغيير" : "رفع"}
                 </button>
