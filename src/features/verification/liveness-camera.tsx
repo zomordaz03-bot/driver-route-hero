@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Camera, CameraOff, RefreshCw, Settings, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,34 @@ const SEQUENCE: Challenge[] = [
 
 const CHALLENGE_PROMPT = "frame 1 neutral, frame 2 head turned right, frame 3 head turned left";
 
+/**
+ * Take the rider straight to this app's system settings so they can grant the
+ * camera permission. Native builds use the Capacitor bridge; the web fallbacks
+ * cover iOS (`app-settings:`) and Android (package-details intent).
+ */
+async function openAppSettings(): Promise<void> {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.isNativePlatform()) {
+      const app = (await import("@capacitor/app")).App as unknown as {
+        openSettings?: () => Promise<void>;
+      };
+      if (app.openSettings) {
+        await app.openSettings();
+        return;
+      }
+    }
+  } catch {
+    /* fall through to the URL schemes */
+  }
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (/android/i.test(ua)) {
+    window.location.href =
+      "intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;scheme=package;end";
+  } else {
+    window.open("app-settings:", "_self");
+  }
+}
 
 /**
  * Live front-camera capture with a randomized pose challenge.
@@ -72,10 +100,12 @@ export function LivenessCamera({
   const sessionRef = useRef({ id: newSessionId(), startedAt: Date.now() });
 
   const [blocked, setBlocked] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   const start = useCallback(async () => {
     setError(null);
     setBlocked(false);
+    setPermissionDenied(false);
     const inIframe = typeof window !== "undefined" && window.self !== window.top;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setBlocked(inIframe);
@@ -106,17 +136,19 @@ export function LivenessCamera({
       setReady(true);
     } catch (err) {
       const name = (err as { name?: string }).name;
-      setBlocked(inIframe);
+      const denied = name === "NotAllowedError" || name === "SecurityError";
+      setBlocked(inIframe && denied);
+      setPermissionDenied(denied && !inIframe);
       setError(
-        name === "NotAllowedError" || name === "SecurityError"
+        denied
           ? inIframe
             ? bi(
                 "معاينة المتصفح مش بتسمح بالكاميرا. افتح التطبيق في نافذة جديدة وبعدين اسمح بالكاميرا.",
                 "The preview frame blocks the camera. Open the app in a new window and allow camera access.",
               )
             : bi(
-                "لازم تسمح باستخدام الكاميرا عشان نقدر نتحقق من هويتك، من إعدادات المتصفح فعّل إذن الكاميرا.",
-                "Camera access is required. Enable the camera permission in your browser settings.",
+                "صلاحية الكاميرا مرفوضة. فعّلها من إعدادات التطبيق عشان نقدر نتحقق من هويتك.",
+                "Camera permission is denied. Enable it in the app settings so we can verify your identity.",
               )
           : name === "NotFoundError" || name === "OverconstrainedError"
             ? bi("مفيش كاميرا أمامية متاحة على الجهاز ده.", "No front camera is available on this device.")
@@ -223,6 +255,39 @@ export function LivenessCamera({
   const stepLabelEn = challenge
     ? `Step ${stepIndex + 1} of 3: ${challenge.en}`
     : "Step 1 of 3: look straight at the camera";
+
+  if (permissionDenied) {
+    return (
+      <div className="space-y-4 rounded-3xl border border-destructive/40 bg-destructive/5 p-6 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-destructive/15">
+          <CameraOff className="size-8 text-destructive" />
+        </div>
+        <p className="text-base font-extrabold">
+          {bi("صلاحية الكاميرا مرفوضة", "Camera permission denied")}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {bi(
+            "محتاجين الكاميرا عشان نتحقق من هويتك بسيلفي حي. افتح إعدادات التطبيق وفعّل إذن الكاميرا، وبعدين ارجع واضغط إعادة المحاولة.",
+            "We need the camera to verify your identity with a live selfie. Open the app settings, allow the camera permission, then come back and retry.",
+          )}
+        </p>
+        <Button className="h-12 w-full" onClick={() => void openAppSettings()}>
+          <Settings className="size-4" />
+          {bi("فتح إعدادات التطبيق", "Open app settings")}
+        </Button>
+        <Button variant="outline" className="h-12 w-full" onClick={() => void start()}>
+          <RefreshCw className="size-4" />
+          {bi("إعادة المحاولة", "Retry")}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          {bi(
+            "لو فتحت الإعدادات: التطبيقات ← AHO Driver ← الأذونات ← الكاميرا ← سماح.",
+            "In settings: Apps ← AHO Driver ← Permissions ← Camera ← Allow.",
+          )}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
