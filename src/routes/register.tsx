@@ -87,10 +87,26 @@ function RegisterPage() {
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
   const [selfieOpen, setSelfieOpen] = useState(false);
   const [selfieDone, setSelfieDone] = useState(false);
+  const [filesDenied, setFilesDenied] = useState(false);
 
   const pickDoc = (type: RiderDocumentType, file: File | null) => {
     setPendingDocument(type, file);
     setDocs((prev) => ({ ...prev, [type]: file?.name }));
+  };
+
+  const openDocPicker = async (type: RiderDocumentType) => {
+    setFilesDenied(false);
+    const result = await pickDocumentFromDevice();
+    if (result.status === "picked") {
+      pickDoc(type, result.file);
+      return;
+    }
+    if (result.status === "denied") {
+      setFilesDenied(true);
+      return;
+    }
+    // File System Access API غير متاحة — fallback لمدخل الملفات الكلاسيكي.
+    document.getElementById(`doc-${type}`)?.click();
   };
 
   const set = (key: keyof typeof form) => (value: string) =>
