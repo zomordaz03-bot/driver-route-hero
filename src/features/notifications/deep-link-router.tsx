@@ -19,7 +19,9 @@ export function DeepLinkRouter() {
       // intent is lost. Park it and let the authenticated shell replay it.
       if (!isPublicDeepLink(path) && !secureStorage.getToken()) {
         storePendingDeepLink(path);
-        if (router.state.location.pathname !== "/login") {
+        // On the splash route the app is already deciding where to go; racing
+        // it with a second navigation breaks the in-flight match.
+        if (router.state.location.pathname !== "/" && router.state.location.pathname !== "/login") {
           void router.navigate({ to: "/login", replace: true });
         }
         return;
