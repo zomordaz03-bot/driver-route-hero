@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { sendLocation, sendLocationBatch } from "@/data/api/rider-api";
 import { localStore } from "@/lib/storage";
 import { haversineKm } from "./geo";
+import { isDemoMode } from "@/features/demo/demo-account";
 import type { GeoPoint } from "@/data/types";
 
 /**
@@ -37,6 +38,7 @@ function writeQueue(points: QueuedPing[]) {
 
 /** Sends everything buffered during an offline window, oldest first. */
 export async function flushLocationQueue(): Promise<void> {
+  if (isDemoMode()) return;
   const queue = readQueue();
   if (queue.length === 0) return;
   const ok = await sendLocationBatch(queue);
@@ -44,6 +46,8 @@ export async function flushLocationQueue(): Promise<void> {
 }
 
 export async function publishLocation(ping: QueuedPing): Promise<void> {
+  // Demo accounts have no backend session — never spam the API with 401s.
+  if (isDemoMode()) return;
   const ok = await sendLocation(ping);
   if (ok) {
     void flushLocationQueue();
