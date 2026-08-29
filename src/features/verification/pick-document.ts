@@ -30,7 +30,9 @@ export async function pickDocumentFromDevice(): Promise<PickDocumentResult> {
         },
       ],
     });
-    return { status: "picked", file: await handle.getFile() };
+    const file = handles[0] ? await handles[0].getFile() : null;
+    if (!file) return { status: "cancelled" };
+    return { status: "picked", file };
   } catch (err) {
     const name = (err as DOMException)?.name ?? "";
     if (name === "AbortError") return { status: "cancelled" };
