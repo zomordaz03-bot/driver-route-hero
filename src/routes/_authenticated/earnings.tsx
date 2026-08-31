@@ -25,6 +25,7 @@ import { settleOrders } from "@/data/dispatch-settlement";
 import { readLedger } from "@/data/earnings-ledger";
 import { payoutCycle } from "@/data/payout-cycle";
 import { listHubTransfers, hubTransfersTotal } from "@/data/hub-transfers";
+import { salaryBreakdown, isSalaryMode, dailyBonus } from "@/data/compensation-mode";
 import type { EarningsRange } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -82,6 +83,9 @@ function EarningsPage() {
   const cycle = useMemo(() => payoutCycle(), []);
   const transfers = useMemo(() => listHubTransfers(), []);
   const transfersTotal = useMemo(() => hubTransfersTotal(), []);
+  const salaryMode = useMemo(() => isSalaryMode(), []);
+  const salary = useMemo(() => salaryBreakdown(), []);
+  const bonusToday = dailyBonus(today.data?.deliveries ?? 0);
 
 
   const lifetime =
@@ -116,6 +120,54 @@ function EarningsPage() {
           hint={bi("آخر 30 يوم", "Last 30 days")}
         />
       </div>
+
+      {salaryMode ? (
+        <Section className="mt-4" title={bi("مرتبك الشهري الثابت", "Fixed monthly salary")}>
+          <Surface>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-semibold">
+                {bi("المرتب الشهري", "Monthly salary")}
+              </span>
+              <span className="text-lg font-extrabold text-primary">
+                {formatMoney(salary.monthlySalary)}
+              </span>
+            </div>
+            <InfoRow
+              label={bi("المستحق حتى اليوم (تقديري)", "Accrued to date")}
+              value={formatMoney(salary.accruedThisMonth)}
+              strong
+            />
+            <InfoRow
+              label={bi("المتبقي حتى نهاية الشهر", "Remaining this month")}
+              value={formatMoney(salary.remainingThisMonth)}
+            />
+            <InfoRow
+              label={bi("متوسط اليوم", "Per day")}
+              value={`${formatMoney(salary.perDay)} · ${salary.shiftHours} ${bi("ساعات", "hrs")}`}
+            />
+            <InfoRow
+              label={bi("المستهدف اليومي", "Daily target")}
+              value={`${salary.dailyOrdersTarget} ${bi("طلب", "orders")}`}
+            />
+            <InfoRow
+              label={bi("حافز اليوم فوق المستهدف", "Today bonus")}
+              value={formatMoney(bonusToday)}
+            />
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${Math.round((salary.daysElapsed / salary.daysInMonth) * 100)}%` }}
+              />
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              {bi(
+                `مرحلة الإطلاق: التوصيل مجاني للعميل، وأنت على مرتب شهري ثابت (${salary.daysElapsed}/${salary.daysInMonth} يوم). الحوافز تُضاف فوق المرتب.`,
+                "Launch phase: free delivery for customers, fixed salary for you.",
+              )}
+            </p>
+          </Surface>
+        </Section>
+      ) : null}
 
       <Tabs className="mt-5" value={range} onValueChange={(v) => setRange(v as EarningsRange)}>
         <TabsList className="grid w-full grid-cols-3">
@@ -261,6 +313,7 @@ function EarningsPage() {
               ) : null}
             </Section>
 
+            {salaryMode ? null : (
             <Section title={bi("الصرف الأسبوعي", "Weekly payout")}>
               <Surface>
                 <InfoRow
@@ -291,6 +344,26 @@ function EarningsPage() {
                 <Link to="/hub-dues">{bi("مستحقات الهاب", "Hub dues")}</Link>
               </Button>
             </Section>
+            )}
+
+            {salaryMode ? (
+              <Section title={bi("صرف المرتب", "Salary payout")}>
+                <Surface>
+                  <InfoRow
+                    label={bi("موعد صرف المرتب", "Payout date")}
+                    value={bi("أول 5 أيام من الشهر التالي", "First 5 days of next month")}
+                  />
+                  <InfoRow
+                    label={bi("المستحق التقديري", "Estimated due")}
+                    value={formatMoney(salary.accruedThisMonth + bonusToday)}
+                    strong
+                  />
+                </Surface>
+                <Button asChild variant="outline" className="mt-3 h-11 w-full">
+                  <Link to="/hub-dues">{bi("توريد النقدية للهاب", "Cash due to hub")}</Link>
+                </Button>
+              </Section>
+            ) : null}
 
             <Section title={bi("مدفوعات وصلت فعلًا", "Payments received")}>
               <Surface>

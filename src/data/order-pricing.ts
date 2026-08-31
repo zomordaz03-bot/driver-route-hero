@@ -11,6 +11,7 @@ import {
   type DeliveryZoneTier,
   type RegionalHub,
 } from "./dakahlia-zones";
+import { isFreeDelivery } from "./compensation-mode";
 import type { Order } from "./types";
 
 export type OrderPricing = {
@@ -23,8 +24,12 @@ export type OrderPricing = {
   baseFee: number;
   /** رسوم إضافية عند تجاوز مسافة الهاب (تحويل للهاب التالي) */
   handoffFee: number;
-  /** السعر النهائي للتوصيل */
+  /** السعر النهائي المحصَّل من العميل (صفر أثناء عرض التوصيل المجاني) */
   total: number;
+  /** السعر قبل خصم عرض الإطلاق (القيمة المدعومة) */
+  listTotal: number;
+  /** عرض الإطلاق: التوصيل مجاني للعميل */
+  freeDelivery: boolean;
   /** الزمن المتوقع للتسليم بالدقائق */
   etaMinutes: number | null;
   /** خارج نطاق الخدمة (أكثر من 25 كم) */
@@ -69,6 +74,8 @@ export function priceOrder(order: Order): OrderPricing {
       baseFee: 0,
       handoffFee: 0,
       total: 0,
+      listTotal: 0,
+      freeDelivery: false,
       etaMinutes: null,
       outOfRange: true,
     };
@@ -86,6 +93,9 @@ export function priceOrder(order: Order): OrderPricing {
     ? Math.round(tier.etaMinutes[0] + ratio * (tier.etaMinutes[1] - tier.etaMinutes[0]))
     : null;
 
+  const listTotal = roundHalf(baseFee + handoffFee);
+  const freeDelivery = isFreeDelivery();
+
   return {
     hub,
     zoneName,
@@ -93,7 +103,9 @@ export function priceOrder(order: Order): OrderPricing {
     distanceKm,
     baseFee,
     handoffFee,
-    total: roundHalf(baseFee + handoffFee),
+    total: freeDelivery ? 0 : listTotal,
+    listTotal,
+    freeDelivery,
     etaMinutes: eta,
     outOfRange: false,
   };

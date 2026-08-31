@@ -11,6 +11,7 @@
 
 import { priceOrder } from "./order-pricing";
 import { getFuelSettings } from "./fuel-settings";
+import { isSalaryMode } from "./compensation-mode";
 import type { Order } from "./types";
 
 /** مرجع تكلفة التشغيل — يُحدَّث عند تغيّر أسعار السوق */
@@ -79,13 +80,16 @@ export type FairPayout = {
   orderPrice: number;
   /** فرق العائد عن متوسط المنافسين (موجب = أفضل) */
   vsMarket: number;
+  /** وضع الإطلاق: المندوب على مرتب شهري ثابت (لا عائد لكل طلب) */
+  salaryMode: boolean;
 };
 
 /** حساب العائد العادل لطلب معيّن — تلقائي بالكامل */
 export function fairPayout(order: Order, priceOverride?: number): FairPayout {
   const fuel = getFuelSettings();
   const pricing = priceOrder(order);
-  const orderPrice = round2(priceOverride ?? pricing.total);
+  const salaryMode = isSalaryMode();
+  const orderPrice = round2(priceOverride ?? (salaryMode ? pricing.listTotal : pricing.total));
   const distanceKm = Math.max(0, order.distanceKm);
   const effectiveKm = round2(distanceKm * fuel.returnTripFactor);
 
@@ -108,9 +112,12 @@ export function fairPayout(order: Order, priceOverride?: number): FairPayout {
   // العائد لا ينزل عن التكلفة ولا عن السوق، ولا يتجاوز حصة المندوب من السعر
   // إلا عند الحد الأدنى العادل (حماية للطلبات الصغيرة).
   const target = Math.max(costBased, marketFloor, COST_MODEL.minimumPayoutEgp);
-  const payout = roundHalf(
-    shareCap > 0 ? Math.max(COST_MODEL.minimumPayoutEgp, Math.min(target, shareCap)) : target,
-  );
+  // في وضع الإطلاق لا يُحتسب عائد لكل طلب — الدخل مرتب شهري ثابت.
+  const payout = salaryMode
+    ? 0
+    : roundHalf(
+        shareCap > 0 ? Math.max(COST_MODEL.minimumPayoutEgp, Math.min(target, shareCap)) : target,
+      );
 
 
   return {
@@ -131,5 +138,6 @@ export function fairPayout(order: Order, priceOverride?: number): FairPayout {
     payout,
     orderPrice,
     vsMarket: round2(payout - marketFloor),
+    salaryMode,
   };
 }

@@ -31,9 +31,16 @@ export function OrderCard({
           </span>
           <OrderStatusBadge status={order.status} />
         </div>
-        <span className="text-base font-extrabold text-primary">
-          {formatMoney(Math.max(money.total, fair.payout))}
-        </span>
+        {fair.salaryMode ? (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+            ضمن المرتب الشهري
+          </span>
+        ) : (
+          <span className="text-base font-extrabold text-primary">
+            {formatMoney(Math.max(money.total, fair.payout))}
+          </span>
+        )}
+
       </div>
 
       <div className="space-y-2 text-sm">
@@ -60,12 +67,19 @@ export function OrderCard({
         </div>
         <div>
           <p className="text-muted-foreground">{t("flow.deliveryFee")}</p>
-          <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
+          {fair.salaryMode ? (
+            <p className="font-bold text-success">مجاني — عرض الإطلاق</p>
+          ) : (
+            <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
+          )}
         </div>
         <div>
-          <p className="text-muted-foreground">ربحك من الطلب</p>
-          <p className="font-bold text-success">{formatMoney(fair.payout)}</p>
+          <p className="text-muted-foreground">{fair.salaryMode ? "نظام الأجر" : "ربحك من الطلب"}</p>
+          <p className="font-bold text-success">
+            {fair.salaryMode ? "مرتب شهري ثابت" : formatMoney(fair.payout)}
+          </p>
         </div>
+
         <div>
           <p className="text-muted-foreground">المسافة / الوقت</p>
           <p className="font-bold">
