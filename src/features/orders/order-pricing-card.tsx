@@ -72,9 +72,18 @@ export function OrderPricingCard({ order }: { order: Order }) {
 
       <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
         <p className="mb-1 font-bold">ربحك من الطلب (تسعيرة عادلة تلقائية)</p>
-        <Line label="وقود (ذهاب وعودة)" value={formatMoney(fair.fuelCost)} />
+        <Line
+          label="مسافة الذهاب والعودة"
+          value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
+        />
+        <Line
+          label={`بنزين (${fair.fuelPricePerLiter} ج/لتر · ${fair.litersPer100Km} لتر/100كم)`}
+          value={`${fair.litersUsed} لتر`}
+        />
+        <Line label="تكلفة الوقود (ذهاب وعودة)" value={formatMoney(fair.fuelCost)} />
         <Line label="صيانة وإهلاك" value={formatMoney(fair.maintenanceCost)} />
         <Line label={`مجهود ووقت (${fair.minutes} د)`} value={formatMoney(fair.effortPay)} />
+
         <Line
           label={`مرجع السوق (${marketAverageEgpPerKm} ج/كم)`}
           value={formatMoney(fair.marketFloor)}
