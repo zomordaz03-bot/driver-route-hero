@@ -21,6 +21,7 @@ import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticated/security'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
@@ -30,6 +31,7 @@ import { Route as AuthenticatedNavigateOrderIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
 import { Route as AuthenticatedOrdersActiveRouteImport } from './routes/_authenticated/orders.active'
 import { Route as AuthenticatedOrdersAvailableRouteImport } from './routes/_authenticated/orders.available'
+import { Route as AuthenticatedOrdersDispatchRouteImport } from './routes/_authenticated/orders.dispatch'
 import { Route as AuthenticatedProfileEditRouteImport } from './routes/_authenticated/profile_.edit'
 import { Route as AuthenticatedVerificationSelfieRouteImport } from './routes/_authenticated/verification_.selfie'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet.index'
@@ -98,6 +100,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSecurityRoute = AuthenticatedSecurityRouteImport.update({
   id: '/security',
   path: '/security',
@@ -147,6 +154,12 @@ const AuthenticatedOrdersAvailableRoute =
   AuthenticatedOrdersAvailableRouteImport.update({
     id: '/orders/available',
     path: '/orders/available',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOrdersDispatchRoute =
+  AuthenticatedOrdersDispatchRouteImport.update({
+    id: '/orders/dispatch',
+    path: '/orders/dispatch',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedProfileEditRoute =
@@ -202,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/reports': typeof AuthenticatedReportsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
@@ -211,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
+  '/orders/dispatch': typeof AuthenticatedOrdersDispatchRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
   '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
@@ -231,6 +246,7 @@ export interface FileRoutesByTo {
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/reports': typeof AuthenticatedReportsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
@@ -240,6 +256,7 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/orders/available': typeof AuthenticatedOrdersAvailableRoute
+  '/orders/dispatch': typeof AuthenticatedOrdersDispatchRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
   '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
@@ -262,6 +279,7 @@ export interface FileRoutesById {
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/security': typeof AuthenticatedSecurityRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
@@ -271,6 +289,7 @@ export interface FileRoutesById {
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/orders/active': typeof AuthenticatedOrdersActiveRoute
   '/_authenticated/orders/available': typeof AuthenticatedOrdersAvailableRoute
+  '/_authenticated/orders/dispatch': typeof AuthenticatedOrdersDispatchRoute
   '/_authenticated/profile_/edit': typeof AuthenticatedProfileEditRoute
   '/_authenticated/verification_/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/_authenticated/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
@@ -293,6 +312,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/notifications'
     | '/profile'
+    | '/reports'
     | '/security'
     | '/settings'
     | '/support'
@@ -302,6 +322,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/orders/active'
     | '/orders/available'
+    | '/orders/dispatch'
     | '/profile/edit'
     | '/verification/selfie'
     | '/wallet/withdraw'
@@ -322,6 +343,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/notifications'
     | '/profile'
+    | '/reports'
     | '/security'
     | '/settings'
     | '/support'
@@ -331,6 +353,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/orders/active'
     | '/orders/available'
+    | '/orders/dispatch'
     | '/profile/edit'
     | '/verification/selfie'
     | '/wallet/withdraw'
@@ -352,6 +375,7 @@ export interface FileRouteTypes {
     | '/_authenticated/home'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
+    | '/_authenticated/reports'
     | '/_authenticated/security'
     | '/_authenticated/settings'
     | '/_authenticated/support'
@@ -361,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/orders/active'
     | '/_authenticated/orders/available'
+    | '/_authenticated/orders/dispatch'
     | '/_authenticated/profile_/edit'
     | '/_authenticated/verification_/selfie'
     | '/_authenticated/wallet/withdraw'
@@ -468,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reports': {
+      id: '/_authenticated/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AuthenticatedReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/security': {
       id: '/_authenticated/security'
       path: '/security'
@@ -531,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersAvailableRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/orders/dispatch': {
+      id: '/_authenticated/orders/dispatch'
+      path: '/orders/dispatch'
+      fullPath: '/orders/dispatch'
+      preLoaderRoute: typeof AuthenticatedOrdersDispatchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile_/edit': {
       id: '/_authenticated/profile_/edit'
       path: '/profile/edit'
@@ -589,6 +628,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
@@ -598,6 +638,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedOrdersActiveRoute: typeof AuthenticatedOrdersActiveRoute
   AuthenticatedOrdersAvailableRoute: typeof AuthenticatedOrdersAvailableRoute
+  AuthenticatedOrdersDispatchRoute: typeof AuthenticatedOrdersDispatchRoute
   AuthenticatedProfileEditRoute: typeof AuthenticatedProfileEditRoute
   AuthenticatedVerificationSelfieRoute: typeof AuthenticatedVerificationSelfieRoute
   AuthenticatedWalletWithdrawRoute: typeof AuthenticatedWalletWithdrawRoute
@@ -611,6 +652,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
@@ -620,6 +662,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedOrdersActiveRoute: AuthenticatedOrdersActiveRoute,
   AuthenticatedOrdersAvailableRoute: AuthenticatedOrdersAvailableRoute,
+  AuthenticatedOrdersDispatchRoute: AuthenticatedOrdersDispatchRoute,
   AuthenticatedProfileEditRoute: AuthenticatedProfileEditRoute,
   AuthenticatedVerificationSelfieRoute: AuthenticatedVerificationSelfieRoute,
   AuthenticatedWalletWithdrawRoute: AuthenticatedWalletWithdrawRoute,

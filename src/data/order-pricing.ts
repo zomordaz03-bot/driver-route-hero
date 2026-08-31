@@ -1,0 +1,127 @@
+/**
+ * التسعير التلقائي للطلب حسب الهاب الإقليمي ونطاق المسافة (Zone A/B/C/D).
+ *
+ * دالة نقية: نفس الطلب ⇒ نفس السعر دائمًا، بدون أي أثر جانبي.
+ */
+
+import {
+  DAKAHLIA_HUBS,
+  HANDOFF_DISTANCE_KM,
+  zoneForDistance,
+  type DeliveryZoneTier,
+  type RegionalHub,
+} from "./dakahlia-zones";
+import type { Order } from "./types";
+
+export type OrderPricing = {
+  hub: RegionalHub | null;
+  /** المنطقة (المركز) المستخرجة من عنوان الاستلام */
+  zoneName: string | null;
+  tier: DeliveryZoneTier;
+  distanceKm: number;
+  /** رسوم النطاق الأساسية */
+  baseFee: number;
+  /** رسوم إضافية عند تجاوز مسافة الهاب (تحويل للهاب التالي) */
+  handoffFee: number;
+  /** السعر النهائي للتوصيل */
+  total: number;
+  /** الزمن المتوقع للتسليم بالدقائق */
+  etaMinutes: number | null;
+  /** خارج نطاق الخدمة (أكثر من 25 كم) */
+  outOfRange: boolean;
+};
+
+const HANDOFF_FEE = 10;
+
+const roundHalf = (n: number) => Math.round(n * 2) / 2;
+
+/** استخراج المركز/المنطقة من نص العنوان */
+export function zoneNameFromAddress(address: string): string | null {
+  for (const hub of DAKAHLIA_HUBS) {
+    for (const zone of hub.zones) {
+      if (address.includes(zone)) return zone;
+    }
+  }
+  return null;
+}
+
+/** الهاب المسؤول عن الطلب اعتمادًا على عنوان الاستلام */
+export function hubForOrder(order: Order): { hub: RegionalHub | null; zoneName: string | null } {
+  const zoneName =
+    zoneNameFromAddress(order.store.address) ?? zoneNameFromAddress(order.customer.address);
+  if (!zoneName) return { hub: null, zoneName: null };
+  return { hub: DAKAHLIA_HUBS.find((h) => h.zones.includes(zoneName)) ?? null, zoneName };
+}
+
+/** التسعير التلقائي الكامل للطلب */
+export function priceOrder(order: Order): OrderPricing {
+  const { hub, zoneName } = hubForOrder(order);
+  const distanceKm = Math.max(0, order.distanceKm);
+  const tier = zoneForDistance(distanceKm);
+  const outOfRange = distanceKm >= HANDOFF_DISTANCE_KM || tier.code === "OUT";
+
+  if (outOfRange || !tier.feeEgp) {
+    return {
+      hub,
+      zoneName,
+      tier,
+      distanceKm,
+      baseFee: 0,
+      handoffFee: 0,
+      total: 0,
+      etaMinutes: null,
+      outOfRange: true,
+    };
+  }
+
+  const [minKm, maxKm] = tier.distanceKm;
+  const span = Math.max(0.001, maxKm - minKm);
+  const ratio = Math.min(1, Math.max(0, (distanceKm - minKm) / span));
+  const [minFee, maxFee] = tier.feeEgp;
+  const baseFee = roundHalf(minFee + ratio * (maxFee - minFee));
+  // فوق نطاق خدمة الهاب (15 كم) يُحوَّل الطلب للهاب التالي برسوم تحويل.
+  const handoffFee = hub && distanceKm > hub.radiusKm[1] ? HANDOFF_FEE : 0;
+
+  const eta = tier.etaMinutes
+    ? Math.round(tier.etaMinutes[0] + ratio * (tier.etaMinutes[1] - tier.etaMinutes[0]))
+    : null;
+
+  return {
+    hub,
+    zoneName,
+    tier,
+    distanceKm,
+    baseFee,
+    handoffFee,
+    total: roundHalf(baseFee + handoffFee),
+    etaMinutes: eta,
+    outOfRange: false,
+  };
+}
+
+/** تجميع الطلبات حسب الهاب ثم النطاق */
+export function groupOrdersByHub(orders: Order[]) {
+  const groups = new Map<
+    string,
+    { hub: RegionalHub | null; orders: { order: Order; pricing: OrderPricing }[] }
+  >();
+  for (const order of orders) {
+    const pricing = priceOrder(order);
+    const key = pricing.hub?.id ?? "unassigned";
+    const bucket = groups.get(key) ?? { hub: pricing.hub, orders: [] };
+    bucket.orders.push({ order, pricing });
+    groups.set(key, bucket);
+  }
+  return [...groups.values()].sort((a, b) => b.orders.length - a.orders.length);
+}
+
+/** زمن التسليم الفعلي بالدقائق من سجل الحالات */
+export function deliveryDurationMinutes(order: Order): number | null {
+  const start =
+    order.statusHistory.find((e) => e.status === "accepted")?.at ?? order.createdAt;
+  const end = order.statusHistory.find((e) => e.status === "delivered")?.at;
+  if (!end) return null;
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return Math.round(ms / 60000);
+}
