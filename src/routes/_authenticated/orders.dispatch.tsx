@@ -73,6 +73,9 @@ function DispatchPage() {
         <Button asChild variant="outline" className="h-10">
           <Link to="/reports">تقارير التوصيل</Link>
         </Button>
+        <Button asChild variant="outline" className="col-span-2 h-10">
+          <Link to="/hub-dues">مستحقات الهاب والدفع</Link>
+        </Button>
       </div>
 
       {query.isPending ? (
