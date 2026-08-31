@@ -23,6 +23,7 @@ import { useBi } from "@/i18n/bilingual";
 import { useEarnings, useOrderHistory, useActiveOrder } from "@/features/data-hooks";
 import { settleOrders } from "@/data/dispatch-settlement";
 import { readLedger } from "@/data/earnings-ledger";
+import { payoutCycle } from "@/data/payout-cycle";
 import type { EarningsRange } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -76,6 +77,8 @@ function EarningsPage() {
     }
     return [...map.values()].slice(0, 12);
   }, [ledger]);
+
+  const cycle = useMemo(() => payoutCycle(), []);
 
   const lifetime =
     (month.data?.total ?? 0) > 0 ? month.data!.total : (week.data?.total ?? 0);
@@ -252,6 +255,37 @@ function EarningsPage() {
                   ))}
                 </Surface>
               ) : null}
+            </Section>
+
+            <Section title={bi("الصرف الأسبوعي", "Weekly payout")}>
+              <Surface>
+                <InfoRow
+                  label={bi("متاح للسحب الآن", "Available now")}
+                  value={formatMoney(cycle.withdrawable)}
+                  strong
+                />
+                <InfoRow
+                  label={bi("أرباح الأسبوع الجاري (قيد التجميع)", "This week (accruing)")}
+                  value={formatMoney(cycle.accruing)}
+                />
+                <InfoRow
+                  label={bi("محجوز بطلبات سحب", "Locked by withdrawals")}
+                  value={formatMoney(cycle.pendingWithdrawals)}
+                />
+                <InfoRow
+                  label={bi("موعد الصرف القادم", "Next payout")}
+                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString("ar-EG")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
+                />
+              </Surface>
+              <Button asChild className="mt-3 h-11 w-full" disabled={cycle.withdrawable <= 0}>
+                <Link to="/wallet/withdraw">
+                  <WalletIcon className="size-4" />
+                  {bi("تحويل المستحق إلى حسابي", "Transfer to my account")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="mt-2 h-11 w-full">
+                <Link to="/hub-dues">{bi("مستحقات الهاب", "Hub dues")}</Link>
+              </Button>
             </Section>
 
             <Button asChild variant="outline" className="h-11 w-full">

@@ -77,8 +77,11 @@ export function clearNotifications() {
 }
 
 /** Reactive view of the local notification center. */
+const NO_NOTIFICATIONS: CenterNotification[] = [];
+const EMPTY_NOTIFICATIONS = () => NO_NOTIFICATIONS;
+
 export function useNotificationCenter() {
-  const items = useSyncExternalStore(subscribe, read, () => [] as CenterNotification[]);
+  const items = useSyncExternalStore(subscribe, read, EMPTY_NOTIFICATIONS);
   return {
     items,
     unreadCount: items.filter((item) => !item.read).length,
