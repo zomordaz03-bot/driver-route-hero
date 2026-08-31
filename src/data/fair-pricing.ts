@@ -10,6 +10,7 @@
  */
 
 import { priceOrder } from "./order-pricing";
+import { getFuelSettings } from "./fuel-settings";
 import type { Order } from "./types";
 
 /** مرجع تكلفة التشغيل — يُحدَّث عند تغيّر أسعار السوق */
