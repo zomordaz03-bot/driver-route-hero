@@ -5,6 +5,7 @@ import { OrderStatusBadge } from "@/components/common/status-badge";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
 import { computeOrderEarnings } from "@/data/earnings-ledger";
+import { fairPayout } from "@/data/fair-pricing";
 
 export function OrderCard({
   order,
@@ -19,6 +20,7 @@ export function OrderCard({
 }) {
   const { t, formatMoney } = useI18n();
   const money = computeOrderEarnings(order);
+  const fair = fairPayout(order);
 
   return (
     <article className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -30,7 +32,7 @@ export function OrderCard({
           <OrderStatusBadge status={order.status} />
         </div>
         <span className="text-base font-extrabold text-primary">
-          {formatMoney(money.total)}
+          {formatMoney(Math.max(money.total, fair.payout))}
         </span>
       </div>
 
@@ -58,7 +60,17 @@ export function OrderCard({
         </div>
         <div>
           <p className="text-muted-foreground">{t("flow.deliveryFee")}</p>
-          <p className="font-bold">{formatMoney(order.deliveryFee)}</p>
+          <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">ربحك من الطلب</p>
+          <p className="font-bold text-success">{formatMoney(fair.payout)}</p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">المسافة / الوقت</p>
+          <p className="font-bold">
+            {order.distanceKm} {t("common.km")} · {fair.minutes} {t("common.min")}
+          </p>
         </div>
       </div>
 
