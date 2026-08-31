@@ -14,6 +14,7 @@ import { notificationService } from "@/features/notifications/notification-servi
 import { useNotificationPreferences } from "@/features/notifications/preferences";
 import type { NotificationPreferences } from "@/features/notifications/preferences";
 import { Link } from "@tanstack/react-router";
+import { salaryBreakdown, getCompensation } from "@/data/compensation-mode";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -34,6 +35,9 @@ function SettingsPage() {
   const bi = useBi();
   const { theme, setTheme } = useTheme();
   const { prefs, setPreference } = useNotificationPreferences();
+  const { formatMoney } = useI18n();
+  const comp = getCompensation();
+  const salary = salaryBreakdown();
 
   const rows: { key: keyof NotificationPreferences; label: string; icon: React.ReactNode }[] = [
     { key: "order_new", label: bi("طلب توصيل جديد", "New delivery request"), icon: <Package className="size-4" /> },
@@ -83,6 +87,42 @@ function SettingsPage() {
           </div>
         </div>
       </Surface>
+
+      <Section title={bi("نظام الأجر وعرض الإطلاق", "Compensation & launch offer")}>
+        <Surface className="space-y-2 text-sm">
+          <Row
+            label={bi("نظام الأجر", "Model")}
+            value={
+              comp.model === "launch"
+                ? bi("مرتب شهري ثابت", "Fixed monthly salary")
+                : bi("عائد لكل طلب", "Per-order payout")
+            }
+          />
+          <Row label={bi("المرتب الشهري", "Monthly salary")} value={formatMoney(salary.monthlySalary)} />
+          <Row
+            label={bi("الوردية", "Shift")}
+            value={`${salary.shiftHours} ${bi("ساعات", "hrs")} · ${comp.workingDaysPerMonth} ${bi("يوم/شهر", "days/mo")}`}
+          />
+          <Row
+            label={bi("المستهدف اليومي", "Daily target")}
+            value={`${salary.dailyOrdersTarget} ${bi("طلب", "orders")}`}
+          />
+          <Row
+            label={bi("حافز فوق المستهدف", "Bonus per extra order")}
+            value={formatMoney(salary.bonusPerExtraOrder)}
+          />
+          <Row
+            label={bi("التوصيل للعميل", "Customer delivery fee")}
+            value={comp.freeDeliveryForCustomer ? bi("مجاني (عرض الإطلاق)", "Free (launch)") : bi("مدفوع", "Paid")}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            {bi(
+              "خلال مرحلة الإطلاق التوصيل مجاني للعميل والمندوب على مرتب شهري ثابت — تُدار هذه الإعدادات مركزيًا من الإدارة.",
+              "During launch, delivery is free for customers and riders are on a fixed salary. Managed centrally.",
+            )}
+          </p>
+        </Surface>
+      </Section>
 
       <Section title={t("settings.notifications")}>
         <Surface className="space-y-3">
@@ -140,5 +180,14 @@ function SettingsPage() {
         </Link>
       </Button>
     </AppShell>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
   );
 }
