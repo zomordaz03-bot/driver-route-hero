@@ -111,5 +111,8 @@ export const DELIVERY_ZONES: readonly DeliveryZoneTier[] = [
 
 /** تحديد نطاق التوصيل من المسافة بالكيلومتر */
 export function zoneForDistance(distanceKm: number): DeliveryZoneTier {
-  return DELIVERY_ZONES.find((z) => distanceKm >= z.distanceKm[0] && distanceKm < z.distanceKm[1]) ?? DELIVERY_ZONES[4];
+  return (
+    DELIVERY_ZONES.find((z) => distanceKm >= z.distanceKm[0] && distanceKm < z.distanceKm[1]) ??
+    (DELIVERY_ZONES[DELIVERY_ZONES.length - 1] as DeliveryZoneTier)
+  );
 }
