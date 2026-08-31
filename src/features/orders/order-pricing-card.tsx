@@ -62,42 +62,77 @@ export function OrderPricingCard({ order }: { order: Order }) {
             <Line label="رسوم تحويل بين الهابات" value={formatMoney(pricing.handoffFee)} />
           ) : null}
           <div className="flex items-center justify-between border-t border-border pt-2">
-            <span className="font-semibold">السعر النهائي</span>
-            <span className="text-base font-extrabold text-primary">
-              {formatMoney(pricing.total)}
-            </span>
+            <span className="font-semibold">المحصَّل من العميل</span>
+            {freeDelivery ? (
+              <span className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatMoney(auto.listTotal)}
+                </span>
+                <span className="text-base font-extrabold text-success">مجاني</span>
+              </span>
+            ) : (
+              <span className="text-base font-extrabold text-primary">
+                {formatMoney(pricing.total)}
+              </span>
+            )}
           </div>
+          {freeDelivery ? (
+            <p className="text-[11px] text-muted-foreground">
+              عرض الإطلاق: التوصيل مجاني للعميل، والشركة تتحمل قيمة التوصيل ({formatMoney(auto.listTotal)}).
+            </p>
+          ) : null}
         </div>
       )}
 
-      <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
-        <p className="mb-1 font-bold">ربحك من الطلب (تسعيرة عادلة تلقائية)</p>
-        <Line
-          label="مسافة الذهاب والعودة"
-          value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
-        />
-        <Line
-          label={`بنزين (${fair.fuelPricePerLiter} ج/لتر · ${fair.litersPer100Km} لتر/100كم)`}
-          value={`${fair.litersUsed} لتر`}
-        />
-        <Line label="تكلفة الوقود (ذهاب وعودة)" value={formatMoney(fair.fuelCost)} />
-        <Line label="صيانة وإهلاك" value={formatMoney(fair.maintenanceCost)} />
-        <Line label={`مجهود ووقت (${fair.minutes} د)`} value={formatMoney(fair.effortPay)} />
-
-        <Line
-          label={`مرجع السوق (${marketAverageEgpPerKm} ج/كم)`}
-          value={formatMoney(fair.marketFloor)}
-        />
-        <div className="flex items-center justify-between border-t border-border pt-1">
-          <span className="font-semibold">صافي ربحك</span>
-          <span className="text-base font-extrabold text-success">{formatMoney(fair.payout)}</span>
+      {fair.salaryMode ? (
+        <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
+          <p className="mb-1 font-bold">أجرك على هذا الطلب</p>
+          <Line label="نظام الأجر" value="مرتب شهري ثابت" />
+          <Line label="المرتب الشهري" value={formatMoney(salary.monthlySalary)} />
+          <Line label="متوسط اليوم" value={formatMoney(salary.perDay)} />
+          <Line
+            label="حافز فوق المستهدف"
+            value={`${formatMoney(salary.bonusPerExtraOrder)} / طلب بعد ${salary.dailyOrdersTarget}`}
+          />
+          <Line
+            label="تكلفة تشغيل الطلب (وقود وصيانة)"
+            value={`${formatMoney(fair.fuelCost + fair.maintenanceCost)} — مغطاة من الشركة`}
+          />
+          <p className="text-muted-foreground">
+            الطلبات لا تُحتسب بالقطعة خلال فترة الإطلاق؛ دخلك ثابت وشهري بغض النظر عن سعر التوصيل.
+          </p>
         </div>
-        <p className="text-muted-foreground">
-          {fair.vsMarket >= 0
-            ? `أعلى من متوسط المنافسين بـ ${formatMoney(fair.vsMarket)}`
-            : `أقل من متوسط المنافسين بـ ${formatMoney(Math.abs(fair.vsMarket))}`}
-        </p>
-      </div>
+      ) : (
+        <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
+          <p className="mb-1 font-bold">ربحك من الطلب (تسعيرة عادلة تلقائية)</p>
+          <Line
+            label="مسافة الذهاب والعودة"
+            value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
+          />
+          <Line
+            label={`بنزين (${fair.fuelPricePerLiter} ج/لتر · ${fair.litersPer100Km} لتر/100كم)`}
+            value={`${fair.litersUsed} لتر`}
+          />
+          <Line label="تكلفة الوقود (ذهاب وعودة)" value={formatMoney(fair.fuelCost)} />
+          <Line label="صيانة وإهلاك" value={formatMoney(fair.maintenanceCost)} />
+          <Line label={`مجهود ووقت (${fair.minutes} د)`} value={formatMoney(fair.effortPay)} />
+
+          <Line
+            label={`مرجع السوق (${marketAverageEgpPerKm} ج/كم)`}
+            value={formatMoney(fair.marketFloor)}
+          />
+          <div className="flex items-center justify-between border-t border-border pt-1">
+            <span className="font-semibold">صافي ربحك</span>
+            <span className="text-base font-extrabold text-success">{formatMoney(fair.payout)}</span>
+          </div>
+          <p className="text-muted-foreground">
+            {fair.vsMarket >= 0
+              ? `أعلى من متوسط المنافسين بـ ${formatMoney(fair.vsMarket)}`
+              : `أقل من متوسط المنافسين بـ ${formatMoney(Math.abs(fair.vsMarket))}`}
+          </p>
+        </div>
+      )}
+
 
       {payment ? (
         <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
