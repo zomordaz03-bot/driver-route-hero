@@ -1,0 +1,172 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { BadgeCheck, Banknote, MapPin, Phone } from "lucide-react";
+import { AppShell } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/common/skeletons";
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { useI18n } from "@/i18n/i18n-provider";
+import { useOrderHistory, useActiveOrder } from "@/features/data-hooks";
+import {
+  confirmHubReceipt,
+  groupDuesByHub,
+  PAYMENT_METHOD_LABEL,
+  subscribeHubDues,
+} from "@/data/hub-payments";
+
+export const Route = createFileRoute("/_authenticated/hub-dues")({
+  head: () => ({
+    meta: [
+      { title: "مستحقات الهاب — مندوب أهو" },
+      {
+        name: "description",
+        content: "المبلغ المستحق لكل هاب قبل التسليم، طرق الدفع المقبولة وتأكيد الاستلام.",
+      },
+      { property: "og:title", content: "مستحقات الهاب — مندوب أهو" },
+      { property: "og:description", content: "توريد النقدية لكل هاب مع تأكيد الاستلام." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: HubDuesPage,
+});
+
+function useDuesVersion() {
+  return useSyncExternalStore(
+    useCallback((cb: () => void) => subscribeHubDues(cb), []),
+    () => localStorageStamp(),
+    () => "0",
+  );
+}
+
+function localStorageStamp() {
+  if (typeof window === "undefined") return "0";
+  return window.localStorage.getItem("driver.hubDues.settled") ?? "0";
+}
+
+function HubDuesPage() {
+  const { formatMoney } = useI18n();
+  const history = useOrderHistory();
+  const active = useActiveOrder();
+  const version = useDuesVersion();
+
+  const groups = useMemo(() => {
+    void version;
+    const orders = [
+      ...(history.data?.pages.flatMap((p) => p.items) ?? []),
+      ...(active.data ? [active.data] : []),
+    ];
+    return groupDuesByHub(orders);
+  }, [history.data, active.data, version]);
+
+  const isPending = history.isPending || active.isPending;
+
+  return (
+    <AppShell title="مستحقات الهاب" showBack>
+      {isPending ? (
+        <ListSkeleton />
+      ) : history.isError ? (
+        <ErrorState onRetry={() => history.refetch()} />
+      ) : groups.length === 0 ? (
+        <EmptyState title="لا توجد مبالغ مستحقة للتوريد" />
+      ) : (
+        <div className="space-y-4">
+          {groups.map((group) => (
+            <section
+              key={group.profile?.hubId ?? group.hubName}
+              className="space-y-3 rounded-2xl border border-border bg-card p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold">هاب {group.hubName}</h2>
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
+                  مستحق: {formatMoney(group.outstanding)}
+                </span>
+              </div>
+
+              {group.profile ? (
+                <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-xs">
+                  <p className="flex items-center gap-1 font-semibold">
+                    <MapPin className="size-3.5" />
+                    {group.profile.point.name} — {group.profile.point.address}
+                  </p>
+                  <p className="flex items-center gap-1 text-muted-foreground" dir="ltr">
+                    <Phone className="size-3.5" />
+                    {group.profile.point.phone}
+                  </p>
+                  <p className="text-muted-foreground">
+                    طرق الدفع المقبولة:{" "}
+                    {group.profile.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")}
+                  </p>
+                  <p className="text-muted-foreground">
+                    العملات: {group.profile.currencies.join(" / ")} · إنستاباي:{" "}
+                    <span dir="ltr">{group.profile.instapay}</span> · آخر ميعاد توريد:{" "}
+                    {group.profile.cutoff}
+                  </p>
+                </div>
+              ) : null}
+
+              <ul className="space-y-2">
+                {group.rows.map((row) => (
+                  <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold" dir="ltr">
+                        #{row.orderCode}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
+                        {row.delivered ? "تم التسليم" : "قبل التسليم"}
+                      </span>
+                    </div>
+                    <div className="mt-2 space-y-1 text-xs">
+                      <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
+                      <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
+                      <div className="flex items-center justify-between border-t border-border pt-1">
+                        <span className="font-semibold">المستحق للهاب</span>
+                        <span className="font-extrabold text-primary">
+                          {formatMoney(row.netDue)}
+                        </span>
+                      </div>
+                    </div>
+                    {row.settled ? (
+                      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
+                        <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
+                      </p>
+                    ) : (
+                      <Button
+                        className="mt-2 h-9 w-full"
+                        onClick={() => {
+                          confirmHubReceipt(row.orderId);
+                          toast.success(`تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`);
+                        }}
+                      >
+                        <Banknote className="size-4" />
+                        تأكيد استلام الهاب
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              {group.settledTotal > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  تم توريده: {formatMoney(group.settledTotal)}
+                </p>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
+  );
+}
