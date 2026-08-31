@@ -3,6 +3,7 @@
  * والمبلغ المستحق للهاب قبل التسليم (النقدية المحصَّلة) مع تأكيد الاستلام.
  */
 
+import { isSalaryMode } from "./compensation-mode";
 import { localStore } from "@/lib/storage";
 import { DAKAHLIA_HUBS } from "./dakahlia-zones";
 import { getAssignment } from "./dispatch-store";
@@ -117,7 +118,8 @@ export function hubDueForOrder(order: Order): HubDueRow {
   const hubId = assignment?.hubId ?? pricing.hub?.id ?? null;
   const money = computeOrderEarnings(order);
   const cashCollected = order.paymentMethod === "cash" ? round2(order.total) : 0;
-  const riderPayout = round2(money.total);
+  // في وضع الإطلاق (مرتب ثابت) لا يُخصم عائد للمندوب — كل النقدية تُورَّد للهاب.
+  const riderPayout = isSalaryMode() ? 0 : round2(money.total);
   return {
     orderId: order.id,
     orderCode: order.code,
