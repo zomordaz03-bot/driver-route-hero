@@ -45,6 +45,9 @@ function ActiveOrderPage() {
 
   return (
     <AppShell title={t("orders.active")}>
+      <Button asChild variant="outline" className="mb-3 w-full">
+        <Link to="/orders/dispatch">التوزيع التلقائي للطلبات حسب الهاب</Link>
+      </Button>
       {query.isPending ? (
         <ListSkeleton count={1} />
       ) : query.isError ? (
