@@ -22,6 +22,7 @@ import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
+import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
