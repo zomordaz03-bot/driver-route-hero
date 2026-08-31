@@ -4,6 +4,7 @@ import { getAssignment } from "@/data/dispatch-store";
 import { orderSettlement } from "@/data/dispatch-settlement";
 import { fairPayout, marketAverageEgpPerKm } from "@/data/fair-pricing";
 import { hubPayment, hubDueForOrder, PAYMENT_METHOD_LABEL } from "@/data/hub-payments";
+import { salaryBreakdown } from "@/data/compensation-mode";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
 
@@ -27,6 +28,8 @@ export function OrderPricingCard({ order }: { order: Order }) {
   const fair = fairPayout(order, pricing.total);
   const payment = hubPayment(assignment?.hubId ?? pricing.hub?.id ?? null);
   const due = hubDueForOrder(order);
+  const salary = salaryBreakdown();
+  const freeDelivery = !assignment && auto.freeDelivery;
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
