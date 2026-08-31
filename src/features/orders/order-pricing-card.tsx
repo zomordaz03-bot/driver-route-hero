@@ -64,6 +64,24 @@ export function OrderPricingCard({ order }: { order: Order }) {
           </div>
         </div>
       )}
+
+      {assignment ? (
+        <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
+          <p className="flex items-center gap-1 font-semibold text-success">
+            <BadgeCheck className="size-3.5" />
+            موزَّع على {assignment.riderName}
+          </p>
+          <Line label="عائد المندوب المصروف" value={formatMoney(settlement.earned)} />
+          <Line
+            label={settlement.released ? "المتبقي (تم الإفراج)" : "المتبقي (بانتظار الإثباتات)"}
+            value={formatMoney(settlement.remaining)}
+          />
+          <p className="text-muted-foreground">
+            إثبات الاستلام: {settlement.pickupProof ? "تم" : "بانتظار"} · إثبات التسليم:{" "}
+            {settlement.deliveryProof ? "تم" : "بانتظار"}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
