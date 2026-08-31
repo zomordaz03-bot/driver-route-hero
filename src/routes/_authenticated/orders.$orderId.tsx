@@ -11,6 +11,7 @@ import { useOrder } from "@/features/data-hooks";
 import { computeOrderEarnings } from "@/data/earnings-ledger";
 import { OrderTimeline } from "@/features/orders/order-timeline";
 import { OrderProofStatus } from "@/features/orders/order-proof-status";
+import { OrderPricingCard } from "@/features/orders/order-pricing-card";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({
@@ -45,6 +46,8 @@ function OrderDetailsPage() {
             </span>
             <OrderStatusBadge status={query.data.status} />
           </div>
+
+          <OrderPricingCard order={query.data} />
 
           <section className="rounded-2xl border border-border bg-card p-4">
             <h2 className="mb-3 text-sm font-bold">{t("orders.timeline")}</h2>

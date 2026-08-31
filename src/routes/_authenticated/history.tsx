@@ -27,6 +27,9 @@ function HistoryPage() {
 
   return (
     <AppShell title={t("orders.history")}>
+      <Button asChild variant="outline" className="mb-3 w-full">
+        <Link to="/reports">تقارير التوصيل حسب الهاب والنطاق</Link>
+      </Button>
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
