@@ -33,8 +33,15 @@ export type DispatchAssignment = {
   confirmedAt: string;
 };
 
+/**
+ * لقطة مُخزَّنة: useSyncExternalStore يتطلب نفس المرجع بين التحديثات،
+ * وإلا يدخل في حلقة إعادة رسم لا نهائية.
+ */
+let snapshot: DispatchAssignment[] | null = null;
+
 export function listAssignments(): DispatchAssignment[] {
-  return localStore.get<DispatchAssignment[]>(KEY) ?? [];
+  if (!snapshot) snapshot = localStore.get<DispatchAssignment[]>(KEY) ?? [];
+  return snapshot;
 }
 
 export function getAssignment(orderId: string): DispatchAssignment | null {
@@ -42,7 +49,8 @@ export function getAssignment(orderId: string): DispatchAssignment | null {
 }
 
 function persist(next: DispatchAssignment[]) {
-  localStore.set(KEY, next.slice(0, MAX_RECORDS));
+  snapshot = next.slice(0, MAX_RECORDS);
+  localStore.set(KEY, snapshot);
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT));
 }
 
