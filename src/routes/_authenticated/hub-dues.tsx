@@ -58,14 +58,29 @@ function HubDuesPage() {
   const active = useActiveOrder();
   const version = useDuesVersion();
 
-  const groups = useMemo(() => {
-    void version;
-    const orders = [
+  const orders = useMemo(
+    () => [
       ...(history.data?.pages.flatMap((p) => p.items) ?? []),
       ...(active.data ? [active.data] : []),
-    ];
+    ],
+    [history.data, active.data],
+  );
+
+  const groups = useMemo(() => {
+    void version;
     return groupDuesByHub(orders);
-  }, [history.data, active.data, version]);
+  }, [orders, version]);
+
+  const fairById = useMemo(() => {
+    const map = new Map<string, FairPayout>();
+    for (const order of orders as Order[]) {
+      const assignment = getAssignment(order.id);
+      map.set(order.id, fairPayout(order, assignment?.price ?? priceOrder(order).total));
+    }
+    return map;
+  }, [orders]);
+  const fairPayoutForOrderId = (id: string) => fairById.get(id) ?? null;
+
 
   const isPending = history.isPending || active.isPending;
 
