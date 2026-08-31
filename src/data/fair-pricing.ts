@@ -115,7 +115,12 @@ export function fairPayout(order: Order, priceOverride?: number): FairPayout {
   return {
     distanceKm,
     effectiveKm,
+    returnTripFactor: fuel.returnTripFactor,
+    fuelPricePerLiter: fuel.fuelPriceEgpPerLiter,
+    litersPer100Km: fuel.litersPer100Km,
+    litersUsed,
     minutes,
+
     fuelCost,
     maintenanceCost,
     effortPay,
