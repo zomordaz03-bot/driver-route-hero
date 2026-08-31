@@ -10,6 +10,7 @@
  */
 
 import { priceOrder } from "./order-pricing";
+import { getFuelSettings } from "./fuel-settings";
 import type { Order } from "./types";
 
 /** مرجع تكلفة التشغيل — يُحدَّث عند تغيّر أسعار السوق */
@@ -54,6 +55,14 @@ export type FairPayout = {
   distanceKm: number;
   /** المسافة الفعلية بعد احتساب العودة */
   effectiveKm: number;
+  /** معامل الذهاب والعودة المستخدم فعليًا */
+  returnTripFactor: number;
+  /** سعر لتر البنزين المستخدم في الحساب */
+  fuelPricePerLiter: number;
+  /** استهلاك المركبة لتر/100كم */
+  litersPer100Km: number;
+  /** عدد اللترات المستهلكة في رحلة الذهاب والعودة */
+  litersUsed: number;
   minutes: number;
   fuelCost: number;
   maintenanceCost: number;
@@ -74,19 +83,19 @@ export type FairPayout = {
 
 /** حساب العائد العادل لطلب معيّن — تلقائي بالكامل */
 export function fairPayout(order: Order, priceOverride?: number): FairPayout {
+  const fuel = getFuelSettings();
   const pricing = priceOrder(order);
   const orderPrice = round2(priceOverride ?? pricing.total);
   const distanceKm = Math.max(0, order.distanceKm);
-  const effectiveKm = round2(distanceKm * COST_MODEL.returnTripFactor);
+  const effectiveKm = round2(distanceKm * fuel.returnTripFactor);
 
   const minutes = Math.max(
     COST_MODEL.fixedHandlingMinutes,
     Math.round((pricing.etaMinutes ?? order.etaMinutes ?? 0) + COST_MODEL.fixedHandlingMinutes),
   );
 
-  const fuelCost = round2(
-    (effectiveKm * COST_MODEL.litersPer100Km * COST_MODEL.fuelPriceEgpPerLiter) / 100,
-  );
+  const litersUsed = round2((effectiveKm * fuel.litersPer100Km) / 100);
+  const fuelCost = round2(litersUsed * fuel.fuelPriceEgpPerLiter);
   const maintenanceCost = round2(effectiveKm * COST_MODEL.maintenanceEgpPerKm);
   const effortPay = round2(minutes * COST_MODEL.effortEgpPerMinute);
   const costBased = round2(fuelCost + maintenanceCost + effortPay);
@@ -103,10 +112,16 @@ export function fairPayout(order: Order, priceOverride?: number): FairPayout {
     shareCap > 0 ? Math.max(COST_MODEL.minimumPayoutEgp, Math.min(target, shareCap)) : target,
   );
 
+
   return {
     distanceKm,
     effectiveKm,
+    returnTripFactor: fuel.returnTripFactor,
+    fuelPricePerLiter: fuel.fuelPriceEgpPerLiter,
+    litersPer100Km: fuel.litersPer100Km,
+    litersUsed,
     minutes,
+
     fuelCost,
     maintenanceCost,
     effortPay,

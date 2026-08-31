@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { BadgeCheck, Banknote, MapPin, Phone } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, Banknote, MapPin, Phone } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/common/skeletons";
@@ -9,12 +9,18 @@ import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrderHistory, useActiveOrder } from "@/features/data-hooks";
+import { fairPayout, type FairPayout } from "@/data/fair-pricing";
+import { transferHubDue, transferredForOrder } from "@/data/hub-transfers";
+import { priceOrder } from "@/data/order-pricing";
+import { getAssignment } from "@/data/dispatch-store";
+import type { Order } from "@/data/types";
 import {
   confirmHubReceipt,
   groupDuesByHub,
   PAYMENT_METHOD_LABEL,
   subscribeHubDues,
 } from "@/data/hub-payments";
+
 
 export const Route = createFileRoute("/_authenticated/hub-dues")({
   head: () => ({
@@ -52,14 +58,29 @@ function HubDuesPage() {
   const active = useActiveOrder();
   const version = useDuesVersion();
 
-  const groups = useMemo(() => {
-    void version;
-    const orders = [
+  const orders = useMemo(
+    () => [
       ...(history.data?.pages.flatMap((p) => p.items) ?? []),
       ...(active.data ? [active.data] : []),
-    ];
+    ],
+    [history.data, active.data],
+  );
+
+  const groups = useMemo(() => {
+    void version;
     return groupDuesByHub(orders);
-  }, [history.data, active.data, version]);
+  }, [orders, version]);
+
+  const fairById = useMemo(() => {
+    const map = new Map<string, FairPayout>();
+    for (const order of orders as Order[]) {
+      const assignment = getAssignment(order.id);
+      map.set(order.id, fairPayout(order, assignment?.price ?? priceOrder(order).total));
+    }
+    return map;
+  }, [orders]);
+  const fairPayoutForOrderId = (id: string) => fairById.get(id) ?? null;
+
 
   const isPending = history.isPending || active.isPending;
 
@@ -108,46 +129,78 @@ function HubDuesPage() {
               ) : null}
 
               <ul className="space-y-2">
-                {group.rows.map((row) => (
-                  <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold" dir="ltr">
-                        #{row.orderCode}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
-                        {row.delivered ? "تم التسليم" : "قبل التسليم"}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1 text-xs">
-                      <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
-                      <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
-                      <div className="flex items-center justify-between border-t border-border pt-1">
-                        <span className="font-semibold">المستحق للهاب</span>
-                        <span className="font-extrabold text-primary">
-                          {formatMoney(row.netDue)}
+                {group.rows.map((row) => {
+                  const fair = fairPayoutForOrderId(row.orderId);
+                  const transfer = transferredForOrder(row.orderId);
+                  return (
+                    <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold" dir="ltr">
+                          #{row.orderCode}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
+                          {row.delivered ? "تم التسليم" : "قبل التسليم"}
                         </span>
                       </div>
-                    </div>
-                    {row.settled ? (
-                      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
-                        <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
-                      </p>
-                    ) : (
-                      <Button
-                        className="mt-2 h-9 w-full"
-                        onClick={() => {
-                          confirmHubReceipt(row.orderId);
-                          toast.success(`تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`);
-                        }}
-                      >
-                        <Banknote className="size-4" />
-                        تأكيد استلام الهاب
-                      </Button>
-                    )}
-                  </li>
-                ))}
+                      <div className="mt-2 space-y-1 text-xs">
+                        {fair ? (
+                          <>
+                            <Line
+                              label="مسافة الذهاب والعودة"
+                              value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
+                            />
+                            <Line
+                              label={`بنزين ${fair.fuelPricePerLiter} ج/لتر (${fair.litersUsed} لتر)`}
+                              value={formatMoney(fair.fuelCost)}
+                            />
+                          </>
+                        ) : null}
+                        <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
+                        <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
+                        <div className="flex items-center justify-between border-t border-border pt-1">
+                          <span className="font-semibold">المستحق للهاب</span>
+                          <span className="font-extrabold text-primary">
+                            {formatMoney(row.netDue)}
+                          </span>
+                        </div>
+                      </div>
+                      {row.settled ? (
+                        <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
+                          <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
+                        </p>
+                      ) : (
+                        <Button
+                          className="mt-2 h-9 w-full"
+                          onClick={() => {
+                            confirmHubReceipt(row.orderId);
+                            const done = transferHubDue(
+                              row,
+                              group.profile?.methods.includes("instapay") ? "instapay" : "cash",
+                            );
+                            toast.success(
+                              done
+                                ? `تم التوريد (${formatMoney(row.netDue)}) وتحويل ${formatMoney(done.amount)} لحسابك`
+                                : `تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`,
+                            );
+                          }}
+                        >
+                          <Banknote className="size-4" />
+                          تأكيد الاستلام وتحويل مستحقي
+                        </Button>
+                      )}
+                      {transfer ? (
+                        <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
+                          <ArrowLeftRight className="size-3.5" /> وصل لحسابك{" "}
+                          {formatMoney(transfer.amount)} ·{" "}
+                          {new Date(transfer.createdAt).toLocaleDateString("ar-EG")}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
+
 
               {group.settledTotal > 0 ? (
                 <p className="text-xs text-muted-foreground">
