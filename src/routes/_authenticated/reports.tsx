@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createFileRoute as _unused } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
@@ -7,8 +6,6 @@ import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useOrderHistory } from "@/features/data-hooks";
 import { deliveryDurationMinutes, groupOrdersByHub } from "@/data/order-pricing";
-
-void _unused;
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({
