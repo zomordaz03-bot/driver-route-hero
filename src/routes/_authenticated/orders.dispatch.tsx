@@ -22,7 +22,7 @@ import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
 import {
   confirmDispatch,
   clearAssignment,
-  getAssignment,
+
   hubOptionsForOrder,
   listAssignments,
   priceForHub,
@@ -239,4 +239,3 @@ function DispatchRow({
   );
 }
 
-export { getAssignment };
