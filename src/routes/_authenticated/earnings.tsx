@@ -79,6 +79,9 @@ function EarningsPage() {
   }, [ledger]);
 
   const cycle = useMemo(() => payoutCycle(), []);
+  const transfers = useMemo(() => listHubTransfers(), []);
+  const transfersTotal = useMemo(() => hubTransfersTotal(), []);
+
 
   const lifetime =
     (month.data?.total ?? 0) > 0 ? month.data!.total : (week.data?.total ?? 0);
