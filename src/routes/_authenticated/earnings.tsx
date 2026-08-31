@@ -292,6 +292,50 @@ function EarningsPage() {
               </Button>
             </Section>
 
+            <Section title={bi("مدفوعات وصلت فعلًا", "Payments received")}>
+              <Surface>
+                <InfoRow
+                  label={bi("إجمالي ما وصل لحسابك", "Total received")}
+                  value={formatMoney(transfersTotal)}
+                  strong
+                />
+              </Surface>
+              {transfers.length ? (
+                <Surface className="mt-3 divide-y divide-border p-0">
+                  {transfers.slice(0, 12).map((tr) => (
+                    <div key={tr.id} className="flex items-center justify-between px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold" dir="ltr">
+                          #{tr.orderCode}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          هاب {tr.hubName} · {tr.method} ·{" "}
+                          {new Date(tr.createdAt).toLocaleDateString("ar-EG")}
+                        </p>
+                      </div>
+                      <span className="text-sm font-extrabold text-success">
+                        {formatMoney(tr.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </Surface>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {bi(
+                    "لم يصل أي مبلغ بعد — أكّد استلام الهاب ليُحوَّل مستحقك.",
+                    "Nothing received yet.",
+                  )}
+                </p>
+              )}
+              <Button asChild variant="outline" className="mt-3 h-11 w-full">
+                <Link to="/rider-summary">{bi("تفاصيل المندوب لكل هاب", "Rider per hub")}</Link>
+              </Button>
+              <Button asChild variant="outline" className="mt-2 h-11 w-full">
+                <Link to="/hubs">{bi("تفاصيل الهابات", "Hub details")}</Link>
+              </Button>
+            </Section>
+
+
             <Button asChild variant="outline" className="h-11 w-full">
               <Link to="/wallet">
                 <WalletIcon className="size-4" />
