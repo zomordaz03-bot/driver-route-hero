@@ -2,6 +2,8 @@ import { BadgeCheck, MapPinned, Route as RouteIcon, Timer } from "lucide-react";
 import { priceOrder } from "@/data/order-pricing";
 import { getAssignment } from "@/data/dispatch-store";
 import { orderSettlement } from "@/data/dispatch-settlement";
+import { fairPayout, marketAverageEgpPerKm } from "@/data/fair-pricing";
+import { hubPayment, hubDueForOrder, PAYMENT_METHOD_LABEL } from "@/data/hub-payments";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
 
@@ -22,6 +24,9 @@ export function OrderPricingCard({ order }: { order: Order }) {
       }
     : auto;
   const settlement = orderSettlement(order);
+  const fair = fairPayout(order, pricing.total);
+  const payment = hubPayment(assignment?.hubId ?? pricing.hub?.id ?? null);
+  const due = hubDueForOrder(order);
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -64,6 +69,47 @@ export function OrderPricingCard({ order }: { order: Order }) {
           </div>
         </div>
       )}
+
+      <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
+        <p className="mb-1 font-bold">ربحك من الطلب (تسعيرة عادلة تلقائية)</p>
+        <Line label="وقود (ذهاب وعودة)" value={formatMoney(fair.fuelCost)} />
+        <Line label="صيانة وإهلاك" value={formatMoney(fair.maintenanceCost)} />
+        <Line label={`مجهود ووقت (${fair.minutes} د)`} value={formatMoney(fair.effortPay)} />
+        <Line
+          label={`مرجع السوق (${marketAverageEgpPerKm} ج/كم)`}
+          value={formatMoney(fair.marketFloor)}
+        />
+        <div className="flex items-center justify-between border-t border-border pt-1">
+          <span className="font-semibold">صافي ربحك</span>
+          <span className="text-base font-extrabold text-success">{formatMoney(fair.payout)}</span>
+        </div>
+        <p className="text-muted-foreground">
+          {fair.vsMarket >= 0
+            ? `أعلى من متوسط المنافسين بـ ${formatMoney(fair.vsMarket)}`
+            : `أقل من متوسط المنافسين بـ ${formatMoney(Math.abs(fair.vsMarket))}`}
+        </p>
+      </div>
+
+      {payment ? (
+        <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
+          <p className="font-bold">الدفع والتوريد — هاب {payment.hubName}</p>
+          <Line label="طريقة دفع العميل" value={PAYMENT_METHOD_LABEL[order.paymentMethod]} />
+          <Line
+            label="الطرق المقبولة بالهاب"
+            value={payment.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")}
+          />
+          <Line label="العملة" value={payment.currencies.join(" / ")} />
+          <Line label="نقطة التوريد" value={payment.point.name} />
+          {due.cashCollected > 0 ? (
+            <div className="flex items-center justify-between border-t border-border pt-1">
+              <span className="font-semibold">
+                {due.settled ? "تم توريده للهاب" : "المتبقي للتوريد للهاب"}
+              </span>
+              <span className="font-extrabold text-primary">{formatMoney(due.netDue)}</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {assignment ? (
         <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
