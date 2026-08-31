@@ -20,7 +20,8 @@ import { Section, Surface, InfoRow } from "@/components/common/section";
 import { StatTile } from "@/components/common/stat-tile";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
-import { useEarnings } from "@/features/data-hooks";
+import { useEarnings, useOrderHistory, useActiveOrder } from "@/features/data-hooks";
+import { settleOrders } from "@/data/dispatch-settlement";
 import { readLedger } from "@/data/earnings-ledger";
 import type { EarningsRange } from "@/data/types";
 
@@ -46,6 +47,16 @@ function EarningsPage() {
   const today = useEarnings("today");
   const week = useEarnings("week");
   const month = useEarnings("month");
+
+  const history = useOrderHistory();
+  const active = useActiveOrder();
+  const settlement = useMemo(() => {
+    const orders = [
+      ...(history.data?.pages.flatMap((p) => p.items) ?? []),
+      ...(active.data ? [active.data] : []),
+    ];
+    return settleOrders(orders);
+  }, [history.data, active.data]);
 
   const ledger = useMemo(() => readLedger(), []);
   const adjustments = useMemo(
@@ -200,6 +211,48 @@ function EarningsPage() {
                 </Surface>
               </Section>
             ) : null}
+
+            <Section title={bi("تسوية سعر التوزيع", "Dispatch settlement")}>
+              <Surface>
+                <InfoRow
+                  label={bi("متبقٍ مُفرج عنه", "Released remainder")}
+                  value={formatMoney(settlement.releasedTotal)}
+                  strong
+                />
+                <InfoRow
+                  label={bi("بانتظار الإثباتات", "Awaiting proofs")}
+                  value={formatMoney(settlement.pendingTotal)}
+                />
+              </Surface>
+              {settlement.rows.length ? (
+                <Surface className="mt-3 divide-y divide-border p-0">
+                  {settlement.rows.slice(0, 12).map((row) => (
+                    <div key={row.orderId} className="flex items-center justify-between px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold" dir="ltr">
+                          #{row.orderCode}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {row.hubName ? `هاب ${row.hubName} · ` : ""}
+                          {row.released
+                            ? "تم رفع الإثباتين — مُفرج عنه"
+                            : `استلام: ${row.pickupProof ? "تم" : "بانتظار"} · تسليم: ${row.deliveryProof ? "تم" : "بانتظار"}`}
+                        </p>
+                      </div>
+                      <span
+                        className={
+                          row.released
+                            ? "text-sm font-extrabold text-success"
+                            : "text-sm font-extrabold text-muted-foreground"
+                        }
+                      >
+                        {formatMoney(row.remaining)}
+                      </span>
+                    </div>
+                  ))}
+                </Surface>
+              ) : null}
+            </Section>
 
             <Button asChild variant="outline" className="h-11 w-full">
               <Link to="/wallet">

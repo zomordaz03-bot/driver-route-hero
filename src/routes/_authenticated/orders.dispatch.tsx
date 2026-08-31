@@ -1,12 +1,35 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { BadgeCheck, Bike, Phone } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useAvailableOrders } from "@/features/data-hooks";
+import { useSession } from "@/features/session/session-context";
 import { groupOrdersByHub } from "@/data/order-pricing";
+import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
+import {
+  confirmDispatch,
+  clearAssignment,
+
+  hubOptionsForOrder,
+  listAssignments,
+  priceForHub,
+  subscribeDispatch,
+  type DispatchAssignment,
+} from "@/data/dispatch-store";
+import type { Order } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/orders/dispatch")({
   head: () => ({
@@ -25,14 +48,33 @@ export const Route = createFileRoute("/_authenticated/orders/dispatch")({
   component: DispatchPage,
 });
 
+/** قراءة قرارات التوزيع مع تحديث فوري عند أي تأكيد */
+function useAssignments(): DispatchAssignment[] {
+  return useSyncExternalStore(
+    useCallback((cb: () => void) => subscribeDispatch(cb), []),
+    listAssignments,
+    () => [],
+  );
+}
+
 function DispatchPage() {
   const { formatMoney } = useI18n();
   const query = useAvailableOrders();
   const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
   const groups = groupOrdersByHub(orders);
+  const assignments = useAssignments();
 
   return (
     <AppShell title="التوزيع التلقائي" showBack>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <Button asChild variant="outline" className="h-10">
+          <Link to="/hub-payout">عائد المندوب لكل هاب</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-10">
+          <Link to="/reports">تقارير التوصيل</Link>
+        </Button>
+      </div>
+
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
@@ -47,9 +89,7 @@ function DispatchPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">
-                  هاب {group.hub?.name ?? "غير محدد"}
-                </h2>
+                <h2 className="text-sm font-bold">هاب {group.hub?.name ?? "غير محدد"}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                   {group.orders.length} طلب
                 </span>
@@ -59,33 +99,13 @@ function DispatchPage() {
               </p>
 
               <ul className="space-y-2">
-                {group.orders.map(({ order, pricing }) => (
-                  <li
+                {group.orders.map(({ order }) => (
+                  <DispatchRow
                     key={order.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold" dir="ltr">
-                        {order.code}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {pricing.zoneName ?? order.store.name} · {pricing.distanceKm} كم
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                        {pricing.tier.code}
-                      </span>
-                      <span className="text-sm font-extrabold">
-                        {pricing.outOfRange ? "—" : formatMoney(pricing.total)}
-                      </span>
-                      <Button asChild size="sm" variant="outline" className="h-8">
-                        <Link to="/orders/$orderId" params={{ orderId: order.id }}>
-                          عرض
-                        </Link>
-                      </Button>
-                    </div>
-                  </li>
+                    order={order}
+                    assignment={assignments.find((a) => a.orderId === order.id) ?? null}
+                    formatMoney={formatMoney}
+                  />
                 ))}
               </ul>
             </section>
@@ -95,3 +115,127 @@ function DispatchPage() {
     </AppShell>
   );
 }
+
+function DispatchRow({
+  order,
+  assignment,
+  formatMoney,
+}: {
+  order: Order;
+  assignment: DispatchAssignment | null;
+  formatMoney: (value: number) => string;
+}) {
+  const { driver } = useSession();
+  const { suggested } = hubOptionsForOrder(order);
+  const [hubId, setHubId] = useState(assignment?.hubId ?? suggested?.id ?? DAKAHLIA_HUBS[0]!.id);
+  const hub = DAKAHLIA_HUBS.find((h) => h.id === hubId) ?? DAKAHLIA_HUBS[0]!;
+  const pricing = priceForHub(order, hub);
+
+  const confirm = () => {
+    if (!driver) {
+      toast.error("لا يوجد مندوب محجوز لهذا الطلب");
+      return;
+    }
+    if (pricing.outOfRange) {
+      toast.error("المسافة أكثر من 25 كم — حوّل الطلب للهاب التالي");
+      return;
+    }
+    confirmDispatch(order, hub, driver);
+    toast.success(`تم توزيع ${order.code} على هاب ${hub.name} بسعر ${formatMoney(pricing.total)}`);
+  };
+
+  return (
+    <li className="space-y-3 rounded-xl border border-border p-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold" dir="ltr">
+            {order.code}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {pricing.zoneName ?? order.store.name} · {pricing.distanceKm} كم
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+            {pricing.tier.code}
+          </span>
+          <span className="text-sm font-extrabold">
+            {pricing.outOfRange ? "—" : formatMoney(pricing.total)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Select value={hubId} onValueChange={setHubId}>
+          <SelectTrigger className="h-9 flex-1 text-xs">
+            <SelectValue placeholder="اختر الهاب" />
+          </SelectTrigger>
+          <SelectContent>
+            {DAKAHLIA_HUBS.map((h) => (
+              <SelectItem key={h.id} value={h.id} className="text-xs">
+                هاب {h.name}
+                {suggested?.id === h.id ? " (مقترح)" : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button size="sm" className="h-9" onClick={confirm}>
+          تأكيد التوزيع
+        </Button>
+      </div>
+
+      {pricing.handoffFee > 0 ? (
+        <p className="text-[11px] font-semibold text-warning">
+          مسافة أكبر من نطاق الهاب — رسوم تحويل {formatMoney(pricing.handoffFee)}
+        </p>
+      ) : null}
+
+      <div className="rounded-lg bg-muted/50 p-2 text-xs">
+        <p className="flex items-center gap-1 font-semibold">
+          <Bike className="size-3.5" />
+          المندوب المحجوز
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          {assignment?.riderName ?? driver?.fullName ?? "غير محدد"}
+          {" · "}
+          <span dir="ltr">{assignment?.riderPhone ?? driver?.phone ?? "—"}</span>
+        </p>
+        {assignment ? (
+          <p className="mt-1 flex items-center gap-1 font-semibold text-success">
+            <BadgeCheck className="size-3.5" />
+            تم التوزيع على هاب {assignment.hubName} — السعر المعتمد {formatMoney(assignment.price)}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button asChild size="sm" variant="outline" className="h-8 flex-1">
+          <Link to="/orders/$orderId" params={{ orderId: order.id }}>
+            عرض التفاصيل
+          </Link>
+        </Button>
+        {assignment ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8"
+            onClick={() => {
+              clearAssignment(order.id);
+              toast.message("تم إلغاء التوزيع");
+            }}
+          >
+            إلغاء التوزيع
+          </Button>
+        ) : null}
+        <a
+          href={`tel:${assignment?.riderPhone ?? driver?.phone ?? ""}`}
+          className="flex size-8 items-center justify-center rounded-lg border border-border text-primary"
+          aria-label="اتصال بالمندوب"
+        >
+          <Phone className="size-3.5" />
+        </a>
+      </div>
+    </li>
+  );
+}
+

@@ -1,0 +1,149 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AppShell } from "@/components/layout/app-shell";
+import { ListSkeleton } from "@/components/common/skeletons";
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { useI18n } from "@/i18n/i18n-provider";
+import { useOrderHistory } from "@/features/data-hooks";
+import { groupOrdersByHub } from "@/data/order-pricing";
+import { orderSettlement } from "@/data/dispatch-settlement";
+
+export const Route = createFileRoute("/_authenticated/hub-payout")({
+  head: () => ({
+    meta: [
+      { title: "عائد المندوب لكل هاب — مندوب أهو" },
+      {
+        name: "description",
+        content: "عدد الطلبات والمسافة والسعر لكل هاب في الدقهلية مقارنة بالمعدل المخطط.",
+      },
+      { property: "og:title", content: "عائد المندوب لكل هاب — مندوب أهو" },
+      { property: "og:description", content: "مقارنة العائد الفعلي بالمعدل المخطط لكل هاب." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: HubPayoutPage,
+});
+
+/** المعدل المخطط = منتصف شريحة رسوم النطاق المقررة في خطة الدقهلية */
+function plannedFee(tier: { feeEgp: readonly [number, number] | null }) {
+  return tier.feeEgp ? (tier.feeEgp[0] + tier.feeEgp[1]) / 2 : 0;
+}
+
+function HubPayoutPage() {
+  const { formatMoney } = useI18n();
+  const query = useOrderHistory();
+  const delivered = (query.data?.pages.flatMap((p) => p.items) ?? []).filter(
+    (o) => o.status === "delivered",
+  );
+  const groups = groupOrdersByHub(delivered);
+
+  return (
+    <AppShell title="عائد المندوب لكل هاب" showBack>
+      {query.isPending ? (
+        <ListSkeleton />
+      ) : query.isError ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : delivered.length === 0 ? (
+        <EmptyState title="لا يوجد عائد بعد" />
+      ) : (
+        <div className="space-y-4">
+          {groups.map((group) => {
+            const count = group.orders.length;
+            const distance =
+              Math.round(group.orders.reduce((s, x) => s + x.pricing.distanceKm, 0) * 10) / 10;
+            const actual = group.orders.reduce((s, x) => s + x.pricing.total, 0);
+            const planned = group.orders.reduce((s, x) => s + plannedFee(x.pricing.tier), 0);
+            const diff = Math.round((actual - planned) * 10) / 10;
+            const pct = planned > 0 ? Math.round((actual / planned) * 100) : 0;
+            const settled = group.orders.reduce(
+              (s, x) => s + (orderSettlement(x.order).released ? x.pricing.total : 0),
+              0,
+            );
+
+            return (
+              <section
+                key={group.hub?.id ?? "unassigned"}
+                className="space-y-3 rounded-2xl border border-border bg-card p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold">هاب {group.hub?.name ?? "غير محدد"}</h2>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
+                    {count} طلب
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <Tile label="إجمالي المسافة" value={`${distance} كم`} />
+                  <Tile label="متوسط المسافة" value={`${Math.round((distance / count) * 10) / 10} كم`} />
+                  <Tile label="العائد الفعلي" value={formatMoney(actual)} />
+                </div>
+
+                <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
+                  <Line label="المعدل المخطط" value={formatMoney(planned)} />
+                  <Line label="المصروف فعليًا (بعد الإثباتات)" value={formatMoney(settled)} />
+                  <div className="flex items-center justify-between border-t border-border pt-2">
+                    <span className="font-semibold">الفرق عن المخطط</span>
+                    <span
+                      className={
+                        diff >= 0
+                          ? "text-base font-extrabold text-success"
+                          : "text-base font-extrabold text-destructive"
+                      }
+                    >
+                      {diff >= 0 ? "+" : ""}
+                      {formatMoney(diff)} ({pct}%)
+                    </span>
+                  </div>
+                </div>
+
+                <ul className="space-y-2">
+                  {group.orders.map(({ order, pricing }) => (
+                    <li
+                      key={order.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold" dir="ltr">
+                          {order.code}
+                        </p>
+                        <p className="truncate text-muted-foreground">
+                          {pricing.zoneName ?? order.customer.name} · {pricing.distanceKm} كم ·{" "}
+                          {pricing.tier.code}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-end">
+                        <p className="text-sm font-extrabold">{formatMoney(pricing.total)}</p>
+                        <p className="text-muted-foreground">
+                          مخطط {formatMoney(plannedFee(pricing.tier))}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border p-2">
+      <p className="text-muted-foreground">{label}</p>
+      <p className="mt-1 font-bold">{value}</p>
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
+  );
+}
