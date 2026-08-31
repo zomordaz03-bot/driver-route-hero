@@ -31,9 +31,16 @@ export function OrderCard({
           </span>
           <OrderStatusBadge status={order.status} />
         </div>
-        <span className="text-base font-extrabold text-primary">
-          {formatMoney(Math.max(money.total, fair.payout))}
-        </span>
+        {fair.salaryMode ? (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+            ضمن المرتب الشهري
+          </span>
+        ) : (
+          <span className="text-base font-extrabold text-primary">
+            {formatMoney(Math.max(money.total, fair.payout))}
+          </span>
+        )}
+
       </div>
 
       <div className="space-y-2 text-sm">
