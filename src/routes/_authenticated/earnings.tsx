@@ -78,6 +78,8 @@ function EarningsPage() {
     return [...map.values()].slice(0, 12);
   }, [ledger]);
 
+  const cycle = useMemo(() => payoutCycle(), []);
+
   const lifetime =
     (month.data?.total ?? 0) > 0 ? month.data!.total : (week.data?.total ?? 0);
 
