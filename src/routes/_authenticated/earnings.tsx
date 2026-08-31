@@ -257,6 +257,37 @@ function EarningsPage() {
               ) : null}
             </Section>
 
+            <Section title={bi("الصرف الأسبوعي", "Weekly payout")}>
+              <Surface>
+                <InfoRow
+                  label={bi("متاح للسحب الآن", "Available now")}
+                  value={formatMoney(cycle.withdrawable)}
+                  strong
+                />
+                <InfoRow
+                  label={bi("أرباح الأسبوع الجاري (قيد التجميع)", "This week (accruing)")}
+                  value={formatMoney(cycle.accruing)}
+                />
+                <InfoRow
+                  label={bi("محجوز بطلبات سحب", "Locked by withdrawals")}
+                  value={formatMoney(cycle.pendingWithdrawals)}
+                />
+                <InfoRow
+                  label={bi("موعد الصرف القادم", "Next payout")}
+                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString("ar-EG")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
+                />
+              </Surface>
+              <Button asChild className="mt-3 h-11 w-full" disabled={cycle.withdrawable <= 0}>
+                <Link to="/wallet/withdraw">
+                  <WalletIcon className="size-4" />
+                  {bi("تحويل المستحق إلى حسابي", "Transfer to my account")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="mt-2 h-11 w-full">
+                <Link to="/hub-dues">{bi("مستحقات الهاب", "Hub dues")}</Link>
+              </Button>
+            </Section>
+
             <Button asChild variant="outline" className="h-11 w-full">
               <Link to="/wallet">
                 <WalletIcon className="size-4" />
