@@ -48,12 +48,15 @@ export const Route = createFileRoute("/_authenticated/orders/dispatch")({
   component: DispatchPage,
 });
 
+const NO_ASSIGNMENTS: DispatchAssignment[] = [];
+const EMPTY_ASSIGNMENTS = () => NO_ASSIGNMENTS;
+
 /** قراءة قرارات التوزيع مع تحديث فوري عند أي تأكيد */
 function useAssignments(): DispatchAssignment[] {
   return useSyncExternalStore(
     useCallback((cb: () => void) => subscribeDispatch(cb), []),
     listAssignments,
-    () => [],
+    EMPTY_ASSIGNMENTS,
   );
 }
 
