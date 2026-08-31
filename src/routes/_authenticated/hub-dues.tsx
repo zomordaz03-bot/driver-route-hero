@@ -108,46 +108,78 @@ function HubDuesPage() {
               ) : null}
 
               <ul className="space-y-2">
-                {group.rows.map((row) => (
-                  <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold" dir="ltr">
-                        #{row.orderCode}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
-                        {row.delivered ? "تم التسليم" : "قبل التسليم"}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1 text-xs">
-                      <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
-                      <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
-                      <div className="flex items-center justify-between border-t border-border pt-1">
-                        <span className="font-semibold">المستحق للهاب</span>
-                        <span className="font-extrabold text-primary">
-                          {formatMoney(row.netDue)}
+                {group.rows.map((row) => {
+                  const fair = fairPayoutForOrderId(row.orderId);
+                  const transfer = transferredForOrder(row.orderId);
+                  return (
+                    <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold" dir="ltr">
+                          #{row.orderCode}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
+                          {row.delivered ? "تم التسليم" : "قبل التسليم"}
                         </span>
                       </div>
-                    </div>
-                    {row.settled ? (
-                      <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
-                        <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
-                      </p>
-                    ) : (
-                      <Button
-                        className="mt-2 h-9 w-full"
-                        onClick={() => {
-                          confirmHubReceipt(row.orderId);
-                          toast.success(`تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`);
-                        }}
-                      >
-                        <Banknote className="size-4" />
-                        تأكيد استلام الهاب
-                      </Button>
-                    )}
-                  </li>
-                ))}
+                      <div className="mt-2 space-y-1 text-xs">
+                        {fair ? (
+                          <>
+                            <Line
+                              label="مسافة الذهاب والعودة"
+                              value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
+                            />
+                            <Line
+                              label={`بنزين ${fair.fuelPricePerLiter} ج/لتر (${fair.litersUsed} لتر)`}
+                              value={formatMoney(fair.fuelCost)}
+                            />
+                          </>
+                        ) : null}
+                        <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
+                        <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
+                        <div className="flex items-center justify-between border-t border-border pt-1">
+                          <span className="font-semibold">المستحق للهاب</span>
+                          <span className="font-extrabold text-primary">
+                            {formatMoney(row.netDue)}
+                          </span>
+                        </div>
+                      </div>
+                      {row.settled ? (
+                        <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
+                          <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
+                        </p>
+                      ) : (
+                        <Button
+                          className="mt-2 h-9 w-full"
+                          onClick={() => {
+                            confirmHubReceipt(row.orderId);
+                            const done = transferHubDue(
+                              row,
+                              group.profile?.methods.includes("instapay") ? "instapay" : "cash",
+                            );
+                            toast.success(
+                              done
+                                ? `تم التوريد (${formatMoney(row.netDue)}) وتحويل ${formatMoney(done.amount)} لحسابك`
+                                : `تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`,
+                            );
+                          }}
+                        >
+                          <Banknote className="size-4" />
+                          تأكيد الاستلام وتحويل مستحقي
+                        </Button>
+                      )}
+                      {transfer ? (
+                        <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
+                          <ArrowLeftRight className="size-3.5" /> وصل لحسابك{" "}
+                          {formatMoney(transfer.amount)} ·{" "}
+                          {new Date(transfer.createdAt).toLocaleDateString("ar-EG")}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
+
 
               {group.settledTotal > 0 ? (
                 <p className="text-xs text-muted-foreground">
