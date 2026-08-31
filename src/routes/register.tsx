@@ -44,27 +44,7 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
   { type: "criminal_record", label: "الفيش الجنائي" },
 ];
 
-const DAKAHLIA_HUBS: readonly string[] = [
-  "المنصورة",
-  "طلخا",
-  "ميت غمر",
-  "دكرنس",
-  "أجا",
-  "السنبلاوين",
-  "بلقاس",
-  "شربين",
-  "المنزلة",
-  "منية النصر",
-  "تمي الأمديد",
-  "الجمالية",
-  "بني عبيد",
-  "محلة دمنة",
-  "ميت سلسيل",
-  "جمصة",
-  "نبروه",
-  "المطرية",
-  "الكردي",
-];
+// مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
 
 function RegisterPage() {
   const { t } = useI18n();
@@ -191,9 +171,16 @@ function RegisterPage() {
             </SelectTrigger>
             <SelectContent>
               {DAKAHLIA_HUBS.map((hub) => (
-                <SelectItem key={hub} value={hub}>
-                  {hub}
-                </SelectItem>
+                <div key={hub.id}>
+                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                    هاب {hub.name}
+                  </div>
+                  {hub.zones.map((zone) => (
+                    <SelectItem key={zone} value={zone}>
+                      {zone}
+                    </SelectItem>
+                  ))}
+                </div>
               ))}
             </SelectContent>
           </Select>
