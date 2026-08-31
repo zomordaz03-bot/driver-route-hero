@@ -6,7 +6,6 @@
  */
 
 import { localStore } from "@/lib/storage";
-import { COST_MODEL } from "./fair-pricing";
 
 const KEY = "driver.fuel.settings";
 const EVENT = "driver:fuel-settings-changed";
@@ -20,11 +19,13 @@ export type FuelSettings = {
   returnTripFactor: number;
 };
 
+/** القيم المرجعية (بنزين 80 + موتوسيكل) */
 export const DEFAULT_FUEL_SETTINGS: FuelSettings = {
-  fuelPriceEgpPerLiter: COST_MODEL.fuelPriceEgpPerLiter,
-  litersPer100Km: COST_MODEL.litersPer100Km,
-  returnTripFactor: COST_MODEL.returnTripFactor,
+  fuelPriceEgpPerLiter: 15.25,
+  litersPer100Km: 2.6,
+  returnTripFactor: 1.6,
 };
+
 
 export function getFuelSettings(): FuelSettings {
   const saved = localStore.get<Partial<FuelSettings>>(KEY);
