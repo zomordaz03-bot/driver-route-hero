@@ -1,17 +1,34 @@
-import { MapPinned, Route as RouteIcon, Timer } from "lucide-react";
+import { BadgeCheck, MapPinned, Route as RouteIcon, Timer } from "lucide-react";
 import { priceOrder } from "@/data/order-pricing";
+import { getAssignment } from "@/data/dispatch-store";
+import { orderSettlement } from "@/data/dispatch-settlement";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
 
 /** بطاقة التسعير التلقائي: الهاب + النطاق + السعر النهائي قبل تأكيد الطلب. */
 export function OrderPricingCard({ order }: { order: Order }) {
   const { formatMoney } = useI18n();
-  const pricing = priceOrder(order);
+  const auto = priceOrder(order);
+  const assignment = getAssignment(order.id);
+  // السعر المعتمد من شاشة التوزيع يعلو على الحساب التلقائي.
+  const pricing = assignment
+    ? {
+        ...auto,
+        distanceKm: assignment.distanceKm,
+        baseFee: assignment.baseFee,
+        handoffFee: assignment.handoffFee,
+        total: assignment.price,
+        etaMinutes: assignment.etaMinutes,
+      }
+    : auto;
+  const settlement = orderSettlement(order);
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold">التسعير التلقائي</h2>
+        <h2 className="text-sm font-bold">
+          {assignment ? "سعر التوزيع المعتمد" : "التسعير التلقائي"}
+        </h2>
         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
           {pricing.tier.labelEn} — {pricing.tier.labelAr}
         </span>
@@ -19,7 +36,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
 
       <div className="grid grid-cols-3 gap-2 text-center text-xs">
         <Cell icon={<MapPinned className="size-3.5" />} label="الهاب">
-          {pricing.hub?.name ?? "غير محدد"}
+          {assignment?.hubName ?? pricing.hub?.name ?? "غير محدد"}
         </Cell>
         <Cell icon={<RouteIcon className="size-3.5" />} label="المسافة">
           {pricing.distanceKm} كم
