@@ -1,0 +1,81 @@
+import { MapPinned, Route as RouteIcon, Timer } from "lucide-react";
+import { priceOrder } from "@/data/order-pricing";
+import { useI18n } from "@/i18n/i18n-provider";
+import type { Order } from "@/data/types";
+
+/** بطاقة التسعير التلقائي: الهاب + النطاق + السعر النهائي قبل تأكيد الطلب. */
+export function OrderPricingCard({ order }: { order: Order }) {
+  const { formatMoney } = useI18n();
+  const pricing = priceOrder(order);
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold">التسعير التلقائي</h2>
+        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+          {pricing.tier.labelEn} — {pricing.tier.labelAr}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+        <Cell icon={<MapPinned className="size-3.5" />} label="الهاب">
+          {pricing.hub?.name ?? "غير محدد"}
+        </Cell>
+        <Cell icon={<RouteIcon className="size-3.5" />} label="المسافة">
+          {pricing.distanceKm} كم
+        </Cell>
+        <Cell icon={<Timer className="size-3.5" />} label="زمن التوصيل">
+          {pricing.etaMinutes ? `${pricing.etaMinutes} د` : "—"}
+        </Cell>
+      </div>
+
+      {pricing.outOfRange ? (
+        <p className="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+          المسافة أكثر من 25 كم — الطلب خارج نطاق الهاب ويُحوَّل للهاب التالي.
+        </p>
+      ) : (
+        <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
+          <Line label={`رسوم النطاق ${pricing.tier.code}`} value={formatMoney(pricing.baseFee)} />
+          {pricing.handoffFee > 0 ? (
+            <Line label="رسوم تحويل بين الهابات" value={formatMoney(pricing.handoffFee)} />
+          ) : null}
+          <div className="flex items-center justify-between border-t border-border pt-2">
+            <span className="font-semibold">السعر النهائي</span>
+            <span className="text-base font-extrabold text-primary">
+              {formatMoney(pricing.total)}
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Cell({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-border p-2">
+      <p className="flex items-center justify-center gap-1 text-muted-foreground">
+        {icon}
+        {label}
+      </p>
+      <p className="mt-1 font-bold">{children}</p>
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
+  );
+}
