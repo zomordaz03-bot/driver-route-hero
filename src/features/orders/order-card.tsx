@@ -67,12 +67,19 @@ export function OrderCard({
         </div>
         <div>
           <p className="text-muted-foreground">{t("flow.deliveryFee")}</p>
-          <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
+          {fair.salaryMode ? (
+            <p className="font-bold text-success">مجاني — عرض الإطلاق</p>
+          ) : (
+            <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
+          )}
         </div>
         <div>
-          <p className="text-muted-foreground">ربحك من الطلب</p>
-          <p className="font-bold text-success">{formatMoney(fair.payout)}</p>
+          <p className="text-muted-foreground">{fair.salaryMode ? "نظام الأجر" : "ربحك من الطلب"}</p>
+          <p className="font-bold text-success">
+            {fair.salaryMode ? "مرتب شهري ثابت" : formatMoney(fair.payout)}
+          </p>
         </div>
+
         <div>
           <p className="text-muted-foreground">المسافة / الوقت</p>
           <p className="font-bold">
