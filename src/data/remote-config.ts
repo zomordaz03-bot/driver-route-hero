@@ -1,0 +1,155 @@
+/**
+ * الإعدادات القادمة من الباك اند (handover 2026-09-01).
+ *
+ * الباك اند بقى هو مالك: الهابات والمناطق (بأكواد ثابتة)، نقاط توريد النقدية،
+ * ونموذج الأجر (launch / perOrder). التطبيق يزامنها عند الدخول ويخزّنها محليًا،
+ * ولو الـ endpoint مش منشور يفضل يشتغل بالقيم المحلية الافتراضية.
+ */
+
+import { api, isMissingEndpoint } from "./api/http";
+import { fromPiasters } from "./api/mappers";
+import { localStore } from "@/lib/storage";
+import { setCompensation, type CompensationModel } from "./compensation-mode";
+
+const HUBS_KEY = "driver.remote.hubs";
+const EVENT = "driver:remote-config-changed";
+
+export type RemoteZone = {
+  /** الكود الثابت للمنطقة من الباك اند */
+  code: string;
+  name: string;
+  hubCode: string;
+  distanceFromHubKm: number;
+};
+
+export type RemoteHub = {
+  /** الكود الثابت للهاب */
+  code: string;
+  name: string;
+  radiusKm: number;
+  /** أقصى مسافة قبل التحويل لهاب تاني */
+  handoverLimitKm: number;
+  zones: RemoteZone[];
+  point?: { name: string; address: string; phone: string } | undefined;
+  instapay?: string | undefined;
+};
+
+const str = (v: unknown, fallback = "") =>
+  typeof v === "string" && v.trim().length > 0 ? v.trim() : fallback;
+const num = (v: unknown, fallback = 0) =>
+  typeof v === "number" && Number.isFinite(v) ? v : Number(v) || fallback;
+
+function notify() {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT));
+}
+
+export function subscribeRemoteConfig(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(EVENT, listener);
+  return () => window.removeEventListener(EVENT, listener);
+}
+
+/** الهابات المزامَنة من الباك اند (فارغة لو لسه ما اتزامنتش) */
+export function getRemoteHubs(): RemoteHub[] {
+  return localStore.get<RemoteHub[]>(HUBS_KEY) ?? [];
+}
+
+/** بيانات نقطة التوريد لهاب معيّن كما ضبطتها الإدارة على السيرفر */
+export function remoteHubPoint(hubCode: string | null | undefined) {
+  if (!hubCode) return null;
+  const hub = getRemoteHubs().find((h) => h.code === hubCode);
+  if (!hub?.point) return null;
+  return { point: hub.point, instapay: hub.instapay ?? null };
+}
+
+/** كود المنطقة الثابت من اسمها العربي — يُرسل مع تسجيل المندوب */
+export function zoneCodeForName(name: string): string | null {
+  for (const hub of getRemoteHubs()) {
+    const zone = hub.zones.find((z) => z.name === name);
+    if (zone) return zone.code;
+  }
+  return null;
+}
+
+function mapHub(raw: Record<string, unknown>): RemoteHub {
+  const point = (raw["paymentPoint"] ?? raw["point"]) as Record<string, unknown> | undefined;
+  const zones = Array.isArray(raw["zones"]) ? (raw["zones"] as Record<string, unknown>[]) : [];
+  const code = str(raw["code"] ?? raw["hubCode"] ?? raw["_id"] ?? raw["id"]);
+  return {
+    code,
+    name: str(raw["nameAr"] ?? raw["name"], code),
+    radiusKm: num(raw["radiusKm"] ?? raw["radius"], 15),
+    handoverLimitKm: num(raw["handoverLimitKm"] ?? raw["handoverLimit"], 25),
+    zones: zones.map((z) => ({
+      code: str(z["code"] ?? z["zoneCode"] ?? z["_id"] ?? z["id"]),
+      name: str(z["nameAr"] ?? z["name"]),
+      hubCode: code,
+      distanceFromHubKm: num(z["distanceFromHubKm"] ?? z["distanceKm"], 0),
+    })),
+    point: point
+      ? {
+          name: str(point["name"]),
+          address: str(point["address"]),
+          phone: str(point["phone"]),
+        }
+      : undefined,
+    instapay: str(raw["instapay"] ?? (point?.["instapay"] ?? "")) || undefined,
+  };
+}
+
+/** GET /hubs — العقد العام للهابات و19 منطقة */
+export async function fetchHubs(): Promise<RemoteHub[] | null> {
+  try {
+    const raw = await api<unknown>("/hubs");
+    const items = Array.isArray(raw) ? raw : (raw as { items?: unknown[] })?.items;
+    if (!Array.isArray(items) || items.length === 0) return null;
+    const hubs = (items as Record<string, unknown>[]).map(mapHub).filter((h) => h.code);
+    localStore.set(HUBS_KEY, hubs);
+    notify();
+    return hubs;
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
+/** GET /rider/compensation — نموذج الأجر مملوك للسيرفر */
+export async function fetchCompensation(): Promise<CompensationModel | null> {
+  try {
+    const raw = await api<Record<string, unknown>>("/rider/compensation");
+    if (!raw) return null;
+    const model: CompensationModel = raw["model"] === "perOrder" ? "perOrder" : "launch";
+    const salary = raw["monthlySalaryPiasters"] ?? raw["monthlySalary"];
+    const bonus = raw["bonusPerExtraOrderPiasters"] ?? raw["bonusPerExtraOrder"];
+    setCompensation({
+      model,
+      ...(salary !== undefined ? { monthlySalaryEgp: fromPiasters(salary) } : {}),
+      ...(bonus !== undefined ? { bonusPerExtraOrderEgp: fromPiasters(bonus) } : {}),
+      ...(raw["workingDaysPerMonth"] !== undefined
+        ? { workingDaysPerMonth: num(raw["workingDaysPerMonth"], 26) }
+        : {}),
+      ...(raw["shiftHours"] !== undefined ? { shiftHours: num(raw["shiftHours"], 9) } : {}),
+      ...(raw["dailyOrdersTarget"] !== undefined
+        ? { dailyOrdersTarget: num(raw["dailyOrdersTarget"], 18) }
+        : {}),
+      ...(typeof raw["freeDeliveryForCustomer"] === "boolean"
+        ? { freeDeliveryForCustomer: raw["freeDeliveryForCustomer"] as boolean }
+        : {}),
+      ...(typeof raw["offerEndsAt"] === "string" ? { offerEndsAt: raw["offerEndsAt"] } : {}),
+    });
+    notify();
+    return model;
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
+let synced = false;
+
+/** مزامنة واحدة بعد الدخول — لا توقف التطبيق لو فشلت */
+export async function syncRemoteConfig(force = false) {
+  if (synced && !force) return;
+  synced = true;
+  await Promise.allSettled([fetchHubs(), fetchCompensation()]);
+}
