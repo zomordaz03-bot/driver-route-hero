@@ -32,7 +32,30 @@ export type RemoteHub = {
   zones: RemoteZone[];
   point?: { name: string; address: string; phone: string } | undefined;
   instapay?: string | undefined;
+  /** طرق الدفع المقبولة في الهاب كما ضبطتها الإدارة */
+  methods?: string[] | undefined;
+  /** آخر ميعاد لتوريد النقدية */
+  cashCutoff?: string | undefined;
 };
+
+/** أكواد الهابات محليًا مقابل أكواد السيرفر */
+const HUB_ALIASES: Record<string, string> = {
+  "meet-ghamr": "mit-ghamr",
+  "mit-ghamr": "meet-ghamr",
+  "minyet-el-nasr": "minyat-el-nasr",
+  "minyat-el-nasr": "minyet-el-nasr",
+  "el-manzala": "manzala",
+  manzala: "el-manzala",
+};
+
+/** يرجّع الهاب من الكود المحلي أو كود السيرفر */
+export function findRemoteHub(hubCode: string | null | undefined): RemoteHub | null {
+  if (!hubCode) return null;
+  const hubs = getRemoteHubs();
+  const alias = HUB_ALIASES[hubCode];
+  return hubs.find((h) => h.code === hubCode) ?? hubs.find((h) => h.code === alias) ?? null;
+}
+
 
 const str = (v: unknown, fallback = "") =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : fallback;
