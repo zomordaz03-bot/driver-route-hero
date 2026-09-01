@@ -23,7 +23,7 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
-import { fetchHubs, getRemoteHubs, zoneCodeForName, type RemoteHub } from "@/data/remote-config";
+import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -89,6 +89,8 @@ function RegisterPage() {
       .filter((h) => h.zones.length > 0);
   })();
 
+
+  const selectedZone = form.center ? zoneLookup(form.center) : null;
 
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.register(form),
@@ -216,11 +218,18 @@ function RegisterPage() {
               ))}
             </SelectContent>
           </Select>
-          {form.center && (
+          {selectedZone && (
             <p className="text-[11px] text-muted-foreground">
-              كود المنطقة: <span dir="ltr">{zoneCodeForName(form.center) ?? form.center}</span>
+              الهاب: {selectedZone.hubName}
+              {selectedZone.zoneCode !== selectedZone.zoneName ? (
+                <>
+                  {" · كود المنطقة: "}
+                  <span dir="ltr">{selectedZone.zoneCode}</span>
+                </>
+              ) : null}
             </p>
           )}
+
         </div>
 
 
