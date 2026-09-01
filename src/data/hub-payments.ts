@@ -62,7 +62,20 @@ export const HUB_PAYMENTS: readonly HubPaymentProfile[] = DAKAHLIA_HUBS.map((hub
 
 export function hubPayment(hubId: string | null | undefined): HubPaymentProfile | null {
   if (!hubId) return null;
-  return HUB_PAYMENTS.find((h) => h.hubId === hubId) ?? null;
+  const local = HUB_PAYMENTS.find((h) => h.hubId === hubId) ?? null;
+  if (!local) return null;
+  // نقطة التوريد اللي ضبطتها الإدارة على السيرفر لها الأولوية.
+  const remote = remoteHubPoint(hubId);
+  if (!remote) return local;
+  return {
+    ...local,
+    point: {
+      name: remote.point.name || local.point.name,
+      address: remote.point.address || local.point.address,
+      phone: remote.point.phone || local.point.phone,
+    },
+    instapay: remote.instapay || local.instapay,
+  };
 }
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethodCode, string> = {
