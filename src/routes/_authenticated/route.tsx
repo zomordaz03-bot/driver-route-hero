@@ -7,6 +7,7 @@ import { useVerificationAlerts } from "@/features/verification/use-verification-
 import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
 import { useSessionActivity, wipeLocalData } from "@/features/session/security";
 import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
+import { syncRemoteConfig } from "@/data/remote-config";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -22,6 +23,11 @@ function AuthenticatedLayout() {
   useRealtimeOrders();
   useOrderAlerts();
   useVerificationAlerts();
+
+  // الهابات/المناطق ونموذج الأجر مملوكين للباك اند — نزامنهم مرة بعد الدخول.
+  useEffect(() => {
+    void syncRemoteConfig();
+  }, []);
 
   // A notification tapped while signed out parks its target; resume it now.
   useEffect(() => {

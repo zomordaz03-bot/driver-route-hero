@@ -84,6 +84,20 @@ export function useRealtimeOrders() {
   useEffect(() => {
     if (mock) return;
     return subscribeRealtime((raw) => {
+      // أحداث مالية/توثيق مش مرتبطة بطلب — تتعالج قبل مصالحة أحداث الطلبات.
+      if (raw.type === "payout.available" || raw.type === "payout.released") {
+        void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+        void qc.invalidateQueries({ queryKey: ["earnings"] });
+        notifyCategory({
+          id: `payout-${Date.now()}`,
+          title: "دفعة أرباح متاحة",
+          body: "تم إتاحة مستحقاتك في المحفظة — تقدر تطلب السحب",
+          category: "earnings",
+          deepLink: "/wallet",
+        });
+        return;
+      }
+
       const event = reconcileEvent(raw);
       if (!event) return; // duplicate, stale, or backwards frame
 
