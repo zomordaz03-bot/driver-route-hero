@@ -181,7 +181,25 @@ export const ahoDataSource: DataSource = {
       await requestOtpCode(phone);
       throw new AppError("otp_required", "validation");
     },
-    async register({ phone }) {
+    async register(input) {
+      const { phone, center } = input;
+      // v3: التسجيل بيقبل اسم المنطقة العربي أو الكود الثابت من /hubs.
+      const zoneCode = center ? zoneCodeForName(center) : null;
+      try {
+        await api("/auth/rider/register", {
+          method: "POST",
+          body: JSON.stringify({
+            fullName: input.fullName,
+            phone,
+            nationalId: input.nationalId,
+            city: input.city,
+            vehicle: input.vehicle,
+            ...(zoneCode ? { zoneCode } : center ? { zone: center } : {}),
+          }),
+        });
+      } catch (error) {
+        if (!isMissingEndpoint(error)) throw error;
+      }
       await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
