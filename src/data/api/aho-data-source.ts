@@ -38,6 +38,7 @@ import {
   nextStatus,
 } from "@/features/orders/order-flow";
 import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
+import { zoneCodeForName } from "@/data/remote-config";
 
 const PAGE_SIZE = 8;
 const AVAILABILITY_KEY = "driver.availability";
