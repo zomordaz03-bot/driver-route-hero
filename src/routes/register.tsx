@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,7 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
-import { fetchHubs, getRemoteHubs, zoneCodeForName } from "@/data/remote-config";
-import { useQuery } from "@tanstack/react-query";
+import { fetchHubs, getRemoteHubs, zoneCodeForName, type RemoteHub } from "@/data/remote-config";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
