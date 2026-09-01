@@ -26,6 +26,8 @@ export interface AuthRepository {
     nationalId: string;
     city: string;
     vehicle: string;
+    /** المركز/المنطقة التابع لها المندوب (اسم عربي — يُحوَّل لكود ثابت عند الإرسال) */
+    center?: string;
   }): Promise<{ otpRequired: true; phone: string }>;
   requestOtp(input: { phone: string }): Promise<{ otpRequired: true; phone: string }>;
   verifyOtp(input: { phone: string; code: string }): Promise<Session>;
