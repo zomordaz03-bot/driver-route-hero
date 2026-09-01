@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { BadgeCheck, Bike, Phone } from "lucide-react";
+import { BadgeCheck, Bike, Phone, ScanFace } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,13 @@ import {
   type DispatchAssignment,
 } from "@/data/dispatch-store";
 import type { Order } from "@/data/types";
+import {
+  getFaceVerification,
+  subscribeFaceVerification,
+  syncFaceVerification,
+  type FaceVerification,
+} from "@/features/verification/face-verification";
+import { attachOrderVerification } from "@/data/api/rider-api";
 
 export const Route = createFileRoute("/_authenticated/orders/dispatch")({
   head: () => ({
@@ -60,15 +67,45 @@ function useAssignments(): DispatchAssignment[] {
   );
 }
 
+/** حالة التحقق بالوجه للمندوب الحالي (سيلفي حي + مطابقة الوجه) */
+function useFaceVerification(): FaceVerification | null {
+  const value = useSyncExternalStore(
+    useCallback((cb: () => void) => subscribeFaceVerification(cb), []),
+    getFaceVerification,
+    () => null,
+  );
+  useEffect(() => {
+    void syncFaceVerification().catch(() => undefined);
+  }, []);
+  return value;
+}
+
 function DispatchPage() {
   const { formatMoney } = useI18n();
   const query = useAvailableOrders();
   const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
   const groups = groupOrdersByHub(orders);
   const assignments = useAssignments();
+  const face = useFaceVerification();
 
   return (
     <AppShell title="التوزيع التلقائي" showBack>
+      {!face ? (
+        <div className="mb-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+          <div className="flex items-start gap-2">
+            <ScanFace className="mt-0.5 size-4 shrink-0 text-warning" />
+            <div className="flex-1">
+              <p className="text-sm font-bold">التحقق بالوجه مطلوب قبل التوزيع</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                لازم المندوب يعدّي السيلفي الحي ومطابقة الوجه مع البطاقة قبل تأكيد أي طلب.
+              </p>
+              <Button asChild size="sm" variant="outline" className="mt-2 h-8 text-xs">
+                <Link to="/verification/selfie">فتح التحقق بالوجه</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="mb-3 grid grid-cols-2 gap-2">
         <Button asChild variant="outline" className="h-10">
           <Link to="/hub-payout">عائد المندوب لكل هاب</Link>
@@ -111,6 +148,7 @@ function DispatchPage() {
                     order={order}
                     assignment={assignments.find((a) => a.orderId === order.id) ?? null}
                     formatMoney={formatMoney}
+                    face={face}
                   />
                 ))}
               </ul>
@@ -126,10 +164,12 @@ function DispatchRow({
   order,
   assignment,
   formatMoney,
+  face,
 }: {
   order: Order;
   assignment: DispatchAssignment | null;
   formatMoney: (value: number) => string;
+  face: FaceVerification | null;
 }) {
   const { driver } = useSession();
   const { suggested } = hubOptionsForOrder(order);
@@ -146,6 +186,17 @@ function DispatchRow({
       toast.error("المسافة أكثر من 25 كم — حوّل الطلب للهاب التالي");
       return;
     }
+    if (!face) {
+      toast.error("لازم تعدّي التحقق بالوجه (سيلفي حي) قبل تأكيد التوزيع");
+      return;
+    }
+    // ربط جلسة التحقق بالطلب على السيرفر قبل اعتماد التوزيع.
+    void attachOrderVerification({
+      orderId: order.id,
+      sessionId: face.sessionId,
+      verifiedAt: face.verifiedAt,
+      hubCode: hub.id,
+    }).catch(() => false);
     confirmDispatch(order, hub, driver);
     toast.success(`تم توزيع ${order.code} على هاب ${hub.name} بسعر ${formatMoney(pricing.total)}`);
   };
@@ -185,7 +236,7 @@ function DispatchRow({
             ))}
           </SelectContent>
         </Select>
-        <Button size="sm" className="h-9" onClick={confirm}>
+        <Button size="sm" className="h-9" onClick={confirm} disabled={!face}>
           تأكيد التوزيع
         </Button>
       </div>

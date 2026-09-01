@@ -327,3 +327,120 @@ export async function logLivenessAttempt(log: LivenessAttemptLog): Promise<boole
     return isMissingEndpoint(error);
   }
 }
+
+/* ------------------- selfie / face verification binding ------------------ */
+
+export type RemoteVerificationStatus = {
+  selfieVerified: boolean;
+  sessionId?: string | undefined;
+  verifiedAt?: string | undefined;
+  confidence?: number | undefined;
+  status?: string | undefined;
+};
+
+/** حالة توثيق المندوب من السيرفر (اختياري — بيرجع null لو مش منشور). */
+export async function fetchVerificationStatus(): Promise<RemoteVerificationStatus | null> {
+  try {
+    const raw = await api<Record<string, unknown>>("/rider/verification/status");
+    if (!raw) return null;
+    const status = typeof raw["status"] === "string" ? (raw["status"] as string) : undefined;
+    const verified =
+      raw["selfieVerified"] === true ||
+      raw["faceVerified"] === true ||
+      status === "verified" ||
+      status === "approved";
+    return {
+      selfieVerified: verified,
+      sessionId: typeof raw["sessionId"] === "string" ? (raw["sessionId"] as string) : undefined,
+      verifiedAt: typeof raw["verifiedAt"] === "string" ? (raw["verifiedAt"] as string) : undefined,
+      confidence: typeof raw["confidence"] === "number" ? (raw["confidence"] as number) : undefined,
+      status,
+    };
+  } catch (error) {
+    if (isMissingEndpoint(error)) return null;
+    throw error;
+  }
+}
+
+export type SelfieSubmission = {
+  sessionId: string;
+  challenge: string;
+  confidence: number;
+  matchedDocuments: boolean;
+  fingerprint: Record<string, unknown>;
+  file: File;
+};
+
+/**
+ * يرفع صورة السيلفي الحية مع نتيجة الفحص للمراجعة والتخزين على السيرفر.
+ * بيرجع false لو الـ endpoint مش منشور (وقتها بنكتفي برفع المستند العادي).
+ */
+export async function submitSelfieVerification(input: SelfieSubmission): Promise<boolean> {
+  const form = new FormData();
+  form.append("sessionId", input.sessionId);
+  form.append("challenge", input.challenge);
+  form.append("confidence", String(input.confidence));
+  form.append("matchedDocuments", String(input.matchedDocuments));
+  form.append("fingerprint", JSON.stringify(input.fingerprint));
+  form.append("file", input.file);
+  try {
+    await api("/rider/verification/selfie", {
+      method: "POST",
+      body: form,
+      idempotencyKey: `selfie-${input.sessionId}`,
+    });
+    return true;
+  } catch (error) {
+    if (isMissingEndpoint(error)) return false;
+    throw error;
+  }
+}
+
+/** يربط جلسة التحقق بالوجه بطلب معيّن قبل تأكيد التوزيع. */
+export async function attachOrderVerification(input: {
+  orderId: string;
+  sessionId: string;
+  verifiedAt: string;
+  hubCode?: string | undefined;
+}): Promise<boolean> {
+  try {
+    await api(`/rider/orders/${input.orderId}/verification`, {
+      method: "POST",
+      body: JSON.stringify(input),
+      idempotencyKey: `order-verify-${input.orderId}-${input.sessionId}`,
+    });
+    return true;
+  } catch (error) {
+    if (isMissingEndpoint(error)) return false;
+    throw error;
+  }
+}
+
+/* ---------------------- identity fields (v3 profile) --------------------- */
+
+/**
+ * الرقم القومي ورقم اللوحة مش جزء من عقد /rider/register الحالي، فبنكمّلهم
+ * على بروفايل المندوب عشان يظهروا في تفاصيل المندوب عند الأدمن.
+ */
+export async function updateRiderIdentity(input: {
+  nationalId?: string | undefined;
+  plateNumber?: string | undefined;
+  vehicleType?: string | undefined;
+}): Promise<boolean> {
+  const body: Record<string, unknown> = {};
+  if (input.nationalId) body["nationalId"] = input.nationalId;
+  if (input.plateNumber) {
+    body["plateNumber"] = input.plateNumber;
+    body["vehicle"] = { plateNumber: input.plateNumber, ...(input.vehicleType ? { type: input.vehicleType } : {}) };
+  }
+  if (Object.keys(body).length === 0) return true;
+  for (const path of ["/rider/profile", "/rider/me"]) {
+    try {
+      await api(path, { method: "PATCH", body: JSON.stringify(body) });
+      return true;
+    } catch (error) {
+      if (!isMissingEndpoint(error)) throw error;
+    }
+  }
+  return false;
+}

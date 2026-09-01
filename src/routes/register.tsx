@@ -58,6 +58,7 @@ function RegisterPage() {
     city: "الدقهلية",
     center: "",
     vehicle: "دراجة نارية",
+    plateNumber: "",
   });
 
   // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
@@ -93,7 +94,11 @@ function RegisterPage() {
   const selectedZone = form.center ? zoneLookup(form.center) : null;
 
   const mutation = useMutation({
-    mutationFn: () => dataSource.auth.register(form),
+    mutationFn: () =>
+      dataSource.auth.register({
+        ...form,
+        plateNumber: form.vehicle === "مشي" ? "" : form.plateNumber.trim(),
+      }),
     onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
     onError: (error) => toast.error(toAppError(error).message),
   });
@@ -164,6 +169,9 @@ function RegisterPage() {
             id="nationalId"
             dir="ltr"
             inputMode="numeric"
+            maxLength={14}
+            pattern="[0-9]{14}"
+            title="الرقم القومي 14 رقمًا"
             value={form.nationalId}
             onChange={(e) => set("nationalId")(e.target.value)}
             required
@@ -197,6 +205,24 @@ function RegisterPage() {
             </Select>
           </div>
         </div>
+        {form.vehicle !== "مشي" && (
+          <div className="space-y-1.5">
+            <Label htmlFor="plateNumber">رقم اللوحة</Label>
+            <Input
+              id="plateNumber"
+              dir="ltr"
+              placeholder="مثال: ا ب ج 1234"
+              maxLength={20}
+              value={form.plateNumber}
+              onChange={(e) => set("plateNumber")(e.target.value)}
+              required
+            />
+            <p className="text-[11px] text-muted-foreground">
+              رقم لوحة المركبة زي ما هو في الرخصة — بيظهر في تفاصيل المندوب عند الإدارة.
+            </p>
+          </div>
+        )}
+
         <div className="space-y-1.5">
           <Label>المركز التابع له في الدقهلية</Label>
           <Select value={form.center} onValueChange={set("center")}>
