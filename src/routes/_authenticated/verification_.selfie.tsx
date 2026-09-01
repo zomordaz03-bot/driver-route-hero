@@ -11,7 +11,8 @@ import { useBi } from "@/i18n/bilingual";
 import { useI18n } from "@/i18n/i18n-provider";
 import { LivenessCamera, type LivenessResult } from "@/features/verification/liveness-camera";
 import { verifySelfie } from "@/features/verification/selfie-check.functions";
-import { logLivenessAttempt, uploadDocument } from "@/data/api/rider-api";
+import { logLivenessAttempt, submitSelfieVerification, uploadDocument } from "@/data/api/rider-api";
+import { setFaceVerification } from "@/features/verification/face-verification";
 import { toAppError } from "@/data/api/client";
 import { isDemoMode } from "@/features/demo/demo-account";
 import { localStore } from "@/lib/storage";
@@ -88,11 +89,28 @@ function SelfieVerificationPage() {
         return;
       }
 
+      let source: "server" | "local" = "local";
       if (!isDemoMode()) {
         const file = new File([blob], "selfie.jpg", { type: "image/jpeg" });
+        // نبعت نتيجة الفحص + الصورة لمسار التوثيق، ولو مش منشور نرجع لرفع المستند.
+        const stored = await submitSelfieVerification({
+          sessionId: fingerprint.sessionId,
+          challenge: fingerprint.challenge,
+          confidence: verdict.confidence,
+          matchedDocuments: true,
+          fingerprint: fingerprint as unknown as Record<string, unknown>,
+          file,
+        });
+        if (stored) source = "server";
         await uploadDocument("selfie", file);
         await qc.invalidateQueries({ queryKey: ["rider", "documents"] });
       }
+      setFaceVerification({
+        sessionId: fingerprint.sessionId,
+        verifiedAt: new Date().toISOString(),
+        confidence: verdict.confidence,
+        source,
+      });
       localStore.set(ATTEMPTS_KEY, { count: 0, since: Date.now() });
       setDone(true);
       toast.success(bi("تم التحقق ورفع الصورة للمراجعة", "Verified and sent for review"));
