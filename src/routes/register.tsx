@@ -61,6 +61,20 @@ function RegisterPage() {
     vehicle: "دراجة نارية",
   });
 
+  // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
+  const hubsQuery = useQuery({
+    queryKey: ["public", "hubs"],
+    queryFn: () => fetchHubs(),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+  const remoteHubs = hubsQuery.data ?? getRemoteHubs();
+  const hubOptions: { id: string; name: string; zones: readonly string[] }[] =
+    remoteHubs.length > 0
+      ? remoteHubs.map((h) => ({ id: h.code, name: h.name, zones: h.zones.map((z) => z.name) }))
+      : DAKAHLIA_HUBS.map((h) => ({ id: h.id, name: h.name, zones: h.zones }));
+
+
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.register(form),
     onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
