@@ -62,13 +62,19 @@ function RegisterPage() {
   });
 
   // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
-  const hubsQuery = useQuery({
-    queryKey: ["public", "hubs"],
-    queryFn: () => fetchHubs(),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-  const remoteHubs = hubsQuery.data ?? getRemoteHubs();
+  const [remoteHubs, setRemoteHubs] = useState<RemoteHub[]>(() => getRemoteHubs());
+  useEffect(() => {
+    let alive = true;
+    void fetchHubs()
+      .then((hubs) => {
+        if (alive && hubs) setRemoteHubs(hubs);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const hubOptions: { id: string; name: string; zones: string[] }[] = (() => {
     const source =
       remoteHubs.length > 0
