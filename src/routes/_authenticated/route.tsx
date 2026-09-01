@@ -23,6 +23,11 @@ function AuthenticatedLayout() {
   useOrderAlerts();
   useVerificationAlerts();
 
+  // الهابات/المناطق ونموذج الأجر مملوكين للباك اند — نزامنهم مرة بعد الدخول.
+  useEffect(() => {
+    void syncRemoteConfig();
+  }, []);
+
   // A notification tapped while signed out parks its target; resume it now.
   useEffect(() => {
     const pending = takePendingDeepLink();
