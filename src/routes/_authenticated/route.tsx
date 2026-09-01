@@ -7,6 +7,7 @@ import { useVerificationAlerts } from "@/features/verification/use-verification-
 import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
 import { useSessionActivity, wipeLocalData } from "@/features/session/security";
 import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
+import { syncRemoteConfig } from "@/data/remote-config";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
