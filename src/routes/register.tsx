@@ -58,6 +58,7 @@ function RegisterPage() {
     city: "الدقهلية",
     center: "",
     vehicle: "دراجة نارية",
+    plateNumber: "",
   });
 
   // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
