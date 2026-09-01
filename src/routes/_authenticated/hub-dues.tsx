@@ -143,6 +143,18 @@ function HubDuesPage() {
                           {row.delivered ? "تم التسليم" : "قبل التسليم"}
                         </span>
                       </div>
+                      {row.zoneName ? (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          المنطقة: {row.zoneName}
+                          {row.zoneCode ? (
+                            <>
+                              {" — "}
+                              <span dir="ltr">{row.zoneCode}</span>
+                            </>
+                          ) : null}
+                        </p>
+                      ) : null}
+
                       <div className="mt-2 space-y-1 text-xs">
                         {fair ? (
                           <>
