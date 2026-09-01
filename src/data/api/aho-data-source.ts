@@ -198,6 +198,7 @@ export const ahoDataSource: DataSource = {
         city: input.city,
         vehicle: input.vehicle,
         center: input.center ?? "",
+        ...(input.plateNumber ? { plateNumber: input.plateNumber } : {}),
       });
       await requestOtpCode(phone);
       return { otpRequired: true, phone };
