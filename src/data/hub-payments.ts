@@ -104,6 +104,9 @@ export type HubDueRow = {
   orderCode: string;
   hubId: string | null;
   hubName: string | null;
+  /** المنطقة وكودها الثابت من /hubs */
+  zoneName: string | null;
+  zoneCode: string | null;
   /** المبلغ المحصَّل نقدًا من العميل والواجب توريده للهاب */
   cashCollected: number;
   /** عائد المندوب المستحق خصمه من التوريد */
@@ -147,6 +150,8 @@ export function hubDueForOrder(order: Order): HubDueRow {
     orderCode: order.code,
     hubId,
     hubName: assignment?.hubName ?? pricing.hub?.name ?? null,
+    zoneName: pricing.zoneName,
+    zoneCode: pricing.zoneCode,
     cashCollected,
     riderPayout,
     netDue: round2(Math.max(0, cashCollected - riderPayout)),
