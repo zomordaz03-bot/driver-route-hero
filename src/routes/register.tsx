@@ -171,13 +171,13 @@ function RegisterPage() {
               <SelectValue placeholder="اختر المركز" />
             </SelectTrigger>
             <SelectContent>
-              {DAKAHLIA_HUBS.map((hub) => (
+              {hubOptions.map((hub) => (
                 <div key={hub.id}>
                   <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                     هاب {hub.name}
                   </div>
                   {hub.zones.map((zone) => (
-                    <SelectItem key={zone} value={zone}>
+                    <SelectItem key={`${hub.id}-${zone}`} value={zone}>
                       {zone}
                     </SelectItem>
                   ))}
@@ -185,7 +185,13 @@ function RegisterPage() {
               ))}
             </SelectContent>
           </Select>
+          {form.center && (
+            <p className="text-[11px] text-muted-foreground">
+              كود المنطقة: <span dir="ltr">{zoneCodeForName(form.center) ?? form.center}</span>
+            </p>
+          )}
         </div>
+
 
         <div className="rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-extrabold">المستندات المطلوبة</p>
