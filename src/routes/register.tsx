@@ -72,7 +72,15 @@ function RegisterPage() {
   const hubOptions: { id: string; name: string; zones: readonly string[] }[] =
     remoteHubs.length > 0
       ? remoteHubs.map((h) => ({ id: h.code, name: h.name, zones: h.zones.map((z) => z.name) }))
-      : DAKAHLIA_HUBS.map((h) => ({ id: h.id, name: h.name, zones: h.zones }));
+      : (() => {
+          // منع تكرار نفس المنطقة تحت أكثر من هاب في القائمة المحلية.
+          const seen = new Set<string>();
+          return DAKAHLIA_HUBS.map((h) => ({
+            id: h.id,
+            name: h.name,
+            zones: h.zones.filter((z) => (seen.has(z) ? false : (seen.add(z), true))),
+          })).filter((h) => h.zones.length > 0);
+        })();
 
 
   const mutation = useMutation({
