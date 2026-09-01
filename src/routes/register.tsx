@@ -23,6 +23,8 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
+import { fetchHubs, getRemoteHubs, zoneCodeForName } from "@/data/remote-config";
+import { useQuery } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
