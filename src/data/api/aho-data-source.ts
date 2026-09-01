@@ -30,6 +30,7 @@ import {
   recordStatusEarnings,
 } from "@/data/earnings-ledger";
 import { localStore, secureStorage } from "@/lib/storage";
+import { updateRiderIdentity } from "./rider-api";
 import {
   appendStatusEvent,
   availabilityForStatus,
@@ -180,6 +181,57 @@ async function requestOtpCode(phone: string): Promise<void> {
   else localStore.set(DEV_OTP_KEY, { phone, code: String(otp) });
 }
 
+/**
+ * ترقية الحساب لمندوب. عقد `/rider/register` صارم (Zod strict) وبيرفض أي
+ * مفاتيح مش معروفة، فبنبعت البيانات الكاملة الأول (رقم قومي + لوحة) وبنعيد
+ * المحاولة بدون المفاتيح اللي بيرفضها السيرفر بدل ما التسجيل كله يفشل.
+ */
+async function registerRider(
+  pending: ReturnType<typeof getPendingRiderProfile> & object,
+): Promise<AuthTokens & { user?: RawUser }> {
+  const vehicle: Record<string, unknown> = { type: vehicleTypeCode(pending.vehicle) };
+  if (pending.plateNumber) vehicle["plateNumber"] = pending.plateNumber;
+  const payload: Record<string, unknown> = {
+    name: pending.fullName,
+    city: pending.city,
+    ...(pending.center ? { zone: pending.center } : {}),
+    ...(pending.nationalId ? { nationalId: pending.nationalId } : {}),
+    vehicle,
+  };
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await api<AuthTokens & { user?: RawUser }>("/rider/register", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].map((m) => m[1]!);
+      const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
+        ? rejected
+        : [];
+      if (unknownKeys.length === 0) throw error;
+      let stripped = false;
+      for (const key of unknownKeys) {
+        if (key in payload) {
+          delete payload[key];
+          stripped = true;
+        }
+        if (key in vehicle) {
+          delete vehicle[key];
+          stripped = true;
+        }
+      }
+      if (!stripped) throw error;
+    }
+  }
+  return api<AuthTokens & { user?: RawUser }>("/rider/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export const ahoDataSource: DataSource = {
   auth: {
     async login({ phone }) {
@@ -223,16 +275,14 @@ export const ahoDataSource: DataSource = {
       // ترقية الحساب لمندوب بعد تأكيد الرقم لو المستخدم جاي من شاشة التسجيل.
       const pending = getPendingRiderProfile(phone);
       if (pending && !RIDER_ROLES.includes(roleOf(user))) {
-        const upgraded = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
-          method: "POST",
-          body: JSON.stringify({
-            name: pending.fullName,
-            city: pending.city,
-            ...(pending.center ? { zone: pending.center } : {}),
-            vehicle: { type: vehicleTypeCode(pending.vehicle) },
-          }),
-        });
+        const upgraded = await registerRider(pending);
         setTokens(upgraded);
+        // الرقم القومي ورقم اللوحة بيتكملوا على البروفايل عشان يظهروا للأدمن.
+        await updateRiderIdentity({
+          nationalId: pending.nationalId,
+          plateNumber: pending.plateNumber,
+          vehicleType: vehicleTypeCode(pending.vehicle),
+        }).catch(() => false);
         accessToken = upgraded.accessToken ?? accessToken;
         user = upgraded.user ?? (await currentUser());
         clearPendingRiderProfile();
