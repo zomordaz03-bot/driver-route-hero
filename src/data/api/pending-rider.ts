@@ -16,6 +16,7 @@ export type PendingRiderProfile = {
   city: string;
   vehicle: string;
   center: string;
+  plateNumber?: string;
 };
 
 /** الأنواع اللي بيقبلها الباك اند في vehicle.type */
