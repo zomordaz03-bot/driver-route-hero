@@ -38,7 +38,12 @@ import {
   nextStatus,
 } from "@/features/orders/order-flow";
 import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
-import { zoneLookup } from "@/data/remote-config";
+import {
+  clearPendingRiderProfile,
+  getPendingRiderProfile,
+  setPendingRiderProfile,
+  vehicleTypeCode,
+} from "./pending-rider";
 
 const PAGE_SIZE = 8;
 const AVAILABILITY_KEY = "driver.availability";
@@ -183,29 +188,21 @@ export const ahoDataSource: DataSource = {
       throw new AppError("otp_required", "validation");
     },
     async register(input) {
-      const { phone, center } = input;
-      // v3: التسجيل بيقبل اسم المنطقة العربي أو الكود الثابت من /hubs.
-      const zone = center ? zoneLookup(center) : null;
-      try {
-        await api("/auth/rider/register", {
-          method: "POST",
-          body: JSON.stringify({
-            fullName: input.fullName,
-            phone,
-            nationalId: input.nationalId,
-            city: input.city,
-            vehicle: input.vehicle,
-            ...(center ? { zone: center } : {}),
-            ...(zone ? { zoneCode: zone.zoneCode, hubCode: zone.hubCode } : {}),
-          }),
-        });
-
-      } catch (error) {
-        if (!isMissingEndpoint(error)) throw error;
-      }
+      const { phone } = input;
+      // العقد الحقيقي: /rider/register محمي بالتوكن، فبنطلب الكود الأول
+      // ونحفظ الملف محليًا لحد ما يتأكد الرقم، وبعدها نرقّي الحساب لمندوب.
+      setPendingRiderProfile({
+        fullName: input.fullName,
+        phone,
+        nationalId: input.nationalId,
+        city: input.city,
+        vehicle: input.vehicle,
+        center: input.center ?? "",
+      });
       await requestOtpCode(phone);
       return { otpRequired: true, phone };
     },
+
     async requestOtp({ phone }) {
       await requestOtpCode(phone);
       return { otpRequired: true, phone };
@@ -217,26 +214,50 @@ export const ahoDataSource: DataSource = {
       });
       // The backend may return bearer tokens, or set httpOnly session cookies only.
       setTokens(tokens);
-      const user = tokens.user ?? (await currentUser());
+      let accessToken = tokens.accessToken;
+      let user = tokens.user ?? (await currentUser());
+      const RIDER_ROLES = ["rider", "driver", "captain", "delivery", "courier"];
+      const roleOf = (u: RawUser) => (typeof u.role === "string" ? u.role.toLowerCase() : "");
+
+      // ترقية الحساب لمندوب بعد تأكيد الرقم لو المستخدم جاي من شاشة التسجيل.
+      const pending = getPendingRiderProfile(phone);
+      if (pending && !RIDER_ROLES.includes(roleOf(user))) {
+        const upgraded = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
+          method: "POST",
+          body: JSON.stringify({
+            name: pending.fullName,
+            city: pending.city,
+            ...(pending.center ? { zone: pending.center } : {}),
+            vehicle: { type: vehicleTypeCode(pending.vehicle) },
+          }),
+        });
+        setTokens(upgraded);
+        accessToken = upgraded.accessToken ?? accessToken;
+        user = upgraded.user ?? (await currentUser());
+        clearPendingRiderProfile();
+      } else if (pending) {
+        clearPendingRiderProfile();
+      }
+
       // Backends label the delivery role differently; accept every known alias
       // and only reject an account that is clearly a customer/merchant one.
-      const RIDER_ROLES = ["rider", "driver", "captain", "delivery", "courier"];
-      const role = typeof user.role === "string" ? user.role.toLowerCase() : "";
+      const role = roleOf(user);
       if (role && !RIDER_ROLES.includes(role)) {
         clearTokens();
         throw new AppError(
           `هذا الرقم مسجّل كحساب ${role === "customer" ? "عميل" : role} وليس مندوبًا. ` +
-            "اطلب من إدارة أهو تحويل الرقم إلى حساب مندوب (role = rider) ثم أعد تسجيل الدخول.",
+            "سجّل من شاشة «تسجيل مندوب جديد» أو اطلب من إدارة أهو تحويل الرقم لحساب مندوب.",
           "auth",
         );
       }
-      const token = tokens.accessToken ?? "cookie-session";
+      const token = accessToken ?? "cookie-session";
       secureStorage.setToken(token);
       return {
         token,
         driver: mapDriver(user, getAvailability()),
       };
     },
+
     async requestPasswordReset({ phone }) {
       await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
       return { sent: true };
