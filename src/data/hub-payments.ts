@@ -65,19 +65,27 @@ export function hubPayment(hubId: string | null | undefined): HubPaymentProfile 
   if (!hubId) return null;
   const local = HUB_PAYMENTS.find((h) => h.hubId === hubId) ?? null;
   if (!local) return null;
-  // نقطة التوريد اللي ضبطتها الإدارة على السيرفر لها الأولوية.
+  // بيانات الهاب اللي ضبطتها الإدارة على السيرفر لها الأولوية.
   const remote = remoteHubPoint(hubId);
   if (!remote) return local;
+  const methods = remote.methods?.filter((m): m is PaymentMethodCode =>
+    ["cash", "card", "instapay", "wallet"].includes(m),
+  );
   return {
     ...local,
-    point: {
-      name: remote.point.name || local.point.name,
-      address: remote.point.address || local.point.address,
-      phone: remote.point.phone || local.point.phone,
-    },
+    point: remote.point
+      ? {
+          name: remote.point.name || local.point.name,
+          address: remote.point.address || local.point.address,
+          phone: remote.point.phone || local.point.phone,
+        }
+      : local.point,
+    methods: methods && methods.length > 0 ? methods : local.methods,
     instapay: remote.instapay || local.instapay,
+    cutoff: remote.cutoff || local.cutoff,
   };
 }
+
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethodCode, string> = {
   cash: "نقدي",
@@ -96,6 +104,9 @@ export type HubDueRow = {
   orderCode: string;
   hubId: string | null;
   hubName: string | null;
+  /** المنطقة وكودها الثابت من /hubs */
+  zoneName: string | null;
+  zoneCode: string | null;
   /** المبلغ المحصَّل نقدًا من العميل والواجب توريده للهاب */
   cashCollected: number;
   /** عائد المندوب المستحق خصمه من التوريد */
@@ -139,6 +150,8 @@ export function hubDueForOrder(order: Order): HubDueRow {
     orderCode: order.code,
     hubId,
     hubName: assignment?.hubName ?? pricing.hub?.name ?? null,
+    zoneName: pricing.zoneName,
+    zoneCode: pricing.zoneCode,
     cashCollected,
     riderPayout,
     netDue: round2(Math.max(0, cashCollected - riderPayout)),

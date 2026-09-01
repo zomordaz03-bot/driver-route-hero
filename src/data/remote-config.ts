@@ -32,7 +32,30 @@ export type RemoteHub = {
   zones: RemoteZone[];
   point?: { name: string; address: string; phone: string } | undefined;
   instapay?: string | undefined;
+  /** طرق الدفع المقبولة في الهاب كما ضبطتها الإدارة */
+  methods?: string[] | undefined;
+  /** آخر ميعاد لتوريد النقدية */
+  cashCutoff?: string | undefined;
 };
+
+/** أكواد الهابات محليًا مقابل أكواد السيرفر */
+const HUB_ALIASES: Record<string, string> = {
+  "meet-ghamr": "mit-ghamr",
+  "mit-ghamr": "meet-ghamr",
+  "minyet-el-nasr": "minyat-el-nasr",
+  "minyat-el-nasr": "minyet-el-nasr",
+  "el-manzala": "manzala",
+  manzala: "el-manzala",
+};
+
+/** يرجّع الهاب من الكود المحلي أو كود السيرفر */
+export function findRemoteHub(hubCode: string | null | undefined): RemoteHub | null {
+  if (!hubCode) return null;
+  const hubs = getRemoteHubs();
+  const alias = HUB_ALIASES[hubCode];
+  return hubs.find((h) => h.code === hubCode) ?? hubs.find((h) => h.code === alias) ?? null;
+}
+
 
 const str = (v: unknown, fallback = "") =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : fallback;
@@ -56,46 +79,83 @@ export function getRemoteHubs(): RemoteHub[] {
 
 /** بيانات نقطة التوريد لهاب معيّن كما ضبطتها الإدارة على السيرفر */
 export function remoteHubPoint(hubCode: string | null | undefined) {
-  if (!hubCode) return null;
-  const hub = getRemoteHubs().find((h) => h.code === hubCode);
-  if (!hub?.point) return null;
-  return { point: hub.point, instapay: hub.instapay ?? null };
+  const hub = findRemoteHub(hubCode);
+  if (!hub) return null;
+  return {
+    point: hub.point ?? null,
+    instapay: hub.instapay ?? null,
+    methods: hub.methods ?? null,
+    cutoff: hub.cashCutoff ?? null,
+  };
 }
 
 /** كود المنطقة الثابت من اسمها العربي — يُرسل مع تسجيل المندوب */
 export function zoneCodeForName(name: string): string | null {
+  return zoneLookup(name)?.zoneCode ?? null;
+}
+
+/** المنطقة + الهاب التابع لها من بيانات السيرفر */
+export function zoneLookup(
+  name: string,
+): { zoneCode: string; zoneName: string; hubCode: string; hubName: string } | null {
   for (const hub of getRemoteHubs()) {
-    const zone = hub.zones.find((z) => z.name === name);
-    if (zone) return zone.code;
+    const zone = hub.zones.find((z) => z.name === name || z.code === name);
+    if (zone) {
+      return { zoneCode: zone.code, zoneName: zone.name, hubCode: hub.code, hubName: hub.name };
+    }
   }
   return null;
 }
 
+/** كل المناطق المزامَنة (لقوائم الاختيار) */
+export function remoteZones(): RemoteZone[] {
+  return getRemoteHubs().flatMap((h) => h.zones);
+}
+
+function mapZone(z: unknown, hubCode: string): RemoteZone {
+  // الباك اند بيرجّع المناطق كنصوص (اسم = كود) أو ككائنات فيها code.
+  if (typeof z === "string") {
+    return { code: z, name: z, hubCode, distanceFromHubKm: 0 };
+  }
+  const raw = (z ?? {}) as Record<string, unknown>;
+  const name = str(raw["nameAr"] ?? raw["name"]);
+  return {
+    code: str(raw["code"] ?? raw["zoneCode"] ?? raw["_id"] ?? raw["id"], name),
+    name,
+    hubCode,
+    distanceFromHubKm: num(raw["distanceFromHubKm"] ?? raw["distanceKm"], 0),
+  };
+}
+
 function mapHub(raw: Record<string, unknown>): RemoteHub {
-  const point = (raw["paymentPoint"] ?? raw["point"]) as Record<string, unknown> | undefined;
-  const zones = Array.isArray(raw["zones"]) ? (raw["zones"] as Record<string, unknown>[]) : [];
-  const code = str(raw["code"] ?? raw["hubCode"] ?? raw["_id"] ?? raw["id"]);
+  const point = (raw["paymentPoint"] ?? raw["point"]) as Record<string, unknown> | null | undefined;
+  const zones = Array.isArray(raw["zones"]) ? (raw["zones"] as unknown[]) : [];
+  const code = str(raw["code"] ?? raw["hubCode"] ?? raw["id"] ?? raw["_id"]);
+  const radius = raw["radiusKm"] ?? raw["radius"];
+  const radiusKm = Array.isArray(radius) ? num(radius[1], 15) : num(radius, 15);
+  const methods = Array.isArray(raw["paymentMethods"])
+    ? (raw["paymentMethods"] as unknown[]).map((m) => str(m)).filter(Boolean)
+    : undefined;
   return {
     code,
     name: str(raw["nameAr"] ?? raw["name"], code),
-    radiusKm: num(raw["radiusKm"] ?? raw["radius"], 15),
+    radiusKm,
     handoverLimitKm: num(raw["handoverLimitKm"] ?? raw["handoverLimit"], 25),
-    zones: zones.map((z) => ({
-      code: str(z["code"] ?? z["zoneCode"] ?? z["_id"] ?? z["id"]),
-      name: str(z["nameAr"] ?? z["name"]),
-      hubCode: code,
-      distanceFromHubKm: num(z["distanceFromHubKm"] ?? z["distanceKm"], 0),
-    })),
-    point: point
-      ? {
-          name: str(point["name"]),
-          address: str(point["address"]),
-          phone: str(point["phone"]),
-        }
-      : undefined,
-    instapay: str(raw["instapay"] ?? (point?.["instapay"] ?? "")) || undefined,
+    zones: zones.map((z) => mapZone(z, code)).filter((z) => z.name),
+    point:
+      point && str(point["name"])
+        ? {
+            name: str(point["name"]),
+            address: str(point["address"]),
+            phone: str(point["phone"]),
+          }
+        : undefined,
+    instapay: str(raw["instapay"] ?? point?.["instapay"] ?? "") || undefined,
+    methods: methods && methods.length > 0 ? methods : undefined,
+    cashCutoff: str(raw["cashCutoff"] ?? raw["cutoff"] ?? "") || undefined,
   };
 }
+
 
 /** GET /hubs — العقد العام للهابات و19 منطقة */
 export async function fetchHubs(): Promise<RemoteHub[] | null> {

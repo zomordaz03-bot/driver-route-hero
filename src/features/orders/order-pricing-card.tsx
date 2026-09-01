@@ -54,6 +54,19 @@ export function OrderPricingCard({ order }: { order: Order }) {
         </Cell>
       </div>
 
+      {pricing.zoneName ? (
+        <p className="text-center text-[11px] text-muted-foreground">
+          المنطقة: {pricing.zoneName}
+          {pricing.zoneCode ? (
+            <>
+              {" — "}
+              <span dir="ltr">{pricing.zoneCode}</span>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+
       {pricing.outOfRange ? (
         <p className="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
           المسافة أكثر من 25 كم — الطلب خارج نطاق الهاب ويُحوَّل للهاب التالي.

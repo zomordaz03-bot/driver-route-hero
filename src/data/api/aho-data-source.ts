@@ -38,7 +38,7 @@ import {
   nextStatus,
 } from "@/features/orders/order-flow";
 import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
-import { zoneCodeForName } from "@/data/remote-config";
+import { zoneLookup } from "@/data/remote-config";
 
 const PAGE_SIZE = 8;
 const AVAILABILITY_KEY = "driver.availability";
@@ -185,7 +185,7 @@ export const ahoDataSource: DataSource = {
     async register(input) {
       const { phone, center } = input;
       // v3: التسجيل بيقبل اسم المنطقة العربي أو الكود الثابت من /hubs.
-      const zoneCode = center ? zoneCodeForName(center) : null;
+      const zone = center ? zoneLookup(center) : null;
       try {
         await api("/auth/rider/register", {
           method: "POST",
@@ -195,9 +195,11 @@ export const ahoDataSource: DataSource = {
             nationalId: input.nationalId,
             city: input.city,
             vehicle: input.vehicle,
-            ...(zoneCode ? { zoneCode } : center ? { zone: center } : {}),
+            ...(center ? { zone: center } : {}),
+            ...(zone ? { zoneCode: zone.zoneCode, hubCode: zone.hubCode } : {}),
           }),
         });
+
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
       }

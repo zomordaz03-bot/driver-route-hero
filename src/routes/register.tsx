@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
+import { fetchHubs, getRemoteHubs, zoneCodeForName, type RemoteHub } from "@/data/remote-config";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -58,6 +59,36 @@ function RegisterPage() {
     center: "",
     vehicle: "دراجة نارية",
   });
+
+  // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
+  const [remoteHubs, setRemoteHubs] = useState<RemoteHub[]>(() => getRemoteHubs());
+  useEffect(() => {
+    let alive = true;
+    void fetchHubs()
+      .then((hubs) => {
+        if (alive && hubs) setRemoteHubs(hubs);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const hubOptions: { id: string; name: string; zones: string[] }[] = (() => {
+    const source =
+      remoteHubs.length > 0
+        ? remoteHubs.map((h) => ({ id: h.code, name: h.name, zones: h.zones.map((z) => z.name) }))
+        : DAKAHLIA_HUBS.map((h) => ({ id: h.id, name: h.name, zones: [...h.zones] }));
+    // منع تكرار نفس المنطقة تحت أكثر من هاب (قيم Select لازم تكون فريدة).
+    const seen = new Set<string>();
+    return source
+      .map((h) => ({
+        ...h,
+        zones: h.zones.filter((z) => (seen.has(z) ? false : (seen.add(z), true))),
+      }))
+      .filter((h) => h.zones.length > 0);
+  })();
+
 
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.register(form),
@@ -171,13 +202,13 @@ function RegisterPage() {
               <SelectValue placeholder="اختر المركز" />
             </SelectTrigger>
             <SelectContent>
-              {DAKAHLIA_HUBS.map((hub) => (
+              {hubOptions.map((hub) => (
                 <div key={hub.id}>
                   <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                     هاب {hub.name}
                   </div>
                   {hub.zones.map((zone) => (
-                    <SelectItem key={zone} value={zone}>
+                    <SelectItem key={`${hub.id}-${zone}`} value={zone}>
                       {zone}
                     </SelectItem>
                   ))}
@@ -185,7 +216,13 @@ function RegisterPage() {
               ))}
             </SelectContent>
           </Select>
+          {form.center && (
+            <p className="text-[11px] text-muted-foreground">
+              كود المنطقة: <span dir="ltr">{zoneCodeForName(form.center) ?? form.center}</span>
+            </p>
+          )}
         </div>
+
 
         <div className="rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-extrabold">المستندات المطلوبة</p>
