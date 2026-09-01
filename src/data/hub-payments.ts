@@ -6,6 +6,7 @@
 import { isSalaryMode } from "./compensation-mode";
 import { localStore } from "@/lib/storage";
 import { DAKAHLIA_HUBS } from "./dakahlia-zones";
+import { remoteHubPoint } from "./remote-config";
 import { getAssignment } from "./dispatch-store";
 import { priceOrder } from "./order-pricing";
 import { computeOrderEarnings } from "./earnings-ledger";
