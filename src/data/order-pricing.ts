@@ -40,8 +40,11 @@ const HANDOFF_FEE = 10;
 
 const roundHalf = (n: number) => Math.round(n * 2) / 2;
 
-/** استخراج المركز/المنطقة من نص العنوان */
+/** استخراج المركز/المنطقة من نص العنوان — مناطق السيرفر أولًا */
 export function zoneNameFromAddress(address: string): string | null {
+  for (const zone of remoteZones()) {
+    if (address.includes(zone.name)) return zone.name;
+  }
   for (const hub of DAKAHLIA_HUBS) {
     for (const zone of hub.zones) {
       if (address.includes(zone)) return zone;
@@ -51,12 +54,25 @@ export function zoneNameFromAddress(address: string): string | null {
 }
 
 /** الهاب المسؤول عن الطلب اعتمادًا على عنوان الاستلام */
-export function hubForOrder(order: Order): { hub: RegionalHub | null; zoneName: string | null } {
+export function hubForOrder(order: Order): {
+  hub: RegionalHub | null;
+  zoneName: string | null;
+  zoneCode: string | null;
+} {
   const zoneName =
     zoneNameFromAddress(order.store.address) ?? zoneNameFromAddress(order.customer.address);
-  if (!zoneName) return { hub: null, zoneName: null };
-  return { hub: DAKAHLIA_HUBS.find((h) => h.zones.includes(zoneName)) ?? null, zoneName };
+  if (!zoneName) return { hub: null, zoneName: null, zoneCode: null };
+  const remote = zoneLookup(zoneName);
+  const hub =
+    (remote
+      ? (DAKAHLIA_HUBS.find((h) => h.id === remote.hubCode) ??
+        DAKAHLIA_HUBS.find((h) => h.name === remote.hubName))
+      : null) ??
+    DAKAHLIA_HUBS.find((h) => h.zones.includes(zoneName)) ??
+    null;
+  return { hub, zoneName, zoneCode: remote?.zoneCode ?? null };
 }
+
 
 /** التسعير التلقائي الكامل للطلب */
 export function priceOrder(order: Order): OrderPricing {
