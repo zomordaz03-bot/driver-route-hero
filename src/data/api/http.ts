@@ -113,6 +113,17 @@ const INTEGRATION_MESSAGES: Record<string, string> = {
   RIDER_OFFLINE: "لازم تكون أونلاين علشان تستقبل الطلبات",
   NOT_ASSIGNED: "الطلب ده مش مُسند ليك",
   OUT_OF_ZONE: "الطلب خارج منطقة عملك",
+  // handover 2026-09-01 (hubs/zones + rider v3)
+  PROOF_REQUIRED: "لازم ترفع صورة الإثبات قبل ما تكمل الخطوة دي",
+  OUT_OF_SERVICE_RANGE: "الطلب خارج نطاق الخدمة (أكثر من 25 كم)",
+  HUB_MISMATCH: "الطلب تابع لهاب تاني مش الهاب بتاعك",
+  VERIFICATION_PROVIDER_UNAVAILABLE:
+    "خدمة التحقق من الصورة غير متاحة حاليًا، جرّب تاني بعد شوية",
+  LIVENESS_FAILED: "فشل التحقق من الصورة الحية، جرّب في إضاءة أفضل",
+  FACE_MATCH_FAILED: "الصورة الشخصية مش مطابقة لصورة البطاقة",
+  PHOTO_REUSED: "الصورة دي مستخدمة قبل كده، لازم تصوير جديد",
+  DUES_ALREADY_SETTLED: "المبلغ ده اتورد للهاب بالفعل",
+  PAYOUT_NOT_READY: "دورة الصرف لسه ما اتقفلتش",
 };
 
 /** Maps the backend machine code (section 11 of the spec) to the app error kind. */
