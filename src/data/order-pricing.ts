@@ -12,12 +12,15 @@ import {
   type RegionalHub,
 } from "./dakahlia-zones";
 import { isFreeDelivery } from "./compensation-mode";
+import { remoteZones, zoneLookup } from "./remote-config";
 import type { Order } from "./types";
 
 export type OrderPricing = {
   hub: RegionalHub | null;
   /** المنطقة (المركز) المستخرجة من عنوان الاستلام */
   zoneName: string | null;
+  /** كود المنطقة الثابت من /hubs (لو اتزامن) */
+  zoneCode: string | null;
   tier: DeliveryZoneTier;
   distanceKm: number;
   /** رسوم النطاق الأساسية */
@@ -76,7 +79,7 @@ export function hubForOrder(order: Order): {
 
 /** التسعير التلقائي الكامل للطلب */
 export function priceOrder(order: Order): OrderPricing {
-  const { hub, zoneName } = hubForOrder(order);
+  const { hub, zoneName, zoneCode } = hubForOrder(order);
   const distanceKm = Math.max(0, order.distanceKm);
   const tier = zoneForDistance(distanceKm);
   const outOfRange = distanceKm >= HANDOFF_DISTANCE_KM || tier.code === "OUT";
@@ -85,6 +88,7 @@ export function priceOrder(order: Order): OrderPricing {
     return {
       hub,
       zoneName,
+      zoneCode,
       tier,
       distanceKm,
       baseFee: 0,
@@ -115,6 +119,7 @@ export function priceOrder(order: Order): OrderPricing {
   return {
     hub,
     zoneName,
+    zoneCode,
     tier,
     distanceKm,
     baseFee,
