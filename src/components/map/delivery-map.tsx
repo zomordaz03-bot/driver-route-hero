@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 import type { GeoPoint } from "@/data/types";
 import { fetchRoute, type RoutePath } from "@/features/navigation/geo";
+import { getMapToken } from "@/features/navigation/map-token.functions";
 
 /**
- * Browser-only interactive delivery map.
- * Must be loaded lazily behind <ClientOnly> — Leaflet touches window at import time.
+ * Browser-only interactive delivery map (Mapbox GL).
+ * Must be loaded lazily behind <ClientOnly> — mapbox-gl touches window at import time.
+ * Without a Mapbox token it degrades to an OSM raster style so navigation never breaks.
  */
 
 const SVG = {
@@ -19,34 +20,24 @@ const SVG = {
     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-9h3"/><path d="M5 8h5"/></svg>',
 };
 
-function pinIcon(background: string, glyph: string) {
-  return L.divIcon({
-    className: "",
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:${background};color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28);border:2px solid #fff">${glyph}</div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-  });
-}
+const OSM_STYLE: mapboxgl.StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: "raster",
+      tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "© OpenStreetMap",
+    },
+  },
+  layers: [{ id: "osm", type: "raster", source: "osm" }],
+};
 
-const storeIcon = pinIcon("#F59E0B", SVG.store);
-const customerIcon = pinIcon("#1D4ED8", SVG.home);
-const driverIcon = pinIcon("#16a34a", SVG.driver);
-
-function FitBounds({ points, follow }: { points: GeoPoint[]; follow: GeoPoint | null }) {
-  const map = useMap();
-  const fitted = useRef(false);
-
-  useEffect(() => {
-    if (fitted.current || points.length === 0) return;
-    fitted.current = true;
-    map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40] });
-  }, [map, points]);
-
-  useEffect(() => {
-    if (follow) map.panTo([follow.lat, follow.lng], { animate: true });
-  }, [map, follow]);
-
-  return null;
+function pinElement(background: string, glyph: string) {
+  const el = document.createElement("div");
+  el.style.cssText = `display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:${background};color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28);border:2px solid #fff`;
+  el.innerHTML = glyph;
+  return el;
 }
 
 export type DeliveryMapProps = {
@@ -67,7 +58,67 @@ export default function DeliveryMap({
   followDriver,
   onRoute,
 }: DeliveryMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
+  const fittedRef = useRef(false);
+  const [ready, setReady] = useState(false);
   const [route, setRoute] = useState<RoutePath | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void getMapToken()
+      .then((result) => alive && setToken(result.token ?? ""))
+      .catch(() => alive && setToken(""));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // --- map bootstrap (once the token lookup resolved, empty string = no token)
+  useEffect(() => {
+    if (token === null || !containerRef.current || mapRef.current) return;
+    const center = driver ?? store ?? customer;
+    if (token) mapboxgl.accessToken = token;
+    const map = new mapboxgl.Map({
+      container: containerRef.current,
+      style: token ? "mapbox://styles/mapbox/streets-v12" : OSM_STYLE,
+      center: [center.lng, center.lat],
+      zoom: 14,
+      attributionControl: false,
+    });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
+    map.on("load", () => {
+      map.addSource("route", {
+        type: "geojson",
+        data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
+      });
+      map.addLayer({
+        id: "route-halo",
+        type: "line",
+        source: "route",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#1D4ED8", "line-width": 10, "line-opacity": 0.25 },
+      });
+      map.addLayer({
+        id: "route-line",
+        type: "line",
+        source: "route",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#1D4ED8", "line-width": 5 },
+      });
+      setReady(true);
+    });
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = {};
+      setReady(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const waypoints = useMemo(() => {
     const points: GeoPoint[] = [];
@@ -88,35 +139,57 @@ export default function DeliveryMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(waypoints)]);
 
-  const line = route ? route.points.map((p) => [p.lat, p.lng] as [number, number]) : [];
-  const center = driver ?? store ?? customer;
-  const markers = [driver, store, customer].filter(Boolean) as GeoPoint[];
+  // --- markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const spec: [string, GeoPoint | null, string, string][] = [
+      ["store", toStore ? store : store, "#F59E0B", SVG.store],
+      ["customer", customer, "#1D4ED8", SVG.home],
+      ["driver", driver, "#16a34a", SVG.driver],
+    ];
+    for (const [key, point, color, glyph] of spec) {
+      const existing = markersRef.current[key];
+      if (!point) {
+        existing?.remove();
+        delete markersRef.current[key];
+        continue;
+      }
+      if (existing) existing.setLngLat([point.lng, point.lat]);
+      else
+        markersRef.current[key] = new mapboxgl.Marker({ element: pinElement(color, glyph) })
+          .setLngLat([point.lng, point.lat])
+          .addTo(map);
+    }
+  }, [ready, store, customer, driver, toStore]);
 
-  return (
-    <MapContainer
-      center={[center.lat, center.lng]}
-      zoom={14}
-      scrollWheelZoom
-      className="h-full w-full"
-      attributionControl={false}
-    >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
-      {route && route.points.length > 1 ? (
-        <>
-          <Polyline
-            positions={line}
-            pathOptions={{ color: "#1D4ED8", weight: 7, opacity: 0.25 }}
-          />
-          <Polyline
-            positions={line}
-            pathOptions={{ color: "#1D4ED8", weight: 4 }}
-          />
-        </>
-      ) : null}
-      {store ? <Marker position={[store.lat, store.lng]} icon={storeIcon} /> : null}
-      <Marker position={[customer.lat, customer.lng]} icon={customerIcon} />
-      {driver ? <Marker position={[driver.lat, driver.lng]} icon={driverIcon} /> : null}
-      <FitBounds points={markers} follow={followDriver ? driver : null} />
-    </MapContainer>
-  );
+  // --- route line + initial fit
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const coords = (route?.points ?? []).map((p) => [p.lng, p.lat] as [number, number]);
+    const source = map.getSource("route") as mapboxgl.GeoJSONSource | undefined;
+    source?.setData({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "LineString", coordinates: coords },
+    });
+    if (!fittedRef.current && coords.length > 1) {
+      fittedRef.current = true;
+      const bounds = coords.reduce(
+        (acc, c) => acc.extend(c),
+        new mapboxgl.LngLatBounds(coords[0], coords[0]),
+      );
+      map.fitBounds(bounds, { padding: 48, duration: 600 });
+    }
+  }, [ready, route]);
+
+  // --- follow the driver while navigating
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !followDriver || !driver) return;
+    map.easeTo({ center: [driver.lng, driver.lat], duration: 800 });
+  }, [ready, followDriver, driver]);
+
+  return <div ref={containerRef} className="h-full w-full" />;
 }
