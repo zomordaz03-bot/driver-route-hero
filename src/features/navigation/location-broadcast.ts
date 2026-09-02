@@ -24,6 +24,9 @@ type QueuedPing = {
   heading?: number;
   speed?: number;
   accuracy?: number;
+  etaMinutes?: number;
+  distanceKm?: number;
+  leg?: "pickup" | "dropoff";
   at: string;
 };
 
@@ -63,7 +66,14 @@ export async function publishLocation(ping: QueuedPing): Promise<void> {
 export function useLocationBroadcast(
   orderId: string | undefined,
   position: GeoPoint | null,
-  options: { enabled: boolean; heading?: number | null; accuracy?: number | null },
+  options: {
+    enabled: boolean;
+    heading?: number | null;
+    accuracy?: number | null;
+    etaMinutes?: number | null;
+    distanceKm?: number | null;
+    leg?: "pickup" | "dropoff";
+  },
 ) {
   const lastSent = useRef<{ point: GeoPoint; at: number } | null>(null);
 
@@ -83,9 +93,21 @@ export function useLocationBroadcast(
       ...(orderId ? { orderId } : {}),
       ...(typeof options.heading === "number" ? { heading: options.heading } : {}),
       ...(typeof options.accuracy === "number" ? { accuracy: options.accuracy } : {}),
+      ...(typeof options.etaMinutes === "number" ? { etaMinutes: options.etaMinutes } : {}),
+      ...(typeof options.distanceKm === "number" ? { distanceKm: options.distanceKm } : {}),
+      ...(options.leg ? { leg: options.leg } : {}),
       at: new Date(now).toISOString(),
     });
-  }, [position, options.enabled, options.heading, options.accuracy, orderId]);
+  }, [
+    position,
+    options.enabled,
+    options.heading,
+    options.accuracy,
+    options.etaMinutes,
+    options.distanceKm,
+    options.leg,
+    orderId,
+  ]);
 
   // Drain whatever piled up while the connection was down.
   useEffect(() => {
