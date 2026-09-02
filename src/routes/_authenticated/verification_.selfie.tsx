@@ -91,18 +91,17 @@ function SelfieVerificationPage() {
 
       let source: "server" | "local" = "local";
       if (!isDemoMode()) {
-        const file = new File([blob], "selfie.jpg", { type: "image/jpeg" });
-        // نبعت نتيجة الفحص + الصورة لمسار التوثيق، ولو مش منشور نرجع لرفع المستند.
+        // عقد 2026-09-02: اللقطات الثلاث بتتبعت لمسار التحقق الحي فقط،
+        // وممنوع رفع السيلفي على مسار المستندات العادي.
         const stored = await submitSelfieVerification({
           sessionId: fingerprint.sessionId,
           challenge: fingerprint.challenge,
           confidence: verdict.confidence,
           matchedDocuments: true,
           fingerprint: fingerprint as unknown as Record<string, unknown>,
-          file,
+          frames,
         });
         if (stored) source = "server";
-        await uploadDocument("selfie", file);
         await qc.invalidateQueries({ queryKey: ["rider", "documents"] });
       }
       setFaceVerification({
