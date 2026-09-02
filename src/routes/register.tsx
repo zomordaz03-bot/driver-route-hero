@@ -48,6 +48,9 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
 
 // مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
 
+// اللوحة مطلوبة للموتوسيكل والسيارة فقط (عقد الباك اند 2026-09-02).
+const PLATE_VEHICLES = ["دراجة نارية", "سيارة"];
+
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -97,7 +100,7 @@ function RegisterPage() {
     mutationFn: () =>
       dataSource.auth.register({
         ...form,
-        plateNumber: form.vehicle === "مشي" ? "" : form.plateNumber.trim(),
+        plateNumber: PLATE_VEHICLES.includes(form.vehicle) ? form.plateNumber.trim() : "",
       }),
     onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
     onError: (error) => toast.error(toAppError(error).message),
@@ -205,7 +208,7 @@ function RegisterPage() {
             </Select>
           </div>
         </div>
-        {form.vehicle !== "مشي" && (
+        {PLATE_VEHICLES.includes(form.vehicle) && (
           <div className="space-y-1.5">
             <Label htmlFor="plateNumber">رقم اللوحة</Label>
             <Input

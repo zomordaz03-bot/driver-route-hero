@@ -79,6 +79,8 @@ function VerificationPage() {
     if (queued.length === 0) return;
     void (async () => {
       for (const item of queued) {
+        // السيلفي ليه مسار تحقق حي مخصص، وممنوع يترفع كمستند عادي.
+        if (item.type === "selfie") continue;
         try {
           await uploadDocument(item.type, item.file);
         } catch (error) {
@@ -180,7 +182,7 @@ function VerificationPage() {
                 )}
               </span>
               <span className="flex-1">
-                <span className="block text-sm font-semibold">{bi(ar, en)}</span>
+                <span className="block text-sm font-semibold">{bi(doc.labelAr ?? ar, en)}</span>
                 {doc.rejectionReason ? (
                   <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
                 ) : null}

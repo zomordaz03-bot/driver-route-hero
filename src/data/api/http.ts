@@ -124,6 +124,12 @@ const INTEGRATION_MESSAGES: Record<string, string> = {
   PHOTO_REUSED: "الصورة دي مستخدمة قبل كده، لازم تصوير جديد",
   DUES_ALREADY_SETTLED: "المبلغ ده اتورد للهاب بالفعل",
   PAYOUT_NOT_READY: "دورة الصرف لسه ما اتقفلتش",
+  // handover 2026-09-02 (rider signup + documents)
+  NATIONAL_ID_IN_USE: "الرقم القومي ده مسجّل بالفعل لمندوب تاني",
+  USE_LIVENESS_ENDPOINT: "الصورة الشخصية لازم تتصور من الكاميرا الحية مش رفع ملف",
+  REFERENCES_REQUIRED: "ارفع البطاقة (الوجه) ورخصة القيادة قبل التحقق بالصورة الحية",
+  REVIEW_REQUIRED: "طلبك تحت المراجعة اليدوية من فريق العمليات",
+  ZONE_UNAVAILABLE: "المنطقة دي مش متاحة حاليًا، اختار منطقة تانية",
 };
 
 /** Maps the backend machine code (section 11 of the spec) to the app error kind. */
