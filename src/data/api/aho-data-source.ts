@@ -189,21 +189,25 @@ async function requestOtpCode(phone: string): Promise<void> {
 async function registerRider(
   pending: ReturnType<typeof getPendingRiderProfile> & object,
 ): Promise<AuthTokens & { user?: RawUser }> {
-  const vehicle: Record<string, unknown> = { type: vehicleTypeCode(pending.vehicle) };
-  if (pending.plateNumber) vehicle["plateNumber"] = pending.plateNumber;
+  const type = vehicleTypeCode(pending.vehicle);
+  const vehicle: Record<string, unknown> = { type };
+  // عقد 2026-09-02: اللوحة مطلوبة للموتوسيكل والسيارة فقط، وتُحذف للدراجة.
+  if (pending.plateNumber && type !== "bicycle") vehicle["plateNumber"] = pending.plateNumber;
   const payload: Record<string, unknown> = {
     name: pending.fullName,
     city: pending.city,
     ...(pending.center ? { zone: pending.center } : {}),
-    ...(pending.nationalId ? { nationalId: pending.nationalId } : {}),
+    ...(pending.nationalId ? { nationalId: normalizeDigits(pending.nationalId) } : {}),
     vehicle,
   };
+  const idempotencyKey = newIdempotencyKey();
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       return await api<AuthTokens & { user?: RawUser }>("/rider/register", {
         method: "POST",
         body: JSON.stringify(payload),
+        idempotencyKey,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
