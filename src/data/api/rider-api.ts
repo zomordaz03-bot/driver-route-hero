@@ -51,6 +51,12 @@ export async function listDocuments(): Promise<RiderDocument[] | null> {
     return (items as Record<string, unknown>[]).map((item) => ({
       type: item["type"] as RiderDocumentType,
       status: (item["status"] ?? "missing") as RiderDocument["status"],
+      labelAr: typeof item["labelAr"] === "string" ? (item["labelAr"] as string) : undefined,
+      captureMode:
+        item["captureMode"] === "live_camera" || item["captureMode"] === "upload"
+          ? (item["captureMode"] as "live_camera" | "upload")
+          : undefined,
+      required: typeof item["required"] === "boolean" ? (item["required"] as boolean) : undefined,
       url: typeof item["url"] === "string" ? (item["url"] as string) : undefined,
       rejectionReason:
         typeof item["rejectionReason"] === "string"
