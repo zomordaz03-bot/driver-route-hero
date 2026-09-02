@@ -20,13 +20,13 @@ export type PendingRiderProfile = {
 };
 
 /** الأنواع اللي بيقبلها الباك اند في vehicle.type */
-export type BackendVehicleType = "motorcycle" | "bicycle" | "car" | "foot";
+export type BackendVehicleType = "motorcycle" | "bicycle" | "car";
 
 const VEHICLE_MAP: Record<string, BackendVehicleType> = {
   "دراجة نارية": "motorcycle",
   "دراجة": "bicycle",
   "سيارة": "car",
-  "مشي": "foot",
+  "مشي": "bicycle",
 };
 
 export function vehicleTypeCode(vehicle: string): BackendVehicleType {

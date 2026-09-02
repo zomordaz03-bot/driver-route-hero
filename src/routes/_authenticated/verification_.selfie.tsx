@@ -11,7 +11,7 @@ import { useBi } from "@/i18n/bilingual";
 import { useI18n } from "@/i18n/i18n-provider";
 import { LivenessCamera, type LivenessResult } from "@/features/verification/liveness-camera";
 import { verifySelfie } from "@/features/verification/selfie-check.functions";
-import { logLivenessAttempt, submitSelfieVerification, uploadDocument } from "@/data/api/rider-api";
+import { logLivenessAttempt, submitSelfieVerification } from "@/data/api/rider-api";
 import { setFaceVerification } from "@/features/verification/face-verification";
 import { toAppError } from "@/data/api/client";
 import { isDemoMode } from "@/features/demo/demo-account";
@@ -66,7 +66,7 @@ function SelfieVerificationPage() {
     setAttempts(next);
   };
 
-  const handleCapture = async ({ frames, challenge, blob, fingerprint }: LivenessResult) => {
+  const handleCapture = async ({ frames, challenge, fingerprint }: LivenessResult) => {
     setBusy(true);
     setFailure(null);
     try {

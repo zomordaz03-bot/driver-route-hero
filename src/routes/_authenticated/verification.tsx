@@ -180,7 +180,7 @@ function VerificationPage() {
                 )}
               </span>
               <span className="flex-1">
-                <span className="block text-sm font-semibold">{bi(ar, en)}</span>
+                <span className="block text-sm font-semibold">{bi(doc.labelAr ?? ar, en)}</span>
                 {doc.rejectionReason ? (
                   <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
                 ) : null}
