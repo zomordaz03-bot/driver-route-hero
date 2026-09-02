@@ -106,3 +106,37 @@ export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerR
     return { available: false, reason: "error" };
   }
 }
+
+/**
+ * Mapbox Directions — primary provider when MAPBOX_ACCESS_TOKEN is set.
+ * Traffic-aware driving profile, same shape as the Google result.
+ */
+export async function computeMapboxRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
+  const token = process.env["MAPBOX_ACCESS_TOKEN"];
+  if (!token) return { available: false, reason: "no_key" };
+  const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(";");
+  const url =
+    `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${coords}` +
+    `?geometries=geojson&overview=full&language=ar&access_token=${token}`;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      console.error(`Mapbox Directions failed [${response.status}]`);
+      return { available: false, reason: "error" };
+    }
+    const body = (await response.json()) as {
+      routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[];
+    };
+    const route = body.routes?.[0];
+    if (!route) return { available: false, reason: "error" };
+    return {
+      available: true,
+      points: route.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })),
+      distanceKm: route.distance / 1000,
+      durationMinutes: Math.max(1, Math.round(route.duration / 60)),
+    };
+  } catch (error) {
+    console.error("Mapbox Directions request error", error);
+    return { available: false, reason: "error" };
+  }
+}
