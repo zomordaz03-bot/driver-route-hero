@@ -44,6 +44,7 @@ import {
   getPendingRiderProfile,
   setPendingRiderProfile,
   vehicleTypeCode,
+  normalizeDigits,
 } from "./pending-rider";
 
 const PAGE_SIZE = 8;
