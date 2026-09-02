@@ -48,3 +48,11 @@ export function getPendingRiderProfile(phone?: string): PendingRiderProfile | nu
 export function clearPendingRiderProfile() {
   localStore.remove(KEY);
 }
+
+/** يحوّل الأرقام العربية/الفارسية لأرقام غربية ويشيل المسافات والشرط. */
+export function normalizeDigits(value: string): string {
+  return value
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\s-]/g, "");
+}
