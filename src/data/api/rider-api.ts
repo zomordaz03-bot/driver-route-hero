@@ -374,12 +374,25 @@ export type SelfieSubmission = {
   confidence: number;
   matchedDocuments: boolean;
   fingerprint: Record<string, unknown>;
-  file: File;
+  /** اللقطات الثلاث بالترتيب: محايد ← يمين ← شمال (data URL) */
+  frames: string[];
 };
 
+const FRAME_KEYS = ["neutral", "right", "left"] as const;
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [head, body] = dataUrl.split(",");
+  const type = /data:([^;]+)/.exec(head ?? "")?.[1] ?? "image/jpeg";
+  const binary = atob(body ?? "");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
 /**
- * يرفع صورة السيلفي الحية مع نتيجة الفحص للمراجعة والتخزين على السيرفر.
- * بيرجع false لو الـ endpoint مش منشور (وقتها بنكتفي برفع المستند العادي).
+ * عقد الباك اند (handover 2026-09-02): ثلاث لقطات حية
+ * `frames[neutral] / frames[right] / frames[left]` على
+ * `POST /rider/verification/selfie` — ممنوع استخدام مسار المستندات العادي.
  */
 export async function submitSelfieVerification(input: SelfieSubmission): Promise<boolean> {
   const form = new FormData();
@@ -388,7 +401,11 @@ export async function submitSelfieVerification(input: SelfieSubmission): Promise
   form.append("confidence", String(input.confidence));
   form.append("matchedDocuments", String(input.matchedDocuments));
   form.append("fingerprint", JSON.stringify(input.fingerprint));
-  form.append("file", input.file);
+  FRAME_KEYS.forEach((key, index) => {
+    const frame = input.frames[index];
+    if (!frame) return;
+    form.append(`frames[${key}]`, dataUrlToBlob(frame), `${key}.jpg`);
+  });
   try {
     await api("/rider/verification/selfie", {
       method: "POST",
