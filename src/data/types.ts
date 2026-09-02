@@ -155,6 +155,11 @@ export type RiderDocumentStatus = "missing" | "pending" | "approved" | "rejected
 export type RiderDocument = {
   type: RiderDocumentType;
   status: RiderDocumentStatus;
+  /** التسمية العربية القادمة من كتالوج السيرفر (لو موجودة) */
+  labelAr?: string | undefined;
+  /** upload = رفع ملف، live_camera = تصوير حي إجباري */
+  captureMode?: "upload" | "live_camera" | undefined;
+  required?: boolean | undefined;
   url?: string | undefined;
   rejectionReason?: string | undefined;
   expiresAt?: string | undefined;
