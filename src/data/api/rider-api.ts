@@ -98,6 +98,11 @@ export type LocationPing = {
   speed?: number | undefined;
   accuracy?: number | undefined;
   batteryLevel?: number | undefined;
+  /** Live ETA to the current target, so the customer app can show "فاضل كام دقيقة". */
+  etaMinutes?: number | undefined;
+  distanceKm?: number | undefined;
+  /** "pickup" while heading to the store, "dropoff" while heading to the customer. */
+  leg?: "pickup" | "dropoff" | undefined;
   at?: string | undefined;
 };
 

@@ -8,12 +8,12 @@ export type RoutePath = {
   points: GeoPoint[];
   distanceKm: number;
   durationMinutes: number;
-  source: "google" | "osrm" | "straight";
+  source: "mapbox" | "google" | "osrm" | "straight";
   /** Arabic note shown when the premium routing provider is unavailable. */
   notice?: string;
 };
 
-const FALLBACK_NOTICE = "مفتاح Google Routes غير مضبوط — الملاحة تعمل بمزوّد مسارات بديل";
+const FALLBACK_NOTICE = "مزوّد المسارات الأساسي غير متاح — الملاحة تعمل بمزوّد بديل";
 const OFFLINE_NOTICE = "تعذّر حساب المسار الآن — يتم عرض خط مباشر تقريبي";
 
 
@@ -60,7 +60,7 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
         points: google.points,
         distanceKm: google.distanceKm,
         durationMinutes: google.durationMinutes,
-        source: "google",
+        source: "mapbox",
       };
     }
   } catch {
