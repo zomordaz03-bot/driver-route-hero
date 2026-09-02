@@ -62,12 +62,16 @@ function NavigationPage() {
   const driverPoint = useCoarsePoint(location.position);
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
 
-  // Streams the live position the customer app tracks while navigating.
+  // Streams the live position + ETA the customer app tracks while navigating.
   useLocationBroadcast(orderId, location.position, {
     enabled: nav.active,
     heading: location.heading,
     accuracy: location.accuracy,
+    etaMinutes: route?.durationMinutes ?? null,
+    distanceKm: route?.distanceKm ?? null,
+    leg: query.data && isPickupPhase(query.data.status) ? "pickup" : "dropoff",
   });
+
 
   useOrderStatusChange(query.data, (status) => {
     toast.success(`تحديث لحظي: ${t(`orderStatus.${status}` as TranslationKey)}`);
