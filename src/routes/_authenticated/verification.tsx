@@ -79,6 +79,8 @@ function VerificationPage() {
     if (queued.length === 0) return;
     void (async () => {
       for (const item of queued) {
+        // السيلفي ليه مسار تحقق حي مخصص، وممنوع يترفع كمستند عادي.
+        if (item.type === "selfie") continue;
         try {
           await uploadDocument(item.type, item.file);
         } catch (error) {
