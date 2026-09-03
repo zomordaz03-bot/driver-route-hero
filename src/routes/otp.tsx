@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
-import { DEV_OTP_KEY } from "@/data/api/aho-data-source";
+import { DEV_OTP_KEY, getOtpRequestMeta } from "@/data/api/aho-data-source";
 import { localStore } from "@/lib/storage";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useSession } from "@/features/session/session-context";
@@ -36,6 +36,25 @@ function OtpPage() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const meta = getOtpRequestMeta();
+  const maskedPhone = meta && (!phone || meta.phone === phone) ? meta.phoneMasked : undefined;
+
+  // v4 resend hint: 60 seconds between OTP requests.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resend = useMutation({
+    mutationFn: () => dataSource.auth.requestOtp({ phone: phone ?? "" }),
+    onSuccess: () => {
+      setCooldown(getOtpRequestMeta()?.resendAfterSeconds ?? 60);
+      toast.success("تم إرسال كود جديد");
+    },
+    onError: (error) => toast.error(toAppError(error).message),
+  });
 
   // Dev bypass: the backend echoes the code until an SMS provider is live.
   useEffect(() => {
@@ -63,7 +82,9 @@ function OtpPage() {
     <AuthShell>
       <h1 className="text-2xl font-extrabold">{t("auth.otp")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.otpDesc")}</p>
-      {phone ? <p className="mt-1 text-sm font-semibold" dir="ltr">{phone}</p> : null}
+      {phone || maskedPhone ? (
+        <p className="mt-1 text-sm font-semibold" dir="ltr">{maskedPhone ?? phone}</p>
+      ) : null}
       {devCode ? (
         <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
           كود التحقق المؤقت من الخادم: <span dir="ltr">{devCode}</span>
@@ -92,9 +113,10 @@ function OtpPage() {
       <Button
         variant="ghost"
         className="mt-2 w-full"
-        onClick={() => toast.success(t("auth.resend"))}
+        disabled={cooldown > 0 || resend.isPending || !phone}
+        onClick={() => resend.mutate()}
       >
-        {t("auth.resend")}
+        {cooldown > 0 ? `${t("auth.resend")} (${cooldown})` : t("auth.resend")}
       </Button>
     </AuthShell>
   );
