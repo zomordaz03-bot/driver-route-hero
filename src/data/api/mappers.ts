@@ -48,10 +48,13 @@ const STATUS_MAP: Record<string, OrderStatus> = {
   assigned: "accepted",
   picked_up: "picked_up",
   arriving_pickup: "arriving_pickup",
+  arriving_at_pickup: "arriving_pickup",
   arrived_pickup: "arrived_pickup",
+  arrived_at_pickup: "arrived_pickup",
   on_the_way: "on_the_way",
   delivering: "on_the_way",
   arrived_customer: "arrived_customer",
+  arrived_at_customer: "arrived_customer",
   offered: "offered",
   rejected: "rejected",
   delivered: "delivered",
@@ -73,17 +76,22 @@ export function mapRiderStatus(raw: RawOrder): OrderStatus {
   return mapStatus(raw["status"]);
 }
 
-/** App status -> the status value the backend expects next. */
+/**
+ * App status -> the status value the backend expects next.
+ * handover v4 (2026-09-03): the rider lifecycle uses the explicit public names
+ * arriving_at_pickup / arrived_at_pickup / arrived_at_customer, with the legacy
+ * aliases still accepted server-side.
+ */
 export const BACKEND_STATUS: Record<OrderStatus, string> = {
   pending: "pending",
   offered: "pending",
   accepted: "accepted",
   rejected: "pending",
-  arriving_pickup: "accepted",
-  arrived_pickup: "accepted",
+  arriving_pickup: "arriving_at_pickup",
+  arrived_pickup: "arrived_at_pickup",
   picked_up: "picked_up",
   on_the_way: "on_the_way",
-  arrived_customer: "on_the_way",
+  arrived_customer: "arrived_at_customer",
   delivered: "delivered",
   cancelled: "cancelled",
 };
