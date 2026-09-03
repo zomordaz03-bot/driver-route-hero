@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GeoPoint } from "@/data/types";
 import { computeRoute } from "./route.functions";
+import { api } from "@/data/api/http";
 
 /** Browser-safe geo helpers shared by the route page and the lazy map component. */
 
@@ -35,6 +36,62 @@ export function isValidPoint(point: GeoPoint | undefined | null): point is GeoPo
     Number.isFinite(point.lng) &&
     (point.lat !== 0 || point.lng !== 0)
   );
+}
+
+/** Decodes an encoded polyline (precision 6, as returned by the v4 proxy). */
+export function decodePolyline(encoded: string, precision = 6): GeoPoint[] {
+  const factor = 10 ** precision;
+  const points: GeoPoint[] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  while (index < encoded.length) {
+    for (const which of ["lat", "lng"] as const) {
+      let shift = 0;
+      let result = 0;
+      let byte: number;
+      do {
+        byte = encoded.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20 && index < encoded.length);
+      const delta = result & 1 ? ~(result >> 1) : result >> 1;
+      if (which === "lat") lat += delta;
+      else lng += delta;
+    }
+    points.push({ lat: lat / factor, lng: lng / factor });
+  }
+  return points;
+}
+
+/**
+ * handover v4 (2026-09-03): the backend owns the routing credentials.
+ * POST /routing/directions proxies Mapbox (then OSRM) and answers polyline6.
+ */
+async function fetchBackendRoute(waypoints: GeoPoint[]): Promise<RoutePath | null> {
+  try {
+    const raw = await api<Record<string, unknown>>("/routing/directions", {
+      method: "POST",
+      body: JSON.stringify({
+        profile: "driving",
+        coordinates: waypoints.map((p) => [p.lng, p.lat]),
+      }),
+    });
+    const geometry = typeof raw?.["geometry"] === "string" ? (raw["geometry"] as string) : "";
+    if (!geometry) return null;
+    const points = decodePolyline(geometry);
+    if (points.length < 2) return null;
+    const provider = raw["provider"] === "mapbox" ? "mapbox" : "osrm";
+    return {
+      points,
+      distanceKm: Number(raw["distanceMeters"] ?? 0) / 1000,
+      durationMinutes: Math.round(Number(raw["durationSeconds"] ?? 0) / 60),
+      source: provider,
+      ...(provider === "osrm" ? { notice: FALLBACK_NOTICE } : {}),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Fetches a real driving route; falls back to a straight line when unavailable. */
