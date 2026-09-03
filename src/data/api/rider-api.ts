@@ -1,4 +1,5 @@
 import { api, isMissingEndpoint, newIdempotencyKey, setReauthToken } from "./http";
+import { localStore } from "@/lib/storage";
 import { fromPiasters } from "./mappers";
 import type {
   PricingConfig,
@@ -107,13 +108,60 @@ export type LocationPing = {
 };
 
 /**
+ * handover v4 (2026-09-03): POST /rider/location accepts a batch body; points
+ * older than 10 minutes are dropped server-side, and the 202 answer carries a
+ * remote `throttleSeconds` the client should respect.
+ */
+const THROTTLE_KEY = "driver.location.throttleSeconds";
+
+function toV4Point(ping: LocationPing) {
+  return {
+    lat: ping.lat,
+    lng: ping.lng,
+    ...(typeof ping.accuracy === "number" ? { accuracy: ping.accuracy } : {}),
+    ...(typeof ping.heading === "number" ? { heading: ping.heading } : {}),
+    ...(typeof ping.speed === "number" ? { speed: ping.speed } : {}),
+    recordedAt: ping.at ?? new Date().toISOString(),
+  };
+}
+
+function toV4Body(points: LocationPing[]) {
+  const last = points[points.length - 1];
+  return {
+    ...(last?.orderId ? { orderId: last.orderId } : {}),
+    points: points.map(toV4Point),
+    ...(last?.leg ? { leg: last.leg === "pickup" ? "to_pickup" : "to_customer" } : {}),
+    ...(typeof last?.etaMinutes === "number" ? { etaMinutes: last.etaMinutes } : {}),
+    ...(typeof last?.distanceKm === "number" ? { distanceKm: last.distanceKm } : {}),
+    ...(typeof last?.batteryLevel === "number" ? { batteryLevel: last.batteryLevel } : {}),
+  };
+}
+
+function storeThrottle(raw: unknown) {
+  const data = raw as { throttleSeconds?: unknown } | null;
+  if (typeof data?.throttleSeconds === "number" && data.throttleSeconds > 0) {
+    localStore.set(THROTTLE_KEY, data.throttleSeconds);
+  }
+}
+
+/** Server-advertised minimum seconds between pings (0 = keep client default). */
+export function locationThrottleSeconds(): number {
+  return localStore.get<number>(THROTTLE_KEY) ?? 0;
+}
+
+/**
  * Fire-and-forget position ping. The backend fans it out to the customer app,
  * so a dropped ping must never break navigation — it is queued instead.
  * Returns false when the ping did not reach the server.
  */
 export async function sendLocation(ping: LocationPing): Promise<boolean> {
   try {
-    await api("/rider/location", { method: "POST", body: JSON.stringify(ping) });
+    const raw = await api<unknown>("/rider/location", {
+      method: "POST",
+      body: JSON.stringify(toV4Body([ping])),
+      ...(ping.orderId ? { idempotencyKey: `loc-${ping.orderId}-${ping.at ?? Date.now()}` } : {}),
+    });
+    storeThrottle(raw);
     return true;
   } catch (error) {
     // A backend without the endpoint should not build an endless queue.
@@ -124,6 +172,17 @@ export async function sendLocation(ping: LocationPing): Promise<boolean> {
 /** Buffered pings flushed after an offline window. */
 export async function sendLocationBatch(points: LocationPing[]): Promise<boolean> {
   if (points.length === 0) return true;
+  try {
+    const raw = await api<unknown>("/rider/location", {
+      method: "POST",
+      body: JSON.stringify(toV4Body(points)),
+    });
+    storeThrottle(raw);
+    return true;
+  } catch (error) {
+    if (!isMissingEndpoint(error)) return false;
+  }
+  // Legacy fallback for older deployments.
   try {
     await api("/rider/location/batch", { method: "POST", body: JSON.stringify({ points }) });
     return true;

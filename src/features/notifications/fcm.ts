@@ -75,7 +75,22 @@ export function isFcmConfigured() {
   );
 }
 
-/** Sends the device token to the backend so it can target this device. */
+const DEVICE_ID_KEY = "aho.deviceId";
+
+/** Stable device ID — the v4 push upsert keys devices by it. */
+function stableDeviceId(): string {
+  const existing = localStorage.getItem(DEVICE_ID_KEY);
+  if (existing) return existing;
+  const id = globalThis.crypto?.randomUUID?.() ?? `dev-${Date.now()}`;
+  localStorage.setItem(DEVICE_ID_KEY, id);
+  return id;
+}
+
+/**
+ * Sends the device token to the backend so it can target this device.
+ * handover v4 (2026-09-03): the upsert carries platform, stable device ID,
+ * app version, locale, and the APNs environment for iOS.
+ */
 export async function registerDeviceToken(
   token: string,
   platform: "web" | "ios" | "android",
@@ -87,7 +102,12 @@ export async function registerDeviceToken(
         token,
         platform,
         provider: platform === "ios" ? "apns" : "fcm",
+        deviceId: stableDeviceId(),
+        appVersion: "1.0.0",
         locale: "ar",
+        ...(platform === "ios"
+          ? { apnsEnvironment: import.meta.env.DEV ? "sandbox" : "production" }
+          : {}),
       }),
 
     });

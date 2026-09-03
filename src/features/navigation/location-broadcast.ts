@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { sendLocation, sendLocationBatch } from "@/data/api/rider-api";
+import { locationThrottleSeconds, sendLocation, sendLocationBatch } from "@/data/api/rider-api";
 import { localStore } from "@/lib/storage";
 import { haversineKm } from "./geo";
 import { isDemoMode } from "@/features/demo/demo-account";
@@ -13,7 +13,8 @@ import type { GeoPoint } from "@/data/types";
  */
 
 const QUEUE_KEY = "driver.location.queue";
-const MIN_INTERVAL_MS = 6_000;
+/** v4: the backend may raise the cadence remotely via `throttleSeconds`. */
+const minIntervalMs = () => Math.max(6_000, locationThrottleSeconds() * 1000);
 const MIN_DISTANCE_KM = 0.025;
 const MAX_QUEUE = 120;
 
@@ -82,9 +83,9 @@ export function useLocationBroadcast(
     const now = Date.now();
     const previous = lastSent.current;
     const movedEnough = !previous || haversineKm(previous.point, position) >= MIN_DISTANCE_KM;
-    const waitedEnough = !previous || now - previous.at >= MIN_INTERVAL_MS;
+    const waitedEnough = !previous || now - previous.at >= minIntervalMs();
     if (previous && !(movedEnough || waitedEnough)) return;
-    if (previous && now - previous.at < MIN_INTERVAL_MS) return;
+    if (previous && now - previous.at < minIntervalMs()) return;
 
     lastSent.current = { point: position, at: now };
     void publishLocation({

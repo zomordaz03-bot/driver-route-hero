@@ -17,6 +17,10 @@ export type ProofRecord = {
   dataUrl: string;
   at: string;
   uploaded: boolean;
+  /** Server-issued proof ID (ph_...) — required by v4 status transitions. */
+  photoId?: string | undefined;
+  /** CDN URL of the stored proof, when the server returns one. */
+  url?: string | undefined;
 };
 
 const KEY = "driver.orderProofs";
@@ -45,9 +49,18 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** The server-issued photoId the v4 lifecycle expects for picked_up/delivered. */
+export function getProofPhotoId(orderId: string, kind: ProofKind): string | null {
+  return getProof(orderId, kind)?.photoId ?? null;
+}
+
 /**
  * Uploads the photo to the backend. Returns true when the server stored it;
  * false means it stayed local only (offline, demo mode or missing endpoint).
+ *
+ * handover v4 (2026-09-03): multipart fields are `photo` (JPEG ≤ 2MB), `type`,
+ * `capturedAt`, `lat`, `lng`; the 201 answer carries `photoId` + CDN `url`,
+ * and picked_up/delivered transitions must reference that photoId.
  */
 export async function uploadOrderProof(input: {
   orderId: string;
@@ -58,11 +71,12 @@ export async function uploadOrderProof(input: {
   note?: string | undefined;
 }): Promise<boolean> {
   const dataUrl = await blobToDataUrl(input.blob);
+  const capturedAt = new Date().toISOString();
   const record: ProofRecord = {
     orderId: input.orderId,
     kind: input.kind,
     dataUrl,
-    at: new Date().toISOString(),
+    at: capturedAt,
     uploaded: false,
   };
 
@@ -74,18 +88,21 @@ export async function uploadOrderProof(input: {
   try {
     const form = new FormData();
     form.append("type", input.kind);
-    form.append("file", input.blob, `${input.kind}-${input.orderId}.jpg`);
+    form.append("photo", input.blob, `${input.kind}-${input.orderId}.jpg`);
+    form.append("capturedAt", capturedAt);
     if (typeof input.lat === "number" && typeof input.lng === "number") {
       form.append("lat", String(input.lat));
       form.append("lng", String(input.lng));
     }
     if (input.note) form.append("note", input.note);
-    await api(`/rider/orders/${input.orderId}/proof`, {
+    const raw = await api<Record<string, unknown>>(`/rider/orders/${input.orderId}/proof`, {
       method: "POST",
       body: form,
       idempotencyKey: newIdempotencyKey(),
     });
-    saveProof({ ...record, uploaded: true });
+    const photoId = typeof raw?.["photoId"] === "string" ? (raw["photoId"] as string) : undefined;
+    const url = typeof raw?.["url"] === "string" ? (raw["url"] as string) : undefined;
+    saveProof({ ...record, uploaded: true, photoId, url });
     return true;
   } catch (error) {
     saveProof(record);
