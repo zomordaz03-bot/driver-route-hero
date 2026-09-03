@@ -109,7 +109,11 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
   straight.notice = OFFLINE_NOTICE;
   if (waypoints.length < 2) return straight;
 
-  // 1) Google Routes (server-side, only when a key/connection exists).
+  // 1) Backend routing proxy (Mapbox → OSRM, credentials stay server-side).
+  const backend = await fetchBackendRoute(waypoints);
+  if (backend) return backend;
+
+  // 2) Google Routes (server-side, only when a key/connection exists).
   try {
     const google = await computeRoute({ data: { waypoints } });
     if (google.available) {
