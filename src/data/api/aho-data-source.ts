@@ -310,10 +310,29 @@ export const ahoDataSource: DataSource = {
       return { otpRequired: true, phone };
     },
     async verifyOtp({ phone, code }): Promise<Session> {
-      const tokens = await api<AuthTokens & { user?: RawUser }>("/auth/verify-otp", {
-        method: "POST",
-        body: JSON.stringify({ phone, code }),
-      });
+      // v4: verify by request ID when the code came from /auth/otp/request.
+      const meta = getOtpRequestMeta();
+      let tokens: AuthTokens & { user?: RawUser };
+      if (meta && meta.phone === phone && meta.expiresAt > Date.now()) {
+        try {
+          tokens = await api<AuthTokens & { user?: RawUser }>("/auth/otp/verify", {
+            method: "POST",
+            body: JSON.stringify({ requestId: meta.requestId, phone, code }),
+          });
+          localStore.remove(OTP_REQUEST_KEY);
+        } catch (error) {
+          if (!isMissingEndpoint(error)) throw error;
+          tokens = await api<AuthTokens & { user?: RawUser }>("/auth/verify-otp", {
+            method: "POST",
+            body: JSON.stringify({ phone, code }),
+          });
+        }
+      } else {
+        tokens = await api<AuthTokens & { user?: RawUser }>("/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({ phone, code }),
+        });
+      }
       // The backend may return bearer tokens, or set httpOnly session cookies only.
       setTokens(tokens);
       let accessToken = tokens.accessToken;
@@ -483,6 +502,10 @@ export const ahoDataSource: DataSource = {
       }
     },
     async setStatus(id: string, status: OrderStatus, location?: { lat: number; lng: number }) {
+      // v4: picked_up/delivered must reference a previously uploaded proof.
+      const proofKind =
+        status === "picked_up" ? ("pickup" as const) : status === "delivered" ? ("delivery" as const) : null;
+      const proofPhotoId = proofKind ? getProofPhotoId(id, proofKind) : null;
       try {
         const raw = await api<RawOrder>(`/rider/orders/${id}/status`, {
           method: "PATCH",
@@ -491,6 +514,7 @@ export const ahoDataSource: DataSource = {
             status: BACKEND_STATUS[status],
             at: new Date().toISOString(),
             ...(location ? { location } : {}),
+            ...(proofPhotoId ? { proofPhotoId } : {}),
           }),
         });
         const order = mapOrder(raw ?? {});
