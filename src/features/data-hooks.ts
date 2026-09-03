@@ -69,6 +69,13 @@ export function useOrderActions() {
     markLocalChange(order.id, order.status);
   };
 
+  // Reflect an accepted transition immediately in the visible screen. The
+  // following invalidation still reconciles the result with the backend.
+  const syncActiveOrder = (order: Order) => {
+    qc.setQueryData(queryKeys.activeOrder, order.status === "delivered" || order.status === "cancelled" ? null : order);
+    qc.setQueryData(queryKeys.order(order.id), order);
+  };
+
   const accept = useMutation({
     mutationFn: (id: string) => dataSource.orders.accept(id),
     onSuccess: async (order) => {
