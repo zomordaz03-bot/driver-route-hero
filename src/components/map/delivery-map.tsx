@@ -42,6 +42,34 @@ function pinElement(background: string, glyph: string) {
   return el;
 }
 
+/**
+ * handover v4 (2026-09-03): the backend mints a 59-minute Mapbox token at
+ * GET /config/map-token; it is cached until five minutes before expiry and the
+ * local env token stays as the fallback for older deployments.
+ */
+const MAP_TOKEN_CACHE_KEY = "driver.mapbox.token";
+
+async function resolveMapboxToken(): Promise<string> {
+  const cached = localStore.get<{ token: string; expiresAt: number }>(MAP_TOKEN_CACHE_KEY);
+  if (cached?.token && cached.expiresAt > Date.now()) return cached.token;
+  try {
+    const raw = await api<Record<string, unknown>>("/config/map-token");
+    const token = typeof raw?.["token"] === "string" ? (raw["token"] as string) : "";
+    if (token) {
+      const expiresAt =
+        typeof raw["expiresAt"] === "string"
+          ? new Date(raw["expiresAt"] as string).getTime() - 5 * 60_000
+          : Date.now() + 54 * 60_000;
+      localStore.set(MAP_TOKEN_CACHE_KEY, { token, expiresAt });
+      return token;
+    }
+  } catch {
+    // fall through to the locally provisioned token
+  }
+  const local = await getMapToken().catch(() => ({ token: "" }));
+  return local.token ?? "";
+}
+
 export type DeliveryMapProps = {
   store: GeoPoint | null;
   customer: GeoPoint;
