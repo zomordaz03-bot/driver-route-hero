@@ -62,22 +62,11 @@ export function useOrderActions() {
     if (profile) updateDriver(profile);
   };
 
-  // Locally-initiated change: remember it (so the realtime echo does not
-  // double-notify) and ask the backend to push the customer-side notification.
-  const fanOut = (
-    order: { id: string; status: OrderStatus },
-    event: "order.offered" | "order.updated" | "order.cancelled",
-    reason?: string,
-  ) => {
+  // The v4 status endpoint is the single source of truth: it validates the
+  // transition and fans the lifecycle event out to the customer app. We only
+  // remember the local echo so the shared stream cannot notify twice.
+  const fanOut = (order: { id: string; status: OrderStatus }) => {
     markLocalChange(order.id, order.status);
-    // Demo/mock mode has no backend to fan out to.
-    if (typeof window !== "undefined" && window.localStorage.getItem("driver.useMockData") === "true") return;
-    void notifyCustomerOrderEvent({
-      orderId: order.id,
-      event,
-      status: order.status,
-      ...(reason ? { reason } : {}),
-    });
   };
 
   const accept = useMutation({
