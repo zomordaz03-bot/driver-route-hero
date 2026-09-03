@@ -4,6 +4,8 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import type { GeoPoint } from "@/data/types";
 import { fetchRoute, type RoutePath } from "@/features/navigation/geo";
 import { getMapToken } from "@/features/navigation/map-token.functions";
+import { api } from "@/data/api/http";
+import { localStore } from "@/lib/storage";
 
 /**
  * Browser-only interactive delivery map (Mapbox GL).
@@ -68,8 +70,8 @@ export default function DeliveryMap({
 
   useEffect(() => {
     let alive = true;
-    void getMapToken()
-      .then((result) => alive && setToken(result.token ?? ""))
+    void resolveMapboxToken()
+      .then((result) => alive && setToken(result))
       .catch(() => alive && setToken(""));
     return () => {
       alive = false;
