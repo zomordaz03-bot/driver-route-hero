@@ -5,7 +5,6 @@ import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types"
 import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 import { markLocalChange } from "@/features/realtime/event-reconciler";
-import { notifyCustomerOrderEvent } from "@/data/api/rider-api";
 
 export function useAvailableOrders() {
   // With the SSE stream up, polling drops to a slow safety net.
