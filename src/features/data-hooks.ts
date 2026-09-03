@@ -1,11 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource, queryKeys } from "@/data";
 import { withRetry } from "@/data/api/client";
-import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types";
+import type { EarningsRange, Order, OrderStatus, WithdrawalMethod } from "@/data/types";
 import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 import { markLocalChange } from "@/features/realtime/event-reconciler";
-import { notifyCustomerOrderEvent } from "@/data/api/rider-api";
 
 export function useAvailableOrders() {
   // With the SSE stream up, polling drops to a slow safety net.
@@ -63,28 +62,25 @@ export function useOrderActions() {
     if (profile) updateDriver(profile);
   };
 
-  // Locally-initiated change: remember it (so the realtime echo does not
-  // double-notify) and ask the backend to push the customer-side notification.
-  const fanOut = (
-    order: { id: string; status: OrderStatus },
-    event: "order.offered" | "order.updated" | "order.cancelled",
-    reason?: string,
-  ) => {
+  // The v4 status endpoint is the single source of truth: it validates the
+  // transition and fans the lifecycle event out to the customer app. We only
+  // remember the local echo so the shared stream cannot notify twice.
+  const fanOut = (order: { id: string; status: OrderStatus }) => {
     markLocalChange(order.id, order.status);
-    // Demo/mock mode has no backend to fan out to.
-    if (typeof window !== "undefined" && window.localStorage.getItem("driver.useMockData") === "true") return;
-    void notifyCustomerOrderEvent({
-      orderId: order.id,
-      event,
-      status: order.status,
-      ...(reason ? { reason } : {}),
-    });
+  };
+
+  // Reflect an accepted transition immediately in the visible screen. The
+  // following invalidation still reconciles the result with the backend.
+  const syncActiveOrder = (order: Order) => {
+    qc.setQueryData(queryKeys.activeOrder, order.status === "delivered" || order.status === "cancelled" ? null : order);
+    qc.setQueryData(queryKeys.order(order.id), order);
   };
 
   const accept = useMutation({
     mutationFn: (id: string) => dataSource.orders.accept(id),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      syncActiveOrder(order);
+      fanOut(order);
       await invalidate();
     },
   });
@@ -95,7 +91,8 @@ export function useOrderActions() {
   const advance = useMutation({
     mutationFn: (id: string) => dataSource.orders.advanceStatus(id),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      syncActiveOrder(order);
+      fanOut(order);
       await invalidate();
     },
   });
@@ -103,15 +100,17 @@ export function useOrderActions() {
     mutationFn: (input: { id: string; status: OrderStatus }) =>
       dataSource.orders.setStatus(input.id, input.status),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      syncActiveOrder(order);
+      fanOut(order);
       await invalidate();
     },
   });
   const cancel = useMutation({
     mutationFn: (input: { id: string; reason?: string; reasonCode?: string }) =>
       dataSource.orders.cancel(input.id, input.reason, input.reasonCode),
-    onSuccess: async (order, input) => {
-      fanOut(order, "order.cancelled", input.reason);
+    onSuccess: async (order) => {
+      syncActiveOrder(order);
+      fanOut(order);
       await invalidate();
     },
   });
