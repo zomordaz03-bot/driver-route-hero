@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource, queryKeys } from "@/data";
 import { withRetry } from "@/data/api/client";
-import type { EarningsRange, OrderStatus, WithdrawalMethod } from "@/data/types";
+import type { EarningsRange, Order, OrderStatus, WithdrawalMethod } from "@/data/types";
 import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 import { markLocalChange } from "@/features/realtime/event-reconciler";
