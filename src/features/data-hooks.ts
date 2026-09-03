@@ -72,7 +72,7 @@ export function useOrderActions() {
   const accept = useMutation({
     mutationFn: (id: string) => dataSource.orders.accept(id),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      fanOut(order);
       await invalidate();
     },
   });
@@ -83,7 +83,7 @@ export function useOrderActions() {
   const advance = useMutation({
     mutationFn: (id: string) => dataSource.orders.advanceStatus(id),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      fanOut(order);
       await invalidate();
     },
   });
@@ -91,15 +91,15 @@ export function useOrderActions() {
     mutationFn: (input: { id: string; status: OrderStatus }) =>
       dataSource.orders.setStatus(input.id, input.status),
     onSuccess: async (order) => {
-      fanOut(order, "order.updated");
+      fanOut(order);
       await invalidate();
     },
   });
   const cancel = useMutation({
     mutationFn: (input: { id: string; reason?: string; reasonCode?: string }) =>
       dataSource.orders.cancel(input.id, input.reason, input.reasonCode),
-    onSuccess: async (order, input) => {
-      fanOut(order, "order.cancelled", input.reason);
+    onSuccess: async (order) => {
+      fanOut(order);
       await invalidate();
     },
   });
