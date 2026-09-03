@@ -39,6 +39,7 @@ import {
   nextStatus,
 } from "@/features/orders/order-flow";
 import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
+import { getProofPhotoId } from "@/features/orders/proof-photo";
 import {
   clearPendingRiderProfile,
   getPendingRiderProfile,
@@ -166,13 +167,55 @@ function mapWithdrawal(raw: Record<string, unknown>): WithdrawalRequest {
 }
 
 export const DEV_OTP_KEY = "driver.auth.devOtp";
+const OTP_REQUEST_KEY = "driver.auth.otpRequest";
+
+/** handover v4 (2026-09-03): request-ID OTP metadata for the verify screen. */
+export type OtpRequestMeta = {
+  requestId: string;
+  phone: string;
+  phoneMasked?: string | undefined;
+  resendAfterSeconds: number;
+  expiresAt: number;
+};
+
+export function getOtpRequestMeta(): OtpRequestMeta | null {
+  return localStore.get<OtpRequestMeta>(OTP_REQUEST_KEY);
+}
 
 /**
- * While OTP_DEV_BYPASS is enabled the backend returns the generated code in
- * `data.otp`; keep it so the verify screen can prefill it instead of waiting
- * for an SMS provider that is not configured yet.
+ * Requests the OTP. The v4 request-ID endpoint (`/auth/otp/request`) is tried
+ * first; the legacy `/auth/request-otp` (with its dev-bypass echo) stays as the
+ * fallback so older deployments keep working.
  */
-async function requestOtpCode(phone: string): Promise<void> {
+async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
+  try {
+    const raw = await api<Record<string, unknown>>("/auth/otp/request", {
+      method: "POST",
+      body: JSON.stringify({ phone }),
+      idempotencyKey: newIdempotencyKey(),
+    });
+    const requestId = typeof raw?.["requestId"] === "string" ? (raw["requestId"] as string) : "";
+    if (requestId) {
+      const meta: OtpRequestMeta = {
+        requestId,
+        phone,
+        phoneMasked:
+          typeof raw["phoneMasked"] === "string" ? (raw["phoneMasked"] as string) : undefined,
+        resendAfterSeconds:
+          typeof raw["resendAfterSeconds"] === "number" ? (raw["resendAfterSeconds"] as number) : 60,
+        expiresAt:
+          Date.now() +
+          (typeof raw["expiresInSeconds"] === "number" ? (raw["expiresInSeconds"] as number) : 300) *
+            1000,
+      };
+      localStore.set(OTP_REQUEST_KEY, meta);
+      localStore.remove(DEV_OTP_KEY);
+      return meta;
+    }
+  } catch (error) {
+    if (!isMissingEndpoint(error)) throw error;
+  }
+
   const raw = await api<{ otp?: string | number } | null>("/auth/request-otp", {
     method: "POST",
     body: JSON.stringify({ phone }),
@@ -180,6 +223,7 @@ async function requestOtpCode(phone: string): Promise<void> {
   const otp = raw?.otp;
   if (otp === undefined || otp === null) localStore.remove(DEV_OTP_KEY);
   else localStore.set(DEV_OTP_KEY, { phone, code: String(otp) });
+  return null;
 }
 
 /**
