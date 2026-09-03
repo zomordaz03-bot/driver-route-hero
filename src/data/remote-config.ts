@@ -205,11 +205,50 @@ export async function fetchCompensation(): Promise<CompensationModel | null> {
   }
 }
 
+/**
+ * GET /config/rider — handover v4 (2026-09-03): tracking cadence, offer
+ * timeout, launch compensation, fuel/round-trip settings, and active hubs and
+ * zones in one call. Older deployments 404 and the split endpoints stay.
+ */
+async function fetchRiderConfig(): Promise<boolean> {
+  try {
+    const raw = await api<Record<string, unknown>>("/config/rider");
+    if (!raw) return false;
+    const hubs = Array.isArray(raw["hubs"])
+      ? (raw["hubs"] as Record<string, unknown>[]).map(mapHub).filter((h) => h.code)
+      : null;
+    if (hubs && hubs.length > 0) {
+      localStore.set(HUBS_KEY, hubs);
+    }
+    const tracking = (raw["tracking"] ?? raw) as Record<string, unknown>;
+    if (typeof tracking["locationIntervalSeconds"] === "number") {
+      localStore.set("driver.location.throttleSeconds", tracking["locationIntervalSeconds"]);
+    }
+    const compensation = (raw["compensation"] ?? raw["launch"]) as Record<string, unknown> | undefined;
+    if (compensation) {
+      const salary = compensation["monthlySalaryPiasters"] ?? compensation["monthlySalary"];
+      const bonus = compensation["bonusPerExtraOrderPiasters"] ?? compensation["bonusPerExtraOrder"];
+      setCompensation({
+        model: compensation["model"] === "perOrder" ? "perOrder" : "launch",
+        ...(salary !== undefined ? { monthlySalaryEgp: fromPiasters(salary) } : {}),
+        ...(bonus !== undefined ? { bonusPerExtraOrderEgp: fromPiasters(bonus) } : {}),
+      });
+    }
+    notify();
+    return true;
+  } catch (error) {
+    if (isMissingEndpoint(error)) return false;
+    throw error;
+  }
+}
+
 let synced = false;
 
 /** مزامنة واحدة بعد الدخول — لا توقف التطبيق لو فشلت */
 export async function syncRemoteConfig(force = false) {
   if (synced && !force) return;
   synced = true;
+  const v4 = await fetchRiderConfig().catch(() => false);
+  if (v4) return;
   await Promise.allSettled([fetchHubs(), fetchCompensation()]);
 }
