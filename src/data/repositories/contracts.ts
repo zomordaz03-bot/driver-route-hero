@@ -23,6 +23,7 @@ export interface AuthRepository {
   register(input: {
     fullName: string;
     phone: string;
+    password: string;
     nationalId: string;
     city: string;
     vehicle: string;
@@ -30,7 +31,7 @@ export interface AuthRepository {
     center?: string;
     /** رقم لوحة المركبة (اختياري لمندوب المشي) */
     plateNumber?: string;
-  }): Promise<{ otpRequired: true; phone: string }>;
+  }): Promise<Session>;
   requestOtp(input: { phone: string }): Promise<{ otpRequired: true; phone: string }>;
   verifyOtp(input: { phone: string; code: string }): Promise<Session>;
   requestPasswordReset(input: { phone: string }): Promise<{ sent: true }>;
