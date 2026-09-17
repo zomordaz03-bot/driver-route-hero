@@ -174,6 +174,19 @@ function RegisterPage() {
           />
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            type="password"
+            dir="ltr"
+            value={form.password}
+            onChange={(e) => set("password")(e.target.value)}
+            placeholder="••••••••"
+            minLength={4}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="nationalId">{t("auth.nationalId")}</Label>
           <Input
             id="nationalId"
