@@ -21,6 +21,7 @@ import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification
 import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
+import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
 import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
