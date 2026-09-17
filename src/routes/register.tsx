@@ -57,6 +57,7 @@ function RegisterPage() {
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
+    password: "",
     nationalId: "",
     city: "الدقهلية",
     center: "",

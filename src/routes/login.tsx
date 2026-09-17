@@ -32,12 +32,17 @@ function LoginPage() {
   const navigate = useNavigate();
   const { signIn } = useSession();
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => dataSource.auth.requestOtp({ phone }),
-    onSuccess: () => {
-      toast.success("تم إرسال كود التحقق إلى هاتفك");
-      navigate({ to: "/otp", search: { phone }, replace: true });
+    mutationFn: () => dataSource.auth.login({ phone, password }),
+    onSuccess: (session) => {
+      signIn(session);
+      toast.success("تم تسجيل الدخول بنجاح");
+      navigate({
+        to: session.driver.documentsVerified ? "/home" : "/verification",
+        replace: true,
+      });
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
@@ -49,7 +54,7 @@ function LoginPage() {
 
         <h1 className="text-2xl font-extrabold">{t("auth.login")}</h1>
         <p className="text-sm text-muted-foreground">
-          أدخل رقم هاتف المندوب المسجّل وسنرسل لك كود تحقق.
+          {t("auth.loginDesc")}
         </p>
       </div>
 
@@ -72,12 +77,30 @@ function LoginPage() {
             required
           />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            type="password"
+            dir="ltr"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            required
+          />
+        </div>
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
-          {mutation.isPending ? t("common.loading") : "إرسال كود التحقق"}
+          {mutation.isPending ? t("common.loading") : t("auth.login")}
         </Button>
       </form>
 
-      {/* Temporary: keeps the app usable until the SMS provider is connected. */}
+      <div className="mt-2 text-left">
+        <Link to="/forgot-password" className="text-sm text-muted-foreground hover:underline">
+          {t("auth.forgot")}
+        </Link>
+      </div>
+
+      {/* Temporary: keeps the app usable until the backend password endpoint is live. */}
       <Button
         type="button"
         variant="outline"
@@ -85,11 +108,11 @@ function LoginPage() {
         onClick={() => {
           const session = enterDemoMode();
           signIn(session);
-          toast.success("تم الدخول بدون كود (وضع مؤقت)");
+          toast.success("تم الدخول في وضع التجربة");
           navigate({ to: "/home", replace: true });
         }}
       >
-        دخول بدون كود (مؤقت)
+        دخول تجريبي (بدون حساب)
       </Button>
 
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
