@@ -97,13 +97,18 @@ function RegisterPage() {
 
   const selectedZone = form.center ? zoneLookup(form.center) : null;
 
+  const { signIn } = useSession();
   const mutation = useMutation({
     mutationFn: () =>
       dataSource.auth.register({
         ...form,
         plateNumber: PLATE_VEHICLES.includes(form.vehicle) ? form.plateNumber.trim() : "",
       }),
-    onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
+    onSuccess: (session) => {
+      signIn(session);
+      toast.success("تم إنشاء حسابك بنجاح");
+      navigate({ to: "/verification", replace: true });
+    },
     onError: (error) => toast.error(toAppError(error).message),
   });
 
