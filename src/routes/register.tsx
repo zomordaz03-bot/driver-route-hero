@@ -21,6 +21,7 @@ import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification
 import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
+import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
 import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
@@ -57,6 +58,7 @@ function RegisterPage() {
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
+    password: "",
     nationalId: "",
     city: "الدقهلية",
     center: "",
@@ -96,13 +98,18 @@ function RegisterPage() {
 
   const selectedZone = form.center ? zoneLookup(form.center) : null;
 
+  const { signIn } = useSession();
   const mutation = useMutation({
     mutationFn: () =>
       dataSource.auth.register({
         ...form,
         plateNumber: PLATE_VEHICLES.includes(form.vehicle) ? form.plateNumber.trim() : "",
       }),
-    onSuccess: (res) => navigate({ to: "/otp", search: { phone: res.phone } }),
+    onSuccess: (session) => {
+      signIn(session);
+      toast.success("تم إنشاء حسابك بنجاح");
+      navigate({ to: "/verification", replace: true });
+    },
     onError: (error) => toast.error(toAppError(error).message),
   });
 
@@ -163,6 +170,19 @@ function RegisterPage() {
             inputMode="tel"
             value={form.phone}
             onChange={(e) => set("phone")(e.target.value)}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            type="password"
+            dir="ltr"
+            value={form.password}
+            onChange={(e) => set("password")(e.target.value)}
+            placeholder="••••••••"
+            minLength={4}
             required
           />
         </div>

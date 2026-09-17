@@ -110,9 +110,10 @@ export const mockDataSource: DataSource = {
       const driver = db().driver;
       return delay<Session>({ token: `mock.${driver.id}.token`, driver });
     },
-    async register({ phone }) {
-      if (!phone) throw new AppError("رقم الهاتف مطلوب", "validation");
-      return delay({ otpRequired: true as const, phone });
+    async register({ phone, password }) {
+      if (!phone || password.length < 4) throw new AppError("بيانات الدخول غير صحيحة", "validation");
+      const driver = db().driver;
+      return delay<Session>({ token: `mock.${driver.id}.token`, driver });
     },
     async requestOtp({ phone }) {
       if (!phone) throw new AppError("رقم الهاتف مطلوب", "validation");
