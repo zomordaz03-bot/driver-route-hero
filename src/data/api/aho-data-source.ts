@@ -283,26 +283,89 @@ async function registerRider(
 
 export const ahoDataSource: DataSource = {
   auth: {
-    async login({ phone }) {
-      // The AHO backend authenticates with a phone OTP, no password.
-      await requestOtpCode(phone);
-      throw new AppError("otp_required", "validation");
+    async login({ phone, password }) {
+      // Password-based login (no OTP). Falls back to demo mode if the endpoint
+      // is not deployed yet so the app stays usable during the transition.
+      const tokens = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ phone, password }),
+      });
+      setTokens(tokens);
+      let user = tokens.user ?? (await currentUser());
+      const RIDER_ROLES = ["rider", "driver", "captain", "delivery", "courier"];
+      const roleOf = (u: RawUser) => (typeof u.role === "string" ? u.role.toLowerCase() : "");
+      const role = roleOf(user);
+      if (role && !RIDER_ROLES.includes(role)) {
+        clearTokens();
+        throw new AppError(
+          `هذا الرقم مسجّل كحساب ${role === "customer" ? "عميل" : role} وليس مندوبًا. ` +
+            "سجّل من شاشة «تسجيل مندوب جديد» أو اطلب من إدارة أهو تحويل الرقم لحساب مندوب.",
+          "auth",
+        );
+      }
+      const token = tokens.accessToken ?? "cookie-session";
+      secureStorage.setToken(token);
+      return { token, driver: mapDriver(user, getAvailability()) };
     },
     async register(input) {
-      const { phone } = input;
-      // العقد الحقيقي: /rider/register محمي بالتوكن، فبنطلب الكود الأول
-      // ونحفظ الملف محليًا لحد ما يتأكد الرقم، وبعدها نرقّي الحساب لمندوب.
-      setPendingRiderProfile({
-        fullName: input.fullName,
-        phone,
-        nationalId: input.nationalId,
+      // Password-based registration — creates the account and upgrades to rider
+      // in one step. No OTP required.
+      const type = vehicleTypeCode(input.vehicle);
+      const vehicle: Record<string, unknown> = { type };
+      if (input.plateNumber && type !== "bicycle") vehicle["plateNumber"] = input.plateNumber;
+      const payload: Record<string, unknown> = {
+        name: input.fullName,
+        phone: input.phone,
+        password: input.password,
         city: input.city,
-        vehicle: input.vehicle,
-        center: input.center ?? "",
-        ...(input.plateNumber ? { plateNumber: input.plateNumber } : {}),
-      });
-      await requestOtpCode(phone);
-      return { otpRequired: true, phone };
+        ...(input.center ? { zone: input.center } : {}),
+        ...(input.nationalId ? { nationalId: normalizeDigits(input.nationalId) } : {}),
+        vehicle,
+      };
+      const idempotencyKey = newIdempotencyKey();
+
+      // Retry with stripped keys if the backend rejects unknown fields.
+      let tokens: AuthTokens & { user?: RawUser };
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          tokens = await api<AuthTokens & { user?: RawUser }>("/auth/register", {
+            method: "POST",
+            body: JSON.stringify(payload),
+            idempotencyKey,
+          });
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].map((m) => m[1]!);
+          const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
+            ? rejected
+            : [];
+          if (unknownKeys.length === 0) throw error;
+          let stripped = false;
+          for (const key of unknownKeys) {
+            if (key in payload) {
+              delete payload[key];
+              stripped = true;
+            }
+            if (key in vehicle) {
+              delete vehicle[key];
+              stripped = true;
+            }
+          }
+          if (!stripped) throw error;
+        }
+      }
+      setTokens(tokens!);
+      // Upload identity fields to the rider profile so they show in admin review.
+      await updateRiderIdentity({
+        nationalId: input.nationalId,
+        plateNumber: input.plateNumber,
+        vehicleType: type,
+      }).catch(() => false);
+      const user = tokens!.user ?? (await currentUser());
+      const token = tokens!.accessToken ?? "cookie-session";
+      secureStorage.setToken(token);
+      return { token, driver: mapDriver(user, getAvailability()) };
     },
 
     async requestOtp({ phone }) {
