@@ -30,6 +30,8 @@ export const Route = createFileRoute("/_authenticated/home")({
       { name: "description", content: "تابع حالتك، الطلب الجاري، وأرباح اليوم من مكان واحد." },
       { property: "og:title", content: "لوحة المندوب — مندوب أهو" },
       { property: "og:description", content: "كل ما تحتاجه لبدء يوم عمل ناجح." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,

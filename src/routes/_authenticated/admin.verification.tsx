@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/admin/verification")({
       },
       { property: "og:title", content: "مراجعة توثيق المندوبين — لوحة العمليات" },
       { property: "og:description", content: "قائمة المندوبين وحالة مستنداتهم وسجل القرارات." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AdminVerificationList,

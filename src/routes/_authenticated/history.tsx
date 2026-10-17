@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/history")({
       { name: "description", content: "راجع كل الطلبات التي قمت بتوصيلها وعائد كل طلب." },
       { property: "og:title", content: "سجل الطلبات — مندوب أهو" },
       { property: "og:description", content: "أرشيف كامل لطلباتك السابقة." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HistoryPage,

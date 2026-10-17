@@ -19,6 +19,8 @@ export const Route = createFileRoute("/onboarding")({
       },
       { property: "og:title", content: "ابدأ كمندوب — مندوب أهو" },
       { property: "og:description", content: "ثلاث خطوات وتكون جاهز لاستقبال أول طلب." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: OnboardingPage,

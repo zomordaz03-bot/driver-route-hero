@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/orders/$orderId")({
       { name: "description", content: "كل تفاصيل الطلب: الأصناف، العناوين، العائد وطريقة الدفع." },
       { property: "og:title", content: "تفاصيل الطلب — مندوب أهو" },
       { property: "og:description", content: "تفاصيل كاملة قبل وأثناء التوصيل." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: OrderDetailsPage,

@@ -18,6 +18,8 @@ export const Route = createFileRoute("/forgot-password")({
       { name: "description", content: "استعد كلمة مرور حساب المندوب عبر كود تحقق على هاتفك." },
       { property: "og:title", content: "استعادة كلمة المرور — مندوب أهو" },
       { property: "og:description", content: "أرسل كود التحقق واستعد الوصول لحسابك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ForgotPasswordPage,

@@ -24,6 +24,8 @@ export const Route = createFileRoute("/otp")({
       { name: "description", content: "أدخل كود التحقق المرسل إلى هاتفك لتفعيل حساب المندوب." },
       { property: "og:title", content: "تأكيد رقم الهاتف — مندوب أهو" },
       { property: "og:description", content: "خطوة أخيرة لتفعيل حسابك كمندوب توصيل." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: OtpPage,

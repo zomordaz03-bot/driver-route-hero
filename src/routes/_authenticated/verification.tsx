@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/verification")({
       { name: "description", content: "تابع حالة مراجعة مستنداتك وجاهزية حسابك لاستقبال الطلبات." },
       { property: "og:title", content: "توثيق الحساب — مندوب أهو" },
       { property: "og:description", content: "حالة المستندات ومراجعة فريق العمليات." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: VerificationPage,
