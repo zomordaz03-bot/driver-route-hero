@@ -16,7 +16,7 @@ export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border bg-card/95 backdrop-blur">
+    <nav aria-label={t("app.name")} className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border bg-card/95 backdrop-blur">
       <ul className="grid grid-cols-5">
         {items.map(({ to, labelKey, icon: Icon }) => {
           const active = pathname === to || pathname.startsWith(`${to}/`);

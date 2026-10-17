@@ -22,6 +22,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "سجّل دخولك بحساب المندوب لبدء استقبال طلبات التوصيل." },
       { property: "og:title", content: "تسجيل دخول المندوب — مندوب أهو" },
       { property: "og:description", content: "ادخل برقم هاتفك وكلمة المرور لبدء العمل." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: LoginPage,

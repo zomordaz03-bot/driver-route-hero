@@ -6,6 +6,7 @@ import { AhoLogo } from "@/components/common/aho-logo";
 import { useI18n } from "@/i18n/i18n-provider";
 import { localStore } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { BackButton } from "@/components/layout/back-button";
 
 export const Route = createFileRoute("/onboarding")({
   ssr: false,
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/onboarding")({
       },
       { property: "og:title", content: "ابدأ كمندوب — مندوب أهو" },
       { property: "og:description", content: "ثلاث خطوات وتكون جاهز لاستقبال أول طلب." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: OnboardingPage,
@@ -35,7 +38,7 @@ function OnboardingPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
-  const slide = slides[index]!;
+  const slide = slides[index] ?? slides[0];
   const Icon = slide.icon;
   const last = index === slides.length - 1;
 
@@ -45,8 +48,9 @@ function OnboardingPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col bg-background px-6 pb-10 pt-8">
+    <div className="app-screen auth-screen mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background px-6 pb-10 pt-4">
       <div className="flex items-center justify-between">
+        <BackButton onClick={() => index > 0 ? setIndex((value) => value - 1) : finish()} />
         <AhoLogo className="h-7" />
         <Button variant="ghost" size="sm" onClick={finish}>
           {t("common.skip")}

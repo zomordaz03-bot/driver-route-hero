@@ -18,6 +18,7 @@ import { SessionProvider } from "@/features/session/session-context";
 import { ThemeProvider } from "@/features/theme/theme-provider";
 import { DeepLinkRouter } from "@/features/notifications/deep-link-router";
 import { NotificationPermissionDialog } from "@/features/notifications/notification-permission-dialog";
+import { NativeExperience } from "@/components/layout/native-experience";
 
 
 function NotFoundComponent() {
@@ -142,6 +143,7 @@ function RootComponent() {
           <SessionProvider>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <DeepLinkRouter />
+            <NativeExperience />
             <NotificationPermissionDialog />
             <Outlet />
             <Toaster position="top-center" richColors />

@@ -26,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/admin/verification_/$rider
       { name: "description", content: "راجع السيلفي والمستندات وسجل القرارات قبل تفعيل المندوب." },
       { property: "og:title", content: "ملف توثيق المندوب — لوحة العمليات" },
       { property: "og:description", content: "مراجعة السيلفي والمستندات وسجل قرارات التوثيق." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AdminRiderVerification,

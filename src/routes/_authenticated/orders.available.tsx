@@ -22,6 +22,8 @@ export const Route = createFileRoute("/_authenticated/orders/available")({
       { name: "description", content: "استعرض الطلبات القريبة منك واقبل ما يناسب مسارك." },
       { property: "og:title", content: "الطلبات المتاحة — مندوب أهو" },
       { property: "og:description", content: "طلبات قريبة منك بعائد واضح قبل القبول." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AvailableOrdersPage,
