@@ -124,6 +124,9 @@ function LoginPage() {
             {t("auth.register")}
           </Link>
         </p>
+        <Link to="/privacy" className="text-xs text-muted-foreground hover:underline">
+          سياسة الخصوصية
+        </Link>
       </div>
     </AuthShell>
   );
