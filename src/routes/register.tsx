@@ -392,6 +392,12 @@ function RegisterPage() {
           {t("auth.login")}
         </Link>
       </p>
+      <p className="mt-1 text-center text-xs text-muted-foreground">
+        بإنشائك حسابك فأنت توافق على{" "}
+        <Link to="/privacy" className="font-semibold hover:underline">
+          سياسة الخصوصية
+        </Link>
+      </p>
       <SelfieCaptureDialog
         open={selfieOpen}
         onOpenChange={setSelfieOpen}
