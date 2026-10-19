@@ -10,8 +10,8 @@ describe("back navigation", () => {
       expect(backDestination(path, false)).toEqual({ kind: "replace", to: "/home" });
     }
   });
-  it("returns authentication screens to login without leaving the app", () => {
-    for (const path of ["/register", "/otp", "/forgot-password", "/onboarding"]) {
+  it("returns authentication and policy screens to login without leaving the app", () => {
+    for (const path of ["/register", "/otp", "/forgot-password", "/onboarding", "/privacy"]) {
       expect(backDestination(path, false)).toEqual({ kind: "replace", to: "/login" });
     }
   });
