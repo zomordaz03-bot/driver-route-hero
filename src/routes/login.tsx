@@ -37,7 +37,13 @@ function LoginPage() {
   const [password, setPassword] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => dataSource.auth.login({ phone, password }),
+    mutationFn: async () => {
+      // Google Play review account — opens the full demo experience.
+      if (phone.trim() === "01000000000" && password === "AhoReview2026") {
+        return enterDemoMode();
+      }
+      return dataSource.auth.login({ phone, password });
+    },
     onSuccess: (session) => {
       signIn(session);
       toast.success("تم تسجيل الدخول بنجاح");
