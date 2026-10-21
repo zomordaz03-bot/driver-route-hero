@@ -31,12 +31,16 @@ describe("real customer offers contract", () => {
   });
   it("does not bypass server assignment after a competing driver wins", async () => {
     call.mockImplementation(async () => { throw new ApiError("already taken", "validation", 409, "ORDER_TAKEN"); });
-    await expect(ahoDataSource.orders.accept("customer-order-690f5a")).rejects.toMatchObject({ serverCode: "ORDER_TAKEN" });
+    let failure: unknown;
+    try { await ahoDataSource.orders.accept("customer-order-690f5a"); } catch (error) { failure = error; }
+    expect(failure).toMatchObject({ serverCode: "ORDER_TAKEN" });
     expect(call).toHaveBeenCalledTimes(1);
   });
   it("does not fall back to a generic status patch when atomic acceptance is absent", async () => {
     call.mockImplementation(async () => { throw new ApiError("missing", "validation", 404, null); });
-    await expect(ahoDataSource.orders.accept("customer-order-690f5a")).rejects.toThrow();
+    let failure: unknown;
+    try { await ahoDataSource.orders.accept("customer-order-690f5a"); } catch (error) { failure = error; }
+    expect(failure).toMatchObject({ code: "validation" });
     expect(call).toHaveBeenCalledTimes(1);
   });
   it("declines only this driver's offer, never cancels the customer order", async () => {
@@ -47,6 +51,8 @@ describe("real customer offers contract", () => {
   });
   it("does not report a successful server decline when the endpoint is absent", async () => {
     call.mockImplementation(async () => { throw new ApiError("missing", "validation", 404, null); });
-    await expect(ahoDataSource.orders.reject("customer-order-690f5a")).rejects.toThrow();
+    let failure: unknown;
+    try { await ahoDataSource.orders.reject("customer-order-690f5a"); } catch (error) { failure = error; }
+    expect(failure).toMatchObject({ code: "validation" });
   });
 });
