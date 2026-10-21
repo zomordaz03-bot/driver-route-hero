@@ -30,12 +30,12 @@ describe("real customer offers contract", () => {
     expect(call).toHaveBeenCalledWith("/rider/orders/customer-order-690f5a/accept", expect.objectContaining({ method: "POST", idempotencyKey: expect.any(String) }));
   });
   it("does not bypass server assignment after a competing driver wins", async () => {
-    call.mockRejectedValue(new ApiError("already taken", "validation", 409, "ORDER_TAKEN"));
+    call.mockImplementation(async () => { throw new ApiError("already taken", "validation", 409, "ORDER_TAKEN"); });
     await expect(ahoDataSource.orders.accept("customer-order-690f5a")).rejects.toMatchObject({ serverCode: "ORDER_TAKEN" });
     expect(call).toHaveBeenCalledTimes(1);
   });
   it("does not fall back to a generic status patch when atomic acceptance is absent", async () => {
-    call.mockRejectedValue(new ApiError("missing", "validation", 404, null));
+    call.mockImplementation(async () => { throw new ApiError("missing", "validation", 404, null); });
     await expect(ahoDataSource.orders.accept("customer-order-690f5a")).rejects.toThrow();
     expect(call).toHaveBeenCalledTimes(1);
   });
@@ -46,7 +46,7 @@ describe("real customer offers contract", () => {
     expect(call).toHaveBeenCalledTimes(1);
   });
   it("does not report a successful server decline when the endpoint is absent", async () => {
-    call.mockRejectedValue(new ApiError("missing", "validation", 404, null));
+    call.mockImplementation(async () => { throw new ApiError("missing", "validation", 404, null); });
     await expect(ahoDataSource.orders.reject("customer-order-690f5a")).rejects.toThrow();
   });
 });
