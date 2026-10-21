@@ -117,6 +117,20 @@ export async function registerDeviceToken(
   }
 }
 
+/**
+ * True only when the Android shell exposes `AhoNative.hasFirebase()` and it
+ * reports google-services.json was bundled. Older shells lack the bridge, so
+ * they safely skip native push registration instead of crashing.
+ */
+export function nativeHasFirebase(): boolean {
+  try {
+    const bridge = (window as unknown as { AhoNative?: { hasFirebase?: () => boolean } }).AhoNative;
+    return bridge?.hasFirebase?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Captures a native (Capacitor) APNs/FCM token when the shell provides one. */
 export function listenForNativePushToken(): () => void {
   if (typeof window === "undefined") return () => undefined;
@@ -127,8 +141,31 @@ export function listenForNativePushToken(): () => void {
     try {
       const { Capacitor } = await import("@capacitor/core");
       if (!Capacitor.isNativePlatform()) return;
-      const { PushNotifications } = await import("@capacitor/push-notifications");
       const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
+
+      // Custom URL scheme / App Links (aho-driver://orders/123 or https://…/orders/123)
+      try {
+        const { App } = await import("@capacitor/app");
+        const handle = await App.addListener("appUrlOpen", ({ url }) => {
+          if (url.startsWith("http")) {
+            pushDeepLink(url);
+            return;
+          }
+          // Custom scheme: aho-driver://orders/123 -> /orders/123
+          const rest = url.split("://")[1] ?? "";
+          pushDeepLink(rest ? `/${rest.replace(/^\/+/, "")}` : null);
+        });
+        cleanups.push(() => void handle.remove());
+      } catch {
+        // @capacitor/app missing in this shell.
+      }
+
+      // Android: PushNotifications.register() hard-crashes the whole app when
+      // the build has no google-services.json (FirebaseApp not initialised).
+      // Only register when the native shell confirms Firebase is bundled.
+      if (platform === "android" && !nativeHasFirebase()) return;
+
+      const { PushNotifications } = await import("@capacitor/push-notifications");
 
       // First native launch: ask for POST_NOTIFICATIONS up front; on denial
       // the Arabic explainer dialog appears via the dispatched event.
@@ -158,24 +195,6 @@ export function listenForNativePushToken(): () => void {
       });
       await PushNotifications.register();
       cleanups.push(() => void PushNotifications.removeAllListeners());
-
-      // Custom URL scheme / App Links (aho-driver://orders/123 or https://…/orders/123)
-      try {
-        const { App } = await import("@capacitor/app");
-        await App.addListener("appUrlOpen", ({ url }) => {
-          if (url.startsWith("http")) {
-            pushDeepLink(url);
-            return;
-          }
-          // Custom scheme: aho-driver://orders/123 -> /orders/123
-          const rest = url.split("://")[1] ?? "";
-          pushDeepLink(rest ? `/${rest.replace(/^\/+/, "")}` : null);
-        });
-        cleanups.push(() => void App.removeAllListeners());
-      } catch {
-        // @capacitor/app missing in this shell — push taps still work.
-      }
-
     } catch {
       // Plugin unavailable (web preview) — fall through to the event bridge.
     }
