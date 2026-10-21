@@ -8,6 +8,7 @@ import { useRealtimeOrders } from "@/features/realtime/use-realtime-orders";
 import { useSessionActivity, wipeLocalData } from "@/features/session/security";
 import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
 import { syncRemoteConfig } from "@/data/remote-config";
+import { IncomingOrderOffer } from "@/features/orders/incoming-order-offer";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -42,6 +43,6 @@ function AuthenticatedLayout() {
     navigate({ to: "/login", replace: true });
   }, [expired, navigate]);
 
-  return <Outlet />;
+  return <><Outlet /><IncomingOrderOffer /></>;
 }
 
