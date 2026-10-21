@@ -1,4 +1,6 @@
 # Mobile app experience
+- [ ] Diagnose real customer order visibility and fix driver offer refresh, accept/decline flow, and regression tests.
+- [ ] Verify a real customer-to-driver order end-to-end; document any external backend blocker.
 - [x] Add uploaded campaign artwork to onboarding and an unobtrusive home gallery; verify image rendering and navigation at phone, tablet, and desktop sizes.
 - [x] Compare customer app and audit screen navigation.
 - [x] Add consistent visible and Android back handling, and native-like screen behavior.
