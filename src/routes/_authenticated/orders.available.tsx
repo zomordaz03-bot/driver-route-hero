@@ -107,7 +107,7 @@ function AvailableOrdersPage() {
               key={order.id}
               order={order}
               busy={busy}
-              onAccept={() => setRequest(order)}
+              onAccept={() => acceptOrder(order)}
               onReject={() => rejectOrder(order)}
             />
           ))}
