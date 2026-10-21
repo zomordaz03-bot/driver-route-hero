@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AhoLogo } from "@/components/common/aho-logo";
-import { localStore, secureStorage } from "@/lib/storage";
+import { secureStorage } from "@/lib/storage";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -38,9 +38,8 @@ function Splash() {
       navigate({ to: "/home", replace: true });
       return;
     }
-    const onboarded = localStore.get<boolean>("driver.onboarded");
     const timer = setTimeout(
-      () => navigate({ to: onboarded ? "/login" : "/onboarding", replace: true }),
+      () => navigate({ to: "/onboarding", replace: true }),
       1200,
     );
     return () => clearTimeout(timer);
