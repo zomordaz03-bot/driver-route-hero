@@ -22,6 +22,7 @@ import { useActiveOrder, useEarnings } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
 import { Section, Surface } from "@/components/common/section";
 import { StatTile, ProgressStat } from "@/components/common/stat-tile";
+import { CampaignGallery } from "@/features/campaigns/campaign-gallery";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -190,6 +191,7 @@ function HomePage() {
           />
         </div>
       </Section>
+      <CampaignGallery />
     </AppShell>
   );
 }
