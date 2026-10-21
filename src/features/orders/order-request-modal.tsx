@@ -4,8 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
-
-const WINDOW_SECONDS = 45;
+import { offerSecondsRemaining } from "./offer-policy";
 
 export function OrderRequestModal({
   order,
@@ -13,45 +12,41 @@ export function OrderRequestModal({
   busy,
   onAccept,
   onDecline,
+  onDismiss,
 }: {
   order: Order | null;
   open: boolean;
   busy?: boolean;
   onAccept: (order: Order) => void;
   onDecline: (order: Order) => void;
+  onDismiss?: (order: Order) => void;
 }) {
   const { t, formatMoney } = useI18n();
-  const [seconds, setSeconds] = useState(WINDOW_SECONDS);
+  const [seconds, setSeconds] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open || !order) return;
-    setSeconds(WINDOW_SECONDS);
-    const id = setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
+    setSeconds(offerSecondsRemaining(order.offerExpiresAt));
+    const id = setInterval(() => setSeconds(offerSecondsRemaining(order.offerExpiresAt)), 1000);
     return () => clearInterval(id);
   }, [open, order]);
 
   useEffect(() => {
-    if (open && order && seconds === 0) onDecline(order);
-  }, [seconds, open, order, onDecline]);
+    if (open && order && seconds === 0 && !busy) (onDismiss ?? onDecline)(order);
+  }, [seconds, open, order, onDecline, onDismiss, busy]);
 
   if (!order) return null;
-  const percent = (seconds / WINDOW_SECONDS) * 100;
-
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onDecline(order))}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (!next && !busy) (onDismiss ?? onDecline)(order);
+    }}>
       <DialogContent className="max-w-md gap-0 overflow-hidden rounded-3xl p-0">
 
         <div className="bg-primary px-5 py-4 text-primary-foreground">
           <DialogDescription className="text-xs text-primary-foreground/80">{t("orders.requestHint")}</DialogDescription>
           <div className="flex items-end justify-between">
             <DialogTitle className="text-lg font-extrabold">{t("orders.request")}</DialogTitle>
-            <span className="text-2xl font-extrabold tabular-nums">{seconds}s</span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary-foreground/25">
-            <div
-              className="h-full rounded-full bg-primary-foreground transition-[width] duration-1000 ease-linear"
-              style={{ width: `${percent}%` }}
-            />
+            {seconds !== null ? <span className="text-2xl font-extrabold tabular-nums">{seconds}s</span> : null}
           </div>
         </div>
 
@@ -98,14 +93,14 @@ export function OrderRequestModal({
             <Button
               variant="outline"
               className="h-12 flex-1 text-base"
-              disabled={busy}
+              disabled={busy || seconds === 0}
               onClick={() => onDecline(order)}
             >
               {t("orders.reject")}
             </Button>
             <Button
               className="h-12 flex-[2] text-base"
-              disabled={busy}
+              disabled={busy || seconds === 0}
               onClick={() => onAccept(order)}
             >
               {t("orders.accept")}

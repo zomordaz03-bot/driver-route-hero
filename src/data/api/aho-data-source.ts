@@ -98,14 +98,15 @@ async function listCanonical(
     const raw = await api<Record<string, unknown>>(
       `/rider/orders/${kind}?page=${page}&limit=${PAGE_SIZE}`,
     );
-    const items = Array.isArray(raw?.["items"]) ? (raw["items"] as RawOrder[]) : null;
-    if (!items) return null;
+    const result = readPage<RawOrder>(raw);
+    if (!result) throw new AppError("تعذّر قراءة قائمة الطلبات من الخادم", "unknown");
+    const items = result.items;
     const hasMore =
-      raw["hasMore"] === true ||
-      (typeof raw["total"] === "number" && cursor + items.length < (raw["total"] as number));
+      raw?.["hasMore"] === true ||
+      (typeof raw?.["total"] === "number" && cursor + items.length < (raw["total"] as number));
     return {
       items: items.map(mapOrder),
-      nextCursor: hasMore ? cursor + PAGE_SIZE : null,
+      nextCursor: result.nextCursor ?? (hasMore ? cursor + PAGE_SIZE : null),
     };
   } catch (error) {
     if (isMissingEndpoint(error)) return null;
@@ -305,6 +306,7 @@ export const ahoDataSource: DataSource = {
       }
       const token = tokens.accessToken ?? "cookie-session";
       secureStorage.setToken(token);
+      localStore.remove("driver.useMockData");
       return { token, driver: mapDriver(user, getAvailability()) };
     },
     async register(input) {
@@ -543,14 +545,8 @@ export const ahoDataSource: DataSource = {
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
       }
-      // v1 fallback: coarse PATCH + locally tracked step.
-      const raw = await api<RawOrder>(`/rider/orders/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: BACKEND_STATUS.accepted }),
-      });
-      setLocalProgress(id, "accepted");
-      localStore.set(AVAILABILITY_KEY, availabilityForStatus("accepted"));
-      return appendStatusEvent({ ...mapOrder(raw ?? {}), status: "accepted" }, "accepted");
+      // A generic status PATCH cannot guarantee a single winning driver.
+      throw new AppError("قبول الطلبات غير متاح على الخادم حاليًا؛ تواصل مع الدعم", "validation");
     },
     async reject(id: string, reason = "other") {
       try {
@@ -560,8 +556,8 @@ export const ahoDataSource: DataSource = {
           body: JSON.stringify({ reason }),
         });
       } catch (error) {
-        // v1 had no reject; the order simply stays in the pool.
         if (!isMissingEndpoint(error)) throw error;
+        throw new AppError("رفض العرض غير متاح على الخادم حاليًا؛ تقدر تقفل العرض من غير إلغاء الطلب", "validation");
       }
     },
     async setStatus(id: string, status: OrderStatus, location?: { lat: number; lng: number }) {

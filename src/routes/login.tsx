@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AhoLogo } from "@/components/common/aho-logo";
@@ -7,11 +7,12 @@ import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { enterDemoMode } from "@/features/demo/demo-account";
+import { ahoDataSource } from "@/data/api/aho-data-source";
+import { localStore } from "@/lib/storage";
 
 
 export const Route = createFileRoute("/login")({
@@ -33,6 +34,7 @@ function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { signIn } = useSession();
+  const queryClient = useQueryClient();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
 
@@ -42,9 +44,13 @@ function LoginPage() {
       if (phone.trim() === "01000000000" && password === "AhoReview2026") {
         return enterDemoMode();
       }
-      return dataSource.auth.login({ phone, password });
+      // Never let a previous review session authenticate a real phone via mocks.
+      const session = await ahoDataSource.auth.login({ phone, password });
+      localStore.remove("driver.useMockData");
+      return session;
     },
     onSuccess: (session) => {
+      queryClient.clear();
       signIn(session);
       toast.success("تم تسجيل الدخول بنجاح");
       navigate({

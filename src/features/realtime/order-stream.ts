@@ -1,4 +1,5 @@
 import { getTokens } from "@/data/api/http";
+import { parseChunk } from "./stream-protocol";
 
 export type RealtimeStatus = "idle" | "connecting" | "live" | "fallback";
 export type RealtimeEvent = { type: string; payload: unknown };
@@ -41,30 +42,6 @@ export function subscribeRealtimeStatus(fn: () => void) {
   return () => statusListeners.delete(fn);
 }
 
-/** Parses the SSE wire format incrementally. */
-function parseChunk(buffer: string) {
-  const frames = buffer.split("\n\n");
-  const rest = frames.pop() ?? "";
-  const events: RealtimeEvent[] = [];
-  for (const frame of frames) {
-    let type = "message";
-    const dataLines: string[] = [];
-    for (const line of frame.split("\n")) {
-      if (line.startsWith("event:")) type = line.slice(6).trim();
-      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
-    }
-    if (dataLines.length === 0) continue;
-    let payload: unknown = null;
-    try {
-      payload = JSON.parse(dataLines.join("\n"));
-    } catch {
-      payload = dataLines.join("\n");
-    }
-    events.push({ type, payload });
-  }
-  return { events, rest };
-}
-
 function scheduleReconnect() {
   if (refCount === 0) return;
   retry += 1;
@@ -98,7 +75,9 @@ async function connect() {
       void connect();
       return;
     }
-    if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
+    if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("text/event-stream")) {
+      throw new Error(`stream ${res.status}`);
+    }
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -111,10 +90,11 @@ async function connect() {
       const { events, rest } = parseChunk(buffer);
       buffer = rest;
       for (const event of events) {
-        if (event.type === "ready" || event.type === "ping" || event.type === "orders") {
+        if (event.type !== "unauthorized" && event.type !== "upstream-error" && event.type !== "reconnect") {
           retry = 0;
           setStatus("live");
         }
+        if (event.type === "upstream-error" || event.type === "reconnect") setStatus("fallback");
         if (event.type === "unauthorized") {
           abort?.abort();
           abort = null;
@@ -147,6 +127,7 @@ export function subscribeRealtime(listener: Listener) {
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = null;
       retry = 0;
+      streamUrl = STREAM_URL;
       setStatus("idle");
     }
   };

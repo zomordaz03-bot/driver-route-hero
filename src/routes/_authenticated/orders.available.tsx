@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -14,6 +14,7 @@ import { useSession } from "@/features/session/session-context";
 import { toAppError } from "@/data/api/client";
 import { OrderRequestModal } from "@/features/orders/order-request-modal";
 import type { Order } from "@/data/types";
+import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
 
 export const Route = createFileRoute("/_authenticated/orders/available")({
   head: () => ({
@@ -31,31 +32,35 @@ export const Route = createFileRoute("/_authenticated/orders/available")({
 
 function AvailableOrdersPage() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { driver, setAvailability } = useSession();
   const query = useAvailableOrders();
   const active = useActiveOrder();
   const { accept, reject } = useOrderActions();
 
-  const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const orders = query.data?.pages.flatMap((p) => p.items).filter((order) => isOpenOffer(order)) ?? [];
   const [request, setRequest] = useState<Order | null>(null);
   const busy = accept.isPending || reject.isPending;
 
   const acceptOrder = (order: Order) => {
     setRequest(null);
     accept.mutate(order.id, {
-      onSuccess: () => toast.success(t("orderStatus.accepted")),
+      onSuccess: () => {
+        toast.success(t("orderStatus.accepted"));
+        void navigate({ to: "/orders/active" });
+      },
       onError: (e) => toast.error(toAppError(e).message),
     });
   };
 
   const rejectOrder = (order: Order) => {
     setRequest(null);
-    reject.mutate(order.id);
+    reject.mutate(order.id, { onError: (error) => toast.error(toAppError(error).message) });
   };
   const offline = driver?.availability === "offline";
   // A driver may only carry one order at a time, and must not be marked busy.
   const hasActive = Boolean(active.data);
-  const ineligible = hasActive || driver?.availability === "busy";
+  const ineligible = !canReceiveOffers(driver?.availability, hasActive);
 
   return (
     <AppShell title={t("orders.available")}>
@@ -69,7 +74,7 @@ function AvailableOrdersPage() {
             </Button>
           }
         />
-      ) : query.isPending ? (
+      ) : query.isPending || active.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
@@ -124,6 +129,7 @@ function AvailableOrdersPage() {
         busy={busy}
         onAccept={acceptOrder}
         onDecline={rejectOrder}
+        onDismiss={() => setRequest(null)}
       />
     </AppShell>
   );

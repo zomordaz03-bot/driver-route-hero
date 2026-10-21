@@ -13,3 +13,5 @@
 - Mount NativeExperience once in the root for Android back handling; consume dialogs first and minimize only after a second root Back press.
 - Use shared safe-area CSS and dynamic viewport height for app chrome; native containers fill the device while content stays readable on tablets.
 - Share campaign artwork through one asset catalogue; preserve full poster proportions in onboarding and the home gallery so embedded Arabic text remains visible.
+- Mount one incoming order offer in the authenticated layout; use server expiry and server-authoritative accept/reject, and invalidate the offer pool for id-less SSE snapshots so every screen stays current.
+- Real sign-in must use the live AHO source regardless of a previous review session; label review-only data and clear cached queries when accounts change to avoid mixing simulated and real orders.
