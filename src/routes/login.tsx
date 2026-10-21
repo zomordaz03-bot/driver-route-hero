@@ -108,21 +108,6 @@ function LoginPage() {
         </Link>
       </div>
 
-      {/* Temporary: keeps the app usable until the backend password endpoint is live. */}
-      <Button
-        type="button"
-        variant="outline"
-        className="mt-3 h-12 w-full text-base"
-        onClick={() => {
-          const session = enterDemoMode();
-          signIn(session);
-          toast.success("تم الدخول في وضع التجربة");
-          navigate({ to: "/home", replace: true });
-        }}
-      >
-        دخول تجريبي (بدون حساب)
-      </Button>
-
       <div className="mt-4 flex flex-col items-center gap-3 text-sm">
         <p className="text-muted-foreground">
           {t("auth.noAccount")}{" "}
