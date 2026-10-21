@@ -4,7 +4,7 @@ import { BottomNav } from "./bottom-nav";
 import { OfflineBanner } from "@/components/common/offline-banner";
 import { BackButton } from "./back-button";
 import { isDemoMode } from "@/features/demo/demo-account";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@/features/session/session-context";
 
 export function AppShell({
@@ -19,6 +19,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { signOut } = useSession();
+  const navigate = useNavigate();
   return (
     <div className="app-screen mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
       <OfflineBanner />
@@ -27,7 +28,7 @@ export function AppShell({
         <aside className="border-b border-warning/30 bg-warning/10 px-4 py-3 text-sm" role="status">
           <p className="font-bold text-foreground">حساب مراجعة جوجل — بيانات تجريبية</p>
           <p className="mt-1 text-xs text-muted-foreground">الحساب ده مش بيستقبل طلبات العملاء الحقيقية.</p>
-          <Link to="/login" onClick={async (event) => { event.preventDefault(); await signOut(); window.location.assign("/login"); }} className="mt-2 inline-block font-semibold text-primary underline">دخول بحساب مندوب حقيقي</Link>
+          <Link to="/login" onClick={async (event) => { event.preventDefault(); await signOut(); void navigate({ to: "/login", replace: true }); }} className="mt-2 inline-block font-semibold text-primary underline">دخول بحساب مندوب حقيقي</Link>
         </aside>
       ) : null}
       <main className="app-content min-w-0 flex-1 px-4 pb-28 pt-4">{children}</main>

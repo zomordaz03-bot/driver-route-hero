@@ -7,7 +7,6 @@ import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
