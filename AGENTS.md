@@ -12,3 +12,4 @@
 - Keep visible back navigation in shared AppShell/AuthShell, with destination rules in back-navigation.ts; direct links must not leave the app.
 - Mount NativeExperience once in the root for Android back handling; consume dialogs first and minimize only after a second root Back press.
 - Use shared safe-area CSS and dynamic viewport height for app chrome; native containers fill the device while content stays readable on tablets.
+- Share campaign artwork through one asset catalogue; preserve full poster proportions in onboarding and the home gallery so embedded Arabic text remains visible.
