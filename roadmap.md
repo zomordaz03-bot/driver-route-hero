@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Add uploaded campaign artwork to onboarding and an unobtrusive home gallery; verify image rendering and navigation.
 - [x] Compare customer app and audit screen navigation.
 - [x] Add consistent visible and Android back handling, and native-like screen behavior.
 - [x] Verify navigation and phone/tablet layouts in browser; Android hardware Back still requires device verification.
