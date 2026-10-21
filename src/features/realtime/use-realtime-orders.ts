@@ -11,6 +11,7 @@ import type { RealtimeStatus } from "./order-stream";
 import { reconcileEvent, type NormalizedOrderEvent } from "./event-reconciler";
 import type { NotificationCategory } from "@/data/notification-center";
 import type { OrderStatus } from "@/data/types";
+import { isOrderPoolSignal } from "./stream-protocol";
 
 function useMockMode() {
   if (typeof window === "undefined") return false;
@@ -98,6 +99,12 @@ export function useRealtimeOrders() {
         return;
       }
 
+      // The polling bridge emits `orders: { at }` without an order id.
+      // Refresh even when notification dedupe cannot normalize that frame.
+      if (isOrderPoolSignal(raw)) {
+        void qc.invalidateQueries({ queryKey: ["orders"] });
+        void qc.invalidateQueries({ queryKey: queryKeys.notifications });
+      }
       const event = reconcileEvent(raw);
       if (!event) return; // duplicate, stale, or backwards frame
 

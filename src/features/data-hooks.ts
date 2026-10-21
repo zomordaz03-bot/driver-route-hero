@@ -14,7 +14,7 @@ export function useAvailableOrders() {
     queryFn: ({ pageParam }) => withRetry(() => dataSource.orders.listAvailable(pageParam)),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor,
-    refetchInterval: live ? 120_000 : 20_000,
+    refetchInterval: live ? 15_000 : 4_000,
     refetchIntervalInBackground: true,
   });
 }
@@ -83,6 +83,7 @@ export function useOrderActions() {
       fanOut(order);
       await invalidate();
     },
+    onError: () => qc.invalidateQueries({ queryKey: ["orders"] }),
   });
   const reject = useMutation({
     mutationFn: (id: string) => dataSource.orders.reject(id),
