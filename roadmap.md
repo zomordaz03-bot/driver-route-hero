@@ -1,6 +1,6 @@
 # Mobile app experience
-- [ ] Diagnose real customer order visibility and fix driver offer refresh, accept/decline flow, and regression tests.
-- [ ] Verify a real customer-to-driver order end-to-end; document any external backend blocker.
+- [x] Diagnose review-account isolation and fix driver offer refresh, global accept/decline flow, and regression tests (20 passed; synthetic browser acceptance verified at 390px and 1280px).
+- [ ] Verify a real customer-to-driver order end-to-end — blocked: no authenticated real rider session, available-order API returns 401, and customer project is inaccessible from this workspace; server fan-out and atomic assignment remain unverified.
 - [x] Add uploaded campaign artwork to onboarding and an unobtrusive home gallery; verify image rendering and navigation at phone, tablet, and desktop sizes.
 - [x] Compare customer app and audit screen navigation.
 - [x] Add consistent visible and Android back handling, and native-like screen behavior.
