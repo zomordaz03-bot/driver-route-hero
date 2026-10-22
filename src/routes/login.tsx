@@ -123,7 +123,7 @@ function LoginPage() {
         <p className="text-muted-foreground">
           {t("auth.noAccount")}{" "}
           <Link to="/register" className="font-semibold text-primary hover:underline">
-            {t("auth.register")}
+            {t("auth.registerNow")}
           </Link>
         </p>
         <Link to="/privacy" className="text-xs text-muted-foreground hover:underline">
