@@ -21,3 +21,4 @@
 - Only explicit server documentsVerified approval activates a driver; pending document review never blocks access to the app shell.
 - Keep account validation and server-field mapping in one session module; profile fields remain manual-review data, and external API rejections must never be hidden by fabricated or stripped payload values.
 - Use the shared driver-review policy for activation checks in UI, queries and mutations; re-read server documentsVerified before real availability/acceptance calls and poll the profile so admin decisions reach the shell.
+- Complete registration by saving the authenticated session and opening home before starting the upload queue; upload completion and failures must never gate or undo app entry.
