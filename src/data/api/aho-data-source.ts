@@ -1,5 +1,6 @@
 import { AppError } from "./client";
 import { requireDriverActivation } from "@/features/session/driver-review-policy";
+import { resolveRegistrationZone, type ServiceZone } from "@/features/session/registration-zone";
 import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
@@ -311,13 +312,23 @@ export const ahoDataSource: DataSource = {
       const vehicle: Record<string, unknown> = { type };
       // Backend requires a plate for motorcycle/car; the app no longer asks for it.
       if (type !== "bicycle") vehicle["plateNumber"] = "قيد الاستخراج";
+      // The rider endpoint only accepts known zone codes; map whatever the driver
+      // typed to a real zone so the area name never blocks sign-up (admins review it).
+      let zones: ServiceZone[] = [];
+      try {
+        const raw = await api<ServiceZone[] | { items?: ServiceZone[] }>("/zones");
+        zones = Array.isArray(raw) ? raw : (raw?.items ?? []);
+      } catch {
+        zones = [];
+      }
+      const zone = resolveRegistrationZone(zones, input.city, input.center ?? "");
       const tokens = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
         method: "POST",
         body: JSON.stringify({
-          name: input.fullName,
-          city: input.city,
-          ...(input.center ? { zone: input.center } : {}),
-          nationalId: input.nationalId,
+          name: input.fullName.trim() || "مندوب أهو",
+          city: input.city.trim() || "القاهرة",
+          zone,
+          nationalId: input.nationalId.trim(),
           vehicle,
         }),
         idempotencyKey: newIdempotencyKey(),
