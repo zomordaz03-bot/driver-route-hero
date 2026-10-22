@@ -37,7 +37,6 @@ function ProfileEditPage() {
     email: (driver as { email?: string } | null)?.email ?? "",
     city: driver?.city ?? "",
     vehicle: driver?.vehicle ?? "",
-    plateNumber: driver?.plateNumber ?? "",
     avatarUrl: driver?.avatarUrl ?? null,
   });
 
@@ -117,12 +116,6 @@ function ProfileEditPage() {
           label={bi("نوع المركبة", "Vehicle type")}
           value={form.vehicle}
           onChange={(v) => set("vehicle", v)}
-        />
-        <Field
-          label={bi("رقم اللوحة", "Plate number")}
-          value={form.plateNumber}
-          onChange={(v) => set("plateNumber", v)}
-          dir="ltr"
         />
       </Surface>
 
