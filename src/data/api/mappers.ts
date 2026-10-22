@@ -200,11 +200,18 @@ export function mapDriver(user: RawUser, availability: DriverAvailability): Driv
     plateNumber: str(vehicle?.plateNumber, str(user.plateNumber, "—")),
     avatarUrl: user.avatarUrl ?? user.avatar ?? null,
     email: user.email,
-    completionRate: user.completionRate,
+    // Service sends rates as percentages (0–100); the app works with 0–1.
+    completionRate: typeof user.completionRate === "number" ? toRatio(user.completionRate) : undefined,
     rating: num(user.rating, 5),
-    acceptanceRate: num(user.acceptanceRate, 100),
+    acceptanceRate: toRatio(num(user.acceptanceRate, 100)),
     joinedAt: str(user.createdAt, new Date().toISOString()),
     availability: user.documentsVerified === true ? availability : "offline",
     documentsVerified: user.documentsVerified === true,
   };
+}
+
+/** Accepts either a 0–1 ratio or a 0–100 percentage and returns a 0–1 ratio. */
+export function toRatio(value: number): number {
+  const ratio = value > 1 ? value / 100 : value;
+  return Math.min(1, Math.max(0, ratio));
 }

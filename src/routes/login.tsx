@@ -11,7 +11,7 @@ import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { enterDemoMode } from "@/features/demo/demo-account";
-import { ahoDataSource } from "@/data/api/aho-data-source";
+import { ahoDataSource, IncompleteRiderError } from "@/data/api/aho-data-source";
 import { localStore } from "@/lib/storage";
 
 
@@ -53,12 +53,17 @@ function LoginPage() {
       queryClient.clear();
       signIn(session);
       toast.success("تم تسجيل الدخول بنجاح");
-      navigate({
-        to: session.driver.documentsVerified ? "/home" : "/verification",
-        replace: true,
-      });
+      // Pending admin review never blocks the app; orders stay locked until activation.
+      navigate({ to: "/home", replace: true });
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => {
+      if (error instanceof IncompleteRiderError) {
+        toast.info(error.message, { duration: 10_000 });
+        navigate({ to: "/register", search: { phone }, replace: true });
+        return;
+      }
+      toast.error(toAppError(error).message);
+    },
   });
 
   return (

@@ -229,6 +229,18 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
   return null;
 }
 
+/**
+ * The phone has a base account but the driver step never finished (e.g. an
+ * earlier sign-up attempt). Re-submitting the sign-up form with the same phone
+ * and password completes it.
+ */
+export class IncompleteRiderError extends AppError {
+  constructor() {
+    super("حسابك اتعمل بس بيانات المندوب لسه مكملتش. كمّل التسجيل بنفس الرقم وكلمة المرور وهيدخلك على طول.", "auth");
+    this.name = "IncompleteRiderError";
+  }
+}
+
 /** Preserve review data; upstream rejection must not silently discard fields. */
 async function registerRider(
   pending: ReturnType<typeof getPendingRiderProfile> & object,
@@ -267,9 +279,9 @@ export const ahoDataSource: DataSource = {
       const role = roleOf(user);
       if (role && !RIDER_ROLES.includes(role)) {
         clearTokens();
+        if (role === "customer") throw new IncompleteRiderError();
         throw new AppError(
-          `هذا الرقم مسجّل كحساب ${role === "customer" ? "عميل" : role} وليس مندوبًا. ` +
-            "سجّل من شاشة «تسجيل مندوب جديد» أو اطلب من إدارة أهو تحويل الرقم لحساب مندوب.",
+          `هذا الرقم مسجّل كحساب ${role} وليس مندوبًا. اطلب من إدارة أهو تحويل الرقم لحساب مندوب.`,
           "auth",
         );
       }

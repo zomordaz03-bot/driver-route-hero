@@ -32,6 +32,8 @@ import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, vali
 
 export const Route = createFileRoute("/register")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { phone?: string } =>
+    typeof search["phone"] === "string" && search["phone"] ? { phone: search["phone"] } : {},
   head: () => ({
     meta: [
       { title: "تسجيل مندوب جديد — مندوب أهو" },
@@ -57,9 +59,10 @@ function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const search = Route.useSearch();
   const [form, setForm] = useState({
     fullName: "",
-    phone: "",
+    phone: search.phone ?? "",
     password: "",
     nationalId: "",
     city: "",

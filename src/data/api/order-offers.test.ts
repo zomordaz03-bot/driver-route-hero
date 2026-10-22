@@ -79,7 +79,8 @@ describe("real customer offers contract", () => {
     transport.response = { user: { id: "new-driver", documentsVerified: false } };
     const session = await ahoDataSource.auth.register({ fullName: "أ", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
     const riderCall = transport.calls.find(([path]) => path === "/rider/register");
-    expect(JSON.parse(String(riderCall?.[1]?.['body']))).toMatchObject({ name: "أ", city: "القاهرة", zone: "الشرق", nationalId: "بيانات للمراجعة" });
+    // Unknown area "الشرق" is mapped to Cairo's real service zone so sign-up is never blocked.
+    expect(JSON.parse(String(riderCall?.[1]?.['body']))).toMatchObject({ name: "أ", city: "القاهرة", zone: "cairo", nationalId: "بيانات للمراجعة" });
     expect(session.driver.documentsVerified).toBe(false);
   });
   it("never pretends registration succeeded when the upstream rejects an area", async () => {

@@ -25,3 +25,11 @@ describe("resolveRegistrationZone", () => {
     expect(resolveRegistrationZone([], "أسوان", "")).toBe("cairo");
   });
 });
+
+import { toRatio } from "@/data/api/mappers";
+describe("toRatio", () => {
+  it("shows a 100 percent acceptance rate as 100%, not 10000%", () => {
+    expect(toRatio(100)).toBe(1);
+    expect(toRatio(0.85)).toBe(0.85);
+  });
+});
