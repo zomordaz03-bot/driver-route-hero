@@ -40,7 +40,7 @@ const DOC_AR: Record<RiderDocumentType, string> = {
   vehicle_license: "رخصة المركبة",
   drug_test: "تحليل المخدرات",
   criminal_record: "الفيش الجنائي",
-  selfie: "الصورة الشخصية (سيلفي حي)",
+  selfie: "الصورة الشخصية",
 };
 
 type Tab = "selfie" | "documents" | "log";
@@ -150,12 +150,12 @@ function AdminRiderVerification() {
             ["log", "سجل القرارات", "Decision log", History],
           ] as const
         ).map(([id, ar, en, Icon]) => (
-          <button
+          <Button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl border px-3 py-2.5 text-xs font-semibold",
+              "h-auto min-w-0 flex-1 flex-wrap gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-semibold",
               tab === id
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-muted-foreground",
@@ -163,7 +163,7 @@ function AdminRiderVerification() {
           >
             <Icon className="size-4" />
             {bi(ar, en)}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -172,9 +172,9 @@ function AdminRiderVerification() {
           {data.selfieUrl ? (
             <img
               src={data.selfieUrl}
-              alt={bi("صورة المندوب الحية", "Rider live selfie")}
+              alt={bi("الصورة الشخصية للمندوب", "Rider personal photo")}
               loading="lazy"
-              className="mx-auto aspect-square w-full max-w-xs rounded-3xl object-cover"
+              className="mx-auto max-h-96 w-full rounded-lg object-contain"
             />
           ) : (
             <p className="text-center text-sm text-muted-foreground">
@@ -183,12 +183,12 @@ function AdminRiderVerification() {
           )}
 
           <div className="mt-4 space-y-2">
-            <p className="text-sm font-bold">{bi("نتائج التحقق الحي", "Liveness checks")}</p>
-            {data.liveness.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                {bi("لا توجد محاولات مسجّلة.", "No recorded attempts.")}
-              </p>
-            ) : (
+            <p className="text-sm font-bold">{bi("مراجعة الصورة الشخصية", "Personal photo review")}</p>
+            <p className="text-xs text-muted-foreground">{bi("الصورة لا تعني توثيق الهوية تلقائيًا. راجعها مع مستندات المندوب ثم سجّل قرارك.", "A photo is not automatic identity approval. Review it with the rider documents before recording a decision.")}</p>
+            {data.liveness.length > 0 ? (
+              <details>
+                <summary className="cursor-pointer text-xs text-muted-foreground">{bi("سجل التحقق السابق", "Previous verification history")}</summary>
+                {
               data.liveness.map((entry) => (
                 <div
                   key={`${entry.sessionId}-${entry.at}`}
@@ -209,7 +209,9 @@ function AdminRiderVerification() {
                   </p>
                 </div>
               ))
-            )}
+                }
+              </details>
+            ) : null}
           </div>
 
           {data.selfieUrl ? (

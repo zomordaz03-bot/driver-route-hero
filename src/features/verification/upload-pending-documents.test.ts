@@ -22,12 +22,24 @@ describe("registration document upload", () => {
     expect(await uploadPendingDocuments()).toEqual({ uploaded: 1, failed: 0 });
     expect(listPendingDocuments()).toHaveLength(0);
   });
-  it("submits selfie frames only through the dedicated endpoint", async () => {
+  it("submits one manual-review photo only through the dedicated endpoint", async () => {
     setPendingDocument("selfie", new File(["face"], "selfie.jpg"));
-    setPendingSelfie({ sessionId: "live", challenge: "turn_right_then_left", confidence: 0.9, matchedDocuments: true, fingerprint: {}, frames: ["neutral", "right", "left"] });
+    setPendingSelfie({ sessionId: "manual", challenge: "single_photo_manual_review", reviewMode: "manual", confidence: 0, matchedDocuments: false, fingerprint: {}, frames: ["photo"] });
     mocks.selfie.mockResolvedValueOnce(true);
     expect(await uploadPendingDocuments()).toEqual({ uploaded: 1, failed: 0 });
     expect(mocks.upload).not.toHaveBeenCalled();
-    expect(mocks.selfie.mock.calls[0]?.[0].frames).toEqual(["neutral", "right", "left"]);
+    expect(mocks.selfie.mock.calls[0]?.[0].frames).toEqual(["photo"]);
+  });
+  it("keeps a rejected or unsupported photo upload queued for retry", async () => {
+    const selfie = { sessionId: "manual", challenge: "single_photo_manual_review", reviewMode: "manual" as const, confidence: 0, matchedDocuments: false, fingerprint: {}, frames: ["any-photo"] };
+    setPendingSelfie(selfie);
+    setPendingDocument("selfie", new File(["any-photo"], "selfie.jpg"));
+    mocks.selfie.mockResolvedValueOnce(false);
+    expect(await uploadPendingDocuments()).toEqual({ uploaded: 0, failed: 1 });
+    expect(listPendingDocuments()).toHaveLength(1);
+    mocks.selfie.mockResolvedValueOnce(true);
+    expect(await uploadPendingDocuments()).toEqual({ uploaded: 1, failed: 0 });
+    expect(mocks.selfie.mock.calls[1]?.[0]).toEqual(selfie);
+    expect(listPendingDocuments()).toHaveLength(0);
   });
 });

@@ -7,6 +7,7 @@ import { Surface } from "@/components/common/section";
 import { Button } from "@/components/ui/button";
 import { useBi } from "@/i18n/bilingual";
 import { cn } from "@/lib/utils";
+import { toAppError } from "@/data/api/client";
 import {
   listRiderVerifications,
   type RiderVerificationStatus,
@@ -60,7 +61,7 @@ function AdminVerificationList() {
     <AppShell title={bi("مراجعة التوثيق", "Verification review")} showBack>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((entry) => (
-          <button
+          <Button
             key={entry.id}
             type="button"
             onClick={() => setTab(entry.id)}
@@ -72,7 +73,7 @@ function AdminVerificationList() {
             )}
           >
             {bi(entry.ar, entry.en)}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -86,13 +87,9 @@ function AdminVerificationList() {
             <ShieldQuestion className="mt-0.5 size-5 text-warning" />
             <div>
               <p className="text-sm font-bold">
-                {bi("لوحة المراجعة غير مفعّلة على الباك اند", "Review endpoints not deployed")}
+                {riders.isError ? bi("تعذر الوصول إلى مراجعة المندوبين", "Could not access rider reviews") : bi("مراجعة المندوبين غير متاحة حاليًا", "Rider review is unavailable")}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                GET /admin/riders/verification · GET /admin/riders/:id/verification · POST
-                /admin/riders/:id/documents/:type/decision · POST
-                /admin/riders/:id/verification/decision
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{riders.isError ? toAppError(riders.error).message : bi("يلزم تفعيل خدمة مراجعة المستندات وحفظ الصور على الخادم.", "Document review and photo storage must be enabled on the server.")}</p>
             </div>
           </div>
         </Surface>
