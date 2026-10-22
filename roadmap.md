@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Allow manual-only registration review, show the 48-hour notice and block offers until explicit admin activation; verify the flow and document external service constraints.
 - [x] Place governorate directly above center/area in registration (vehicle type moved below); verified adjacent at 390/768/1280px with no horizontal overflow and 5 validation tests pass.
 - [x] Highlight invalid registration fields with actionable hints and preserve inputs; 14 tests pass, intercepted-response browser correction/retry passes at 320/390/768/1280px, harness build OK. Live server field details remain dependent on the external AHO response.
 - [x] Replace head-turn verification with one photo, retain failed uploads, and keep account activation dependent on server admin approval.
