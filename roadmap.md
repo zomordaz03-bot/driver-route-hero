@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Resolve local build error and verify latest build signal.
 - [ ] Fix registration/document/dialog overflow and verify narrow layouts.
 - [ ] Correct false face-liveness rejections while retaining identity/anti-replay validation.
 - [ ] Add 27 Egyptian governorates and main areas; verify registration, document upload, signed-in entry and pending-review notice.

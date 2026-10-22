@@ -187,7 +187,7 @@ export function appendHashLog(fingerprint: CaptureFingerprint) {
   const entries: HashLogEntry[] = [
     ...fingerprint.frames.map((frame) => ({
       hash: frame.hash,
-      digest: frame.digest,
+      ...(frame.digest ? { digest: frame.digest } : {}),
       at: new Date().toISOString(),
       sessionId: fingerprint.sessionId,
     })),
