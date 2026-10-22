@@ -228,11 +228,7 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
   return null;
 }
 
-/**
- * ترقية الحساب لمندوب. عقد `/rider/register` صارم (Zod strict) وبيرفض أي
- * مفاتيح مش معروفة، فبنبعت البيانات الكاملة الأول (رقم قومي + لوحة) وبنعيد
- * المحاولة بدون المفاتيح اللي بيرفضها السيرفر بدل ما التسجيل كله يفشل.
- */
+/** Preserve review data; upstream rejection must not silently discard fields. */
 async function registerRider(
   pending: ReturnType<typeof getPendingRiderProfile> & object,
 ): Promise<AuthTokens & { user?: RawUser }> {
@@ -244,42 +240,13 @@ async function registerRider(
     name: pending.fullName,
     city: pending.city,
     ...(pending.center ? { zone: pending.center } : {}),
-    ...(pending.nationalId ? { nationalId: normalizeDigits(pending.nationalId) } : {}),
+    nationalId: pending.nationalId,
     vehicle,
   };
-  const idempotencyKey = newIdempotencyKey();
-
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await api<AuthTokens & { user?: RawUser }>("/rider/register", {
-        method: "POST",
-        body: JSON.stringify(payload),
-        idempotencyKey,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].map((m) => m[1]!);
-      const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
-        ? rejected
-        : [];
-      if (unknownKeys.length === 0) throw error;
-      let stripped = false;
-      for (const key of unknownKeys) {
-        if (key in payload) {
-          delete payload[key];
-          stripped = true;
-        }
-        if (key in vehicle) {
-          delete vehicle[key];
-          stripped = true;
-        }
-      }
-      if (!stripped) throw error;
-    }
-  }
   return api<AuthTokens & { user?: RawUser }>("/rider/register", {
     method: "POST",
     body: JSON.stringify(payload),
+    idempotencyKey: newIdempotencyKey(),
   });
 }
 
@@ -347,10 +314,10 @@ export const ahoDataSource: DataSource = {
       const tokens = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
         method: "POST",
         body: JSON.stringify({
-          name: input.fullName.trim(),
+          name: input.fullName,
           city: input.city,
           ...(input.center ? { zone: input.center } : {}),
-          ...(input.nationalId ? { nationalId: normalizeDigits(input.nationalId) } : {}),
+          nationalId: input.nationalId,
           vehicle,
         }),
         idempotencyKey: newIdempotencyKey(),

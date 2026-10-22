@@ -23,7 +23,8 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
-import { EGYPT_GOVERNORATES } from "@/data/egypt-governorates";
+import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
+import { ApiError } from "@/data/api/http";
 import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
@@ -50,8 +51,6 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
   { type: "drug_test", label: "تحليل المخدرات" },
   { type: "criminal_record", label: "الفيش الجنائي" },
 ];
-
-// مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
 
 function RegisterPage() {
   const { t } = useI18n();
@@ -109,6 +108,11 @@ function RegisterPage() {
       navigate({ to: "/home", replace: true });
     },
     onError: (error) => {
+      if (error instanceof ApiError && error.serverCode === "ZONE_UNAVAILABLE") {
+        showErrors({});
+        setSubmitError("خدمة أهو لسه بتشترط منطقة تشغيل محددة، وده منع إكمال التسجيل. بياناتك محفوظة؛ يلزم تفعيل التسجيل بالمراجعة اليدوية من الإدارة، بدون تغيير منطقتك.");
+        return;
+      }
       const next = registrationServerErrors(error);
       showErrors(next);
       setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : toAppError(error).code === "validation" ? "خدمة التسجيل رفضت الطلب من غير ما تحدد الخانة أو السبب. بياناتك محفوظة هنا؛ جرّب تاني، ولو تكرر الرفض تواصل مع الدعم." : toAppError(error).message);
@@ -230,7 +234,8 @@ function RegisterPage() {
 
         <div className="space-y-1.5">
           <Label htmlFor="center">المركز أو المنطقة</Label>
-          <Input id="center" aria-label="المركز أو المنطقة" value={form.center} onChange={(e) => set("center")(e.target.value)} {...errorProps("center")} />
+          <Input id="center" aria-label="المركز أو المنطقة" list="registration-areas" value={form.center} onChange={(e) => set("center")(e.target.value)} {...errorProps("center")} />
+          <datalist id="registration-areas">{areasForGovernorate(form.city).map((area) => <option key={area} value={area} />)}</datalist>
           {fieldHint("center")}
         </div>
 
