@@ -300,7 +300,7 @@ function RegisterPage() {
               ))}
             </SelectContent>
           </Select>
-            {fieldHint("vehicle")}
+          {fieldHint("vehicle")}
         </div>
 
 
