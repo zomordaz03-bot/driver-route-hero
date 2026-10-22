@@ -46,7 +46,7 @@ function messageFor(doc: RiderDocument): { title: string; body: string } | null 
  * under review / account activated).
  */
 export function useVerificationAlerts() {
-  const { driver, updateDriver } = useSession();
+  const { driver } = useSession();
   const qc = useQueryClient();
   const first = useRef(true);
 
@@ -61,7 +61,8 @@ export function useVerificationAlerts() {
 
   useEffect(() => {
     if (!data) return;
-    const previous = localStore.get<Snapshot>(SNAPSHOT_KEY) ?? {};
+    const snapshotKey = `${SNAPSHOT_KEY}.${driver?.id ?? "none"}`;
+    const previous = localStore.get<Snapshot>(snapshotKey) ?? {};
     const next: Snapshot = {};
     const changes: { title: string; body: string }[] = [];
 
@@ -74,7 +75,7 @@ export function useVerificationAlerts() {
       if (message) changes.push(message);
     }
 
-    const allApproved = data.length > 0 && data.every((doc) => doc.status === "approved");
+    const allApproved = driver?.documentsVerified === true;
     next.__account = allApproved ? "approved" : "other";
     if (allApproved && previous.__account !== "approved" && !first.current) {
       changes.length = 0;
@@ -86,7 +87,7 @@ export function useVerificationAlerts() {
       // endpoint remains authoritative for account approval.
     }
 
-    localStore.set(SNAPSHOT_KEY, next);
+    localStore.set(snapshotKey, next);
     first.current = false;
 
     for (const change of changes) {
@@ -98,5 +99,5 @@ export function useVerificationAlerts() {
       });
     }
     if (changes.length > 0) void qc.invalidateQueries({ queryKey: ["notifications"] });
-  }, [data, driver, updateDriver, qc]);
+  }, [data, driver, qc]);
 }

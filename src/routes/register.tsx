@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { ahoDataSource } from "@/data/api/aho-data-source";
 import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
-import { setPendingDocument } from "@/features/verification/pending-documents";
+import { clearPendingSelfie, setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
 import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification/pick-document";
 import { openAppSettings } from "@/lib/app-settings";
@@ -115,6 +115,11 @@ function RegisterPage() {
   const [filesDenied, setFilesDenied] = useState(false);
 
   const pickDoc = (type: RiderDocumentType, file: File | null) => {
+    if (type === "national_id_front" || type === "driving_license") {
+      clearPendingSelfie();
+      setPendingDocument("selfie", null);
+      setSelfieDone(false);
+    }
     setPendingDocument(type, file);
     setDocs((prev) => ({ ...prev, [type]: file?.name }));
   };

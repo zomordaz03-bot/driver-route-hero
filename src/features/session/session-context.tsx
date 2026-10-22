@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { dataSource } from "@/data";
 import type { Driver, DriverAvailability, Session } from "@/data/types";
 import { localStore, secureStorage } from "@/lib/storage";
+import { clearPendingRegistration } from "@/features/verification/pending-documents";
 
 type SessionValue = {
   hydrated: boolean;
@@ -30,6 +31,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback((session: Session) => {
+    const previous = localStore.get<Driver>(DRIVER_KEY);
+    if (previous && previous.id !== session.driver.id) clearPendingRegistration();
     secureStorage.setToken(session.token);
     localStore.set(DRIVER_KEY, session.driver);
     setDriver(session.driver);

@@ -158,6 +158,13 @@ export function LivenessCamera({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!ready || !video || !streamRef.current) return;
+    video.srcObject = streamRef.current;
+    void video.play().catch(() => undefined);
+  }, [ready, permissionDenied]);
+
   const grabFrame = (): { dataUrl: string; blob: Promise<Blob | null> } | null => {
     const video = videoRef.current;
     if (!video || video.videoWidth === 0) return null;

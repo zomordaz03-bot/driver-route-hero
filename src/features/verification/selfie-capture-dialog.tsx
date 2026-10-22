@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, LifeBuoy, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,11 @@ export function SelfieCaptureDialog({
   const [escalated, setEscalated] = useState(false);
   const [done, setDone] = useState(false);
   const [attemptKey, setAttemptKey] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    setDone(false);
+    setAttemptKey((key) => key + 1);
+  }, [open]);
 
   const reset = () => {
     setFailure(null);
