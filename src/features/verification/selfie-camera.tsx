@@ -54,7 +54,9 @@ export function SelfieCamera({ busy, onCaptured }: {
     mountedRef.current = true;
     void start();
     return () => { mountedRef.current = false; stop(); };
-  }, [start, stop]);
+    // Camera lifetime belongs to this mounted capture, not changing translated callbacks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const capture = async () => {
     if (lockedRef.current || busy) return;
