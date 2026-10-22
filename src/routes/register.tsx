@@ -246,20 +246,20 @@ function RegisterPage() {
           {fieldHint("nationalId")}
         </div>
         <div className="space-y-1.5">
-            <Label htmlFor="city">المحافظة</Label>
-            <Select dir="rtl" value={form.city} onValueChange={(city) => {
-              setForm((prev) => ({ ...prev, city, center: "" }));
-              setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
-              setSubmitError("");
-            }}>
-              <SelectTrigger id="city" aria-label="المحافظة" {...errorProps("city")}>
-                <SelectValue placeholder="اختر المحافظة" />
-              </SelectTrigger>
-              <SelectContent>
-                {EGYPT_GOVERNORATES.map((g) => <SelectItem key={g.name} value={g.name}>{g.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {fieldHint("city")}
+          <Label htmlFor="city">المحافظة</Label>
+          <Select dir="rtl" value={form.city} onValueChange={(city) => {
+            setForm((prev) => ({ ...prev, city, center: "" }));
+            setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
+            setSubmitError("");
+          }}>
+            <SelectTrigger id="city" aria-label="المحافظة" {...errorProps("city")}>
+              <SelectValue placeholder="اختر المحافظة" />
+            </SelectTrigger>
+            <SelectContent>
+              {EGYPT_GOVERNORATES.map((g) => <SelectItem key={g.name} value={g.name}>{g.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {fieldHint("city")}
         </div>
 
         <div className="space-y-1.5">
@@ -287,19 +287,19 @@ function RegisterPage() {
         </div>
 
         <div className="space-y-1.5">
-            <Label htmlFor="vehicle">{t("auth.vehicle")}</Label>
-            <Select value={form.vehicle} onValueChange={set("vehicle")}>
-              <SelectTrigger id="vehicle" {...errorProps("vehicle")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {["دراجة نارية", "دراجة", "سيارة", "مشي"].map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <Label htmlFor="vehicle">{t("auth.vehicle")}</Label>
+          <Select value={form.vehicle} onValueChange={set("vehicle")}>
+            <SelectTrigger id="vehicle" {...errorProps("vehicle")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {["دراجة نارية", "دراجة", "سيارة", "مشي"].map((v) => (
+                <SelectItem key={v} value={v}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
             {fieldHint("vehicle")}
         </div>
 
