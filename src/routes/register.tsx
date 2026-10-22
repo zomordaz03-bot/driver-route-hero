@@ -27,6 +27,7 @@ import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorat
 import { ApiError } from "@/data/api/http";
 import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
+import { completeRegistration } from "@/features/session/complete-registration";
 import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
 export const Route = createFileRoute("/register")({
@@ -100,12 +101,16 @@ function RegisterPage() {
       await qc.cancelQueries();
       qc.clear();
       signIn(session);
-      const result = await uploadPendingDocuments();
       toast.success("تم إنشاء حسابك وتسجيل دخولك بنجاح");
       toast.info(DRIVER_REVIEW_NOTICE, { duration: 12_000 });
-      if (result.failed > 0) toast.warning("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب");
-      if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
-      navigate({ to: "/home", replace: true });
+      void completeRegistration(
+        () => { void navigate({ to: "/home", replace: true }); },
+        uploadPendingDocuments,
+      ).then((result) => {
+        if (result.failed > 0) toast.warning("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب");
+        if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
+        void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
+      }).catch(() => toast.warning("تعذر رفع بعض المستندات؛ تقدر تعيد المحاولة من صفحة توثيق الحساب"));
     },
     onError: (error) => {
       if (error instanceof ApiError && error.serverCode === "ZONE_UNAVAILABLE") {
