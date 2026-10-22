@@ -12,6 +12,7 @@ let pendingSelfie: SelfieSubmission | null = null;
 export function setPendingSelfie(value: SelfieSubmission): void { pendingSelfie = value; }
 export function getPendingSelfie(): SelfieSubmission | null { return pendingSelfie; }
 export function clearPendingSelfie(): void { pendingSelfie = null; }
+export function clearPendingRegistration(): void { pending.clear(); pendingSelfie = null; }
 
 export function setPendingDocument(type: RiderDocumentType, file: File | null): void {
   if (file) pending.set(type, file);

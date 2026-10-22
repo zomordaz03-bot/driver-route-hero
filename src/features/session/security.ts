@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { localStore, secureStorage, sessionStore } from "@/lib/storage";
+import { clearPendingRegistration } from "@/features/verification/pending-documents";
 
 /**
  * Session hygiene for the driver app: idle expiry, re-auth gating and a
@@ -67,6 +68,7 @@ export function currentDevice(): DeviceInfo {
 
 /** Wipes every local artefact that could leak driver data on a shared phone. */
 export function wipeLocalData() {
+  clearPendingRegistration();
   for (const key of [
     "driver.profile",
     "driver.profileOverrides",
@@ -75,6 +77,7 @@ export function wipeLocalData() {
     "driver.withdrawals",
     "driver.supportTickets",
     "driver.orderProgress",
+    "aho.verification.snapshot",
     LAST_ACTIVE_KEY,
   ]) {
     localStore.remove(key);
