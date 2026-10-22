@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isRegistrationArea } from "@/data/egypt-governorates";
 import { ApiError } from "@/data/api/http";
 
 export const REGISTRATION_FIELDS = ["fullName", "phone", "password", "nationalId", "city", "vehicle", "center"] as const;
@@ -11,17 +10,13 @@ export function normalizeRegistrationDigits(value: string) {
 }
 
 export const registrationSchema = z.object({
-  fullName: z.string().trim().min(2, "اكتب اسمك كاملًا، حرفين على الأقل").max(100, "اختصر الاسم إلى 100 حرف أو أقل"),
+  fullName: z.string(),
   phone: z.string().transform((value) => normalizeRegistrationDigits(value).replace(/[\s()-]/g, "")).pipe(z.string().regex(/^(?:\+?20|0)1[0125]\d{8}$/, "اكتب رقم موبايل مصري من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015")),
   password: z.string().min(4, "اكتب كلمة مرور من 4 أحرف أو أرقام على الأقل"),
-  nationalId: z.string().trim().transform(normalizeRegistrationDigits).pipe(z.string().regex(/^\d{14}$/, "اكتب الـ14 رقمًا الموجودة على البطاقة الشخصية")),
-  city: z.string().min(1, "اختر المحافظة التي تسكن فيها"),
-  center: z.string().min(1, "اختر المركز أو المنطقة التابعة لمحافظتك"),
-  vehicle: z.enum(["دراجة نارية", "دراجة", "سيارة", "مشي"], { errorMap: () => ({ message: "اختر وسيلة التوصيل من القائمة" }) }),
-}).superRefine((form, ctx) => {
-  if (form.city && form.center && !isRegistrationArea(form.city, form.center)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["center"], message: "اختر منطقة من القائمة التابعة للمحافظة المحددة" });
-  }
+  nationalId: z.string(),
+  city: z.string(),
+  center: z.string(),
+  vehicle: z.string(),
 });
 
 export function validationErrors(error: z.ZodError): RegistrationErrors {
