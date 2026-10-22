@@ -23,6 +23,7 @@ import { OrderCard } from "@/features/orders/order-card";
 import { Section, Surface } from "@/components/common/section";
 import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 import { CampaignGallery } from "@/features/campaigns/campaign-gallery";
+import { DRIVER_REVIEW_NOTICE, isDriverActivated } from "@/features/session/driver-review-policy";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -72,7 +73,7 @@ function HomePage() {
               key={status}
               size="sm"
               variant={driver?.availability === status ? "default" : "outline"}
-              disabled={locked}
+              disabled={locked || (!isDriverActivated(driver) && status !== "offline")}
               onClick={async () => {
                 await setAvailability(status);
                 toast.success(t(`status.${status}`));
@@ -97,7 +98,7 @@ function HomePage() {
           <ShieldAlert className="size-5 shrink-0 text-warning" />
           <span className="flex-1 text-xs">
             <span className="block text-sm font-bold">{t("verify.pending")}</span>
-            <span className="text-muted-foreground">{t("verify.desc")}</span>
+            <span className="block leading-6 text-muted-foreground">{DRIVER_REVIEW_NOTICE}</span>
           </span>
         </Link>
       ) : null}

@@ -10,4 +10,9 @@ describe("driver review status", () => {
     expect(mapDriver({ documentsVerified: true }, "offline").documentsVerified).toBe(true);
     expect(mapDriver({ documentsVerified: false, isVerified: true }, "offline").documentsVerified).toBe(false);
   });
+  it("keeps a pending driver offline even if the server reports online", () => {
+    expect(mapDriver({ documentsVerified: false }, "online").availability).toBe("offline");
+    expect(mapDriver({}, "online").availability).toBe("offline");
+    expect(mapDriver({ documentsVerified: true }, "online").availability).toBe("online");
+  });
 });

@@ -6,6 +6,8 @@ import { isDemoMode } from "@/features/demo/demo-account";
 import { useSession } from "@/features/session/session-context";
 import { localStore } from "@/lib/storage";
 import type { RiderDocument, RiderDocumentStatus, RiderDocumentType } from "@/data/types";
+import { dataSource, queryKeys } from "@/data";
+import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 
 const SNAPSHOT_KEY = "aho.verification.snapshot";
 
@@ -35,7 +37,7 @@ function messageFor(doc: RiderDocument): { title: string; body: string } | null 
     };
   }
   if (doc.status === "pending") {
-    return { title: "مستند قيد المراجعة", body: `${name}: وصل لفريق المراجعة وهيتم الرد قريبًا.` };
+    return { title: "مستند قيد المراجعة", body: `${name}: ${DRIVER_REVIEW_NOTICE}` };
   }
   return null;
 }
@@ -46,11 +48,20 @@ function messageFor(doc: RiderDocument): { title: string; body: string } | null 
  * under review / account activated).
  */
 export function useVerificationAlerts() {
-  const { driver } = useSession();
+  const { driver, updateDriver } = useSession();
   const qc = useQueryClient();
   const first = useRef(true);
 
   const enabled = Boolean(driver) && !isDemoMode();
+  const profile = useQuery({
+    queryKey: [...queryKeys.profile, driver?.id],
+    queryFn: () => dataSource.driver.getProfile(),
+    enabled,
+    refetchInterval: 30_000,
+  });
+  useEffect(() => {
+    if (profile.data && profile.data.id === driver?.id) updateDriver(profile.data);
+  }, [profile.data, driver?.id, updateDriver]);
   const { data } = useQuery({
     queryKey: ["rider", "documents"],
     queryFn: listDocuments,

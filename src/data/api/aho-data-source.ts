@@ -1,4 +1,5 @@
 import { AppError } from "./client";
+import { requireDriverActivation } from "@/features/session/driver-review-policy";
 import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
@@ -456,6 +457,7 @@ export const ahoDataSource: DataSource = {
       return mapDriver(user, availability);
     },
     async setAvailability(status: DriverAvailability): Promise<Driver> {
+      if (status !== "offline") requireDriverActivation(await currentUser());
       // Canonical POST /rider/status only knows online/offline; the richer
       // internal states stay on the legacy availability route.
       if (status === "online" || status === "offline") {
@@ -489,6 +491,7 @@ export const ahoDataSource: DataSource = {
 
   orders: {
     async listAvailable(cursor = 0) {
+      if ((await currentUser()).documentsVerified !== true) return { items: [], nextCursor: null };
       const canonical = await listCanonical("available", cursor);
       if (canonical) return canonical;
       const page = await listOrders("pending", cursor);
@@ -526,6 +529,7 @@ export const ahoDataSource: DataSource = {
       return found;
     },
     async accept(id: string) {
+      requireDriverActivation(await currentUser());
       try {
         const raw = await api<RawOrder>(`/rider/orders/${id}/accept`, {
           method: "POST",

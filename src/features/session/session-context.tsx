@@ -5,6 +5,7 @@ import { dataSource } from "@/data";
 import type { Driver, DriverAvailability, Session } from "@/data/types";
 import { localStore, secureStorage } from "@/lib/storage";
 import { clearPendingRegistration } from "@/features/verification/pending-documents";
+import { requireDriverActivation } from "./driver-review-policy";
 
 type SessionValue = {
   hydrated: boolean;
@@ -54,10 +55,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setAvailability = useCallback(
     async (status: DriverAvailability) => {
+      if (status !== "offline") requireDriverActivation(driver);
       const updated = await dataSource.driver.setAvailability(status);
       updateDriver(updated);
     },
-    [updateDriver],
+    [driver, updateDriver],
   );
 
   const value = useMemo<SessionValue>(

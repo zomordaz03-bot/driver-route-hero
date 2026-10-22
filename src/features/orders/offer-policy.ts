@@ -1,7 +1,7 @@
 import type { DriverAvailability, Order } from "@/data/types";
 
-export function canReceiveOffers(availability: DriverAvailability | undefined, hasActive: boolean) {
-  return availability === "online" && !hasActive;
+export function canReceiveOffers(availability: DriverAvailability | undefined, hasActive: boolean, documentsVerified?: boolean) {
+  return documentsVerified === true && availability === "online" && !hasActive;
 }
 
 export function offerSecondsRemaining(expiresAt: string | undefined, now = Date.now()): number | null {

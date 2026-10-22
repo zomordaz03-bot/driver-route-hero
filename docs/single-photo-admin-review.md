@@ -27,4 +27,12 @@ Validate file safety, size and supported image encoding, but do not reject based
 
 ## Verification status
 
+## Manual registration and order eligibility (required upstream change)
+
+- Keep only account-access validation in `/auth/register` (usable phone/password, uniqueness and secure account creation). Accept rider name, national ID, governorate, area and vehicle as unverified review data in `/rider/register`; remove operational-zone membership checks and the `ZONE_UNAVAILABLE` rejection from administrative registration. Preserve exactly what the driver submitted for the admin, including blank/incomplete profile values, without inventing a hub or substituting a different area.
+- Return a valid authenticated rider session and server `documentsVerified=false` after persistence; include the review file in the admin pending list. The driver can enter the shell while awaiting manual review. The UI communicates a 48-hour review window; no timer automatically approves the account. Admins contact the rider about corrections.
+- Backend must reject pending drivers on `/rider/status` and `/rider/availability` for non-offline transitions, available-order feeds, atomic order acceptance and automatic/manual assignment. Enforce `documentsVerified=true` server-side; local controls are not authorization. Suppress new-order SSE and push fan-out to pending drivers.
+- Only an authorized admin's decision may set `documentsVerified=true`. Profile reads must return this explicit field, not phone/email `isVerified`; the driver app polls it to pick up activation.
+- Frontend cannot override existing upstream validation or prove dashboard persistence. Do not convert a failed rider registration into a successful account or strip rejected review fields to bypass it.
+
 Frontend single-image capture, upload serialization, retry queue and dashboard controls can be tested locally. Actual storage, cross-dashboard visibility, administrator permissions and activation require the external backend deployment and an authorized live admin session; these have not been verified by local intercepted-response tests.
