@@ -2,10 +2,9 @@ import { z } from "zod";
 import { isRegistrationArea } from "@/data/egypt-governorates";
 import { ApiError } from "@/data/api/http";
 
-export const REGISTRATION_FIELDS = ["fullName", "phone", "password", "nationalId", "city", "vehicle", "plateNumber", "center"] as const;
+export const REGISTRATION_FIELDS = ["fullName", "phone", "password", "nationalId", "city", "vehicle", "center"] as const;
 export type RegistrationField = (typeof REGISTRATION_FIELDS)[number];
 export type RegistrationErrors = Partial<Record<RegistrationField, string | undefined>>;
-export const PLATE_VEHICLES = ["دراجة نارية", "سيارة"];
 
 export function normalizeRegistrationDigits(value: string) {
   return value.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632)));
@@ -19,13 +18,9 @@ export const registrationSchema = z.object({
   city: z.string().min(1, "اختر المحافظة التي تسكن فيها"),
   center: z.string().min(1, "اختر المركز أو المنطقة التابعة لمحافظتك"),
   vehicle: z.enum(["دراجة نارية", "دراجة", "سيارة", "مشي"], { errorMap: () => ({ message: "اختر وسيلة التوصيل من القائمة" }) }),
-  plateNumber: z.string().trim().max(20, "اكتب رقم اللوحة في 20 حرفًا أو أقل"),
 }).superRefine((form, ctx) => {
   if (form.city && form.center && !isRegistrationArea(form.city, form.center)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["center"], message: "اختر منطقة من القائمة التابعة للمحافظة المحددة" });
-  }
-  if (PLATE_VEHICLES.includes(form.vehicle) && !form.plateNumber) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["plateNumber"], message: "اكتب رقم لوحة المركبة كما هو في الرخصة" });
   }
 });
 
@@ -41,7 +36,7 @@ export function validationErrors(error: z.ZodError): RegistrationErrors {
 const aliases: Record<string, RegistrationField> = {
   name: "fullName", fullname: "fullName", full_name: "fullName", phone: "phone", phonenumber: "phone", phone_number: "phone", mobile: "phone",
   password: "password", nationalid: "nationalId", national_id: "nationalId", city: "city", governorate: "city",
-  zone: "center", center: "center", area: "center", vehicle: "vehicle", type: "vehicle", platenumber: "plateNumber", plate_number: "plateNumber",
+  zone: "center", center: "center", area: "center", vehicle: "vehicle", type: "vehicle",
 };
 function fieldFor(path: string): RegistrationField | undefined {
   return aliases[path.split(".").at(-1)?.toLowerCase() ?? ""];
@@ -55,7 +50,6 @@ const hints: Record<RegistrationField, string> = {
   city: "اختر المحافظة من القائمة",
   center: "اختر منطقة تابعة لمحافظتك؛ لو غير متاحة تواصل مع الدعم",
   vehicle: "اختر وسيلة التوصيل من القائمة",
-  plateNumber: "راجع رقم اللوحة واكتبه كما هو في الرخصة",
 };
 
 /** Only mark a field when the server actually identifies it; never guess from a generic 400. */
@@ -83,7 +77,7 @@ export function registrationServerErrors(error: unknown): RegistrationErrors {
   const coded = codes[error.serverCode ?? ""];
   if (coded) result[coded] = error.message;
   if (!Object.keys(result).length && error.code === "validation") {
-    for (const match of error.message.matchAll(/\b(name|fullName|phone|password|nationalId|national_id|city|zone|plateNumber|plate_number)\b/gi)) add(match[0]);
+    for (const match of error.message.matchAll(/\b(name|fullName|phone|password|nationalId|national_id|city|zone)\b/gi)) add(match[0]);
   }
   return result;
 }
