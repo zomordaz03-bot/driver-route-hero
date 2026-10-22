@@ -42,7 +42,7 @@ export function SelfieCamera({ busy, onCaptured }: {
       const video = videoRef.current;
       if (video) {
         video.srcObject = stream;
-        await video.play();
+        void video.play().catch(() => undefined);
       }
       setReady(true);
     } catch {
@@ -74,6 +74,7 @@ export function SelfieCamera({ busy, onCaptured }: {
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
       if (!blob) throw new Error("capture");
       if (!mountedRef.current) return;
+      setError(null);
       setPhoto({ blob, dataUrl: canvas.toDataURL("image/jpeg", 0.9) });
       stop();
       setReady(false);
