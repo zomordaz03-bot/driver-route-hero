@@ -1,5 +1,5 @@
 import { AppError } from "./client";
-import { api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
+import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
 import type { RawOrder, RawUser } from "./mappers";
@@ -310,61 +310,51 @@ export const ahoDataSource: DataSource = {
       return { token, driver: mapDriver(user, getAvailability()) };
     },
     async register(input) {
-      // Password-based registration — creates the account and upgrades to rider
-      // in one step. No OTP required.
+      // Live contract (verified 2026-10-22): two steps.
+      // 1) /auth/register (strict: name, email, phone, password) creates the base account.
+      // 2) /rider/register (bearer) upgrades it with city/zone/nationalId/vehicle.
+      const phone = normalizeDigits(input.phone).replace(/[\s()-]/g, "");
+      const digits = phone.replace(/^\+?20/, "0");
+      const email = `driver_${digits}@ahodriver.com`;
+      let base: AuthTokens & { user?: RawUser; tokens?: AuthTokens };
+      try {
+        base = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ name: input.fullName.trim(), email, phone, password: input.password }),
+          idempotencyKey: newIdempotencyKey(),
+        });
+      } catch (error) {
+        // A previous attempt may have created the account but failed at the rider step.
+        if (!(error instanceof ApiError) || error.serverCode !== "PHONE_EXISTS") throw error;
+        try {
+          base = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
+            method: "POST",
+            body: JSON.stringify({ phone, password: input.password }),
+          });
+        } catch {
+          throw error;
+        }
+        const role = typeof base.user?.role === "string" ? base.user.role.toLowerCase() : "";
+        if (role && role !== "customer") throw error;
+      }
+      setTokens(base.tokens ?? base);
+
       const type = vehicleTypeCode(input.vehicle);
       const vehicle: Record<string, unknown> = { type };
-      if (input.plateNumber && type !== "bicycle") vehicle["plateNumber"] = input.plateNumber;
-      const payload: Record<string, unknown> = {
-        name: input.fullName,
-        phone: input.phone,
-        password: input.password,
-        city: input.city,
-        ...(input.center ? { zone: input.center } : {}),
-        ...(input.nationalId ? { nationalId: normalizeDigits(input.nationalId) } : {}),
-        vehicle,
-      };
-      const idempotencyKey = newIdempotencyKey();
-
-      // Retry with stripped keys if the backend rejects unknown fields.
-      let tokens: (AuthTokens & { user?: RawUser }) | undefined;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        try {
-          tokens = await api<AuthTokens & { user?: RawUser }>("/auth/register", {
-            method: "POST",
-            body: JSON.stringify(payload),
-            idempotencyKey,
-          });
-          break;
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].flatMap((m) => m[1] ? [m[1]] : []);
-          const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
-            ? rejected
-            : [];
-          if (unknownKeys.length === 0) throw error;
-          let stripped = false;
-          for (const key of unknownKeys) {
-            if (key in payload) {
-              delete payload[key];
-              stripped = true;
-            }
-            if (key in vehicle) {
-              delete vehicle[key];
-              stripped = true;
-            }
-          }
-          if (!stripped) throw error;
-        }
-      }
-      if (!tokens) throw new AppError("تعذر إنشاء الحساب، حاول مرة أخرى", "auth");
+      // Backend requires a plate for motorcycle/car; the app no longer asks for it.
+      if (type !== "bicycle") vehicle["plateNumber"] = "قيد الاستخراج";
+      const tokens = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name: input.fullName.trim(),
+          city: input.city,
+          ...(input.center ? { zone: input.center } : {}),
+          ...(input.nationalId ? { nationalId: normalizeDigits(input.nationalId) } : {}),
+          vehicle,
+        }),
+        idempotencyKey: newIdempotencyKey(),
+      });
       setTokens(tokens);
-      // Upload identity fields to the rider profile so they show in admin review.
-      await updateRiderIdentity({
-        nationalId: input.nationalId,
-        plateNumber: input.plateNumber,
-        vehicleType: type,
-      }).catch(() => false);
       const user = tokens.user ?? (await currentUser());
       const token = tokens.accessToken ?? "cookie-session";
       secureStorage.setToken(token);
