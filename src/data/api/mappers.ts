@@ -209,3 +209,9 @@ export function mapDriver(user: RawUser, availability: DriverAvailability): Driv
     documentsVerified: user.documentsVerified === true,
   };
 }
+
+/** Accepts either a 0–1 ratio or a 0–100 percentage and returns a 0–1 ratio. */
+export function toRatio(value: number): number {
+  const ratio = value > 1 ? value / 100 : value;
+  return Math.min(1, Math.max(0, ratio));
+}
