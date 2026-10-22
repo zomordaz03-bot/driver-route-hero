@@ -13,7 +13,7 @@ export function IncomingOrderOffer() {
   const available = useAvailableOrders();
   const active = useActiveOrder();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const eligible = canReceiveOffers(driver?.availability, Boolean(active.data));
+  const eligible = canReceiveOffers(driver?.availability, Boolean(active.data), driver?.documentsVerified);
   const count = eligible && active.isSuccess
     ? (available.data?.pages.flatMap((p) => p.items).filter((o) => isOpenOffer(o)).length ?? 0)
     : 0;

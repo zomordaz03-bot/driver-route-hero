@@ -15,6 +15,7 @@ import { toAppError } from "@/data/api/client";
 import { OrderRequestModal } from "@/features/orders/order-request-modal";
 import type { Order } from "@/data/types";
 import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
+import { DRIVER_REVIEW_NOTICE, isDriverActivated } from "@/features/session/driver-review-policy";
 
 export const Route = createFileRoute("/_authenticated/orders/available")({
   head: () => ({
@@ -60,11 +61,13 @@ function AvailableOrdersPage() {
   const offline = driver?.availability === "offline";
   // A driver may only carry one order at a time, and must not be marked busy.
   const hasActive = Boolean(active.data);
-  const ineligible = !canReceiveOffers(driver?.availability, hasActive);
+  const ineligible = !canReceiveOffers(driver?.availability, hasActive, driver?.documentsVerified);
 
   return (
     <AppShell title={t("orders.available")}>
-      {offline ? (
+      {!isDriverActivated(driver) ? (
+        <EmptyState title="حسابك تحت المراجعة" description={DRIVER_REVIEW_NOTICE} action={<Button asChild size="sm" variant="outline"><Link to="/verification">متابعة مراجعة البيانات</Link></Button>} />
+      ) : offline ? (
         <EmptyState
           title={t("status.offline")}
           description={t("home.offlineHint")}

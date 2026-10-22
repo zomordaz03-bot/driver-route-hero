@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,8 @@ import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
-import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
+import { ApiError } from "@/data/api/http";
+import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
@@ -51,8 +52,6 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
   { type: "criminal_record", label: "الفيش الجنائي" },
 ];
 
-// مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
-
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -66,25 +65,6 @@ function RegisterPage() {
     center: "",
     vehicle: "دراجة نارية",
   });
-
-  // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
-  const [remoteHubs, setRemoteHubs] = useState<RemoteHub[]>(() => getRemoteHubs());
-  useEffect(() => {
-    let alive = true;
-    void fetchHubs()
-      .then((hubs) => {
-        if (alive && hubs) setRemoteHubs(hubs);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const areaOptions = areasForGovernorate(form.city);
-
-
-  const selectedZone = form.center && remoteHubs.length > 0 ? zoneLookup(form.center) : null;
 
   const { signIn } = useSession();
   const [errors, setErrors] = useState<RegistrationErrors>({});
@@ -122,11 +102,17 @@ function RegisterPage() {
       signIn(session);
       const result = await uploadPendingDocuments();
       toast.success("تم إنشاء حسابك وتسجيل دخولك بنجاح");
+      toast.info(DRIVER_REVIEW_NOTICE, { duration: 12_000 });
       if (result.failed > 0) toast.warning("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب");
       if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
       navigate({ to: "/home", replace: true });
     },
     onError: (error) => {
+      if (error instanceof ApiError && error.serverCode === "ZONE_UNAVAILABLE") {
+        showErrors({});
+        setSubmitError("خدمة أهو لسه بتشترط منطقة تشغيل محددة، وده منع إكمال التسجيل. بياناتك محفوظة؛ يلزم تفعيل التسجيل بالمراجعة اليدوية من الإدارة، بدون تغيير منطقتك.");
+        return;
+      }
       const next = registrationServerErrors(error);
       showErrors(next);
       setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : toAppError(error).code === "validation" ? "خدمة التسجيل رفضت الطلب من غير ما تحدد الخانة أو السبب. بياناتك محفوظة هنا؛ جرّب تاني، ولو تكرر الرفض تواصل مع الدعم." : toAppError(error).message);
@@ -191,10 +177,8 @@ function RegisterPage() {
             id="fullName"
             {...errorProps("fullName")}
             autoComplete="name"
-            maxLength={100}
             value={form.fullName}
             onChange={(e) => set("fullName")(e.target.value)}
-            required
           />
           {fieldHint("fullName")}
         </div>
@@ -236,54 +220,23 @@ function RegisterPage() {
             {...errorProps("nationalId")}
             dir="ltr"
             inputMode="numeric"
-            maxLength={14}
-            pattern="[0-9]{14}"
-            title="الرقم القومي 14 رقمًا"
             value={form.nationalId}
             onChange={(e) => set("nationalId")(e.target.value)}
-            required
           />
           {fieldHint("nationalId")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="city">المحافظة</Label>
-          <Select dir="rtl" value={form.city} onValueChange={(city) => {
-            setForm((prev) => ({ ...prev, city, center: "" }));
-            setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
-            setSubmitError("");
-          }}>
-            <SelectTrigger id="city" aria-label="المحافظة" {...errorProps("city")}>
-              <SelectValue placeholder="اختر المحافظة" />
-            </SelectTrigger>
-            <SelectContent>
-              {EGYPT_GOVERNORATES.map((g) => <SelectItem key={g.name} value={g.name}>{g.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Input id="city" aria-label="المحافظة" list="governorates" value={form.city} onChange={(e) => set("city")(e.target.value)} {...errorProps("city")} />
+          <datalist id="governorates">{EGYPT_GOVERNORATES.map((g) => <option key={g.name} value={g.name} />)}</datalist>
           {fieldHint("city")}
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="center">المركز أو المنطقة</Label>
-          <Select dir="rtl" value={form.center} onValueChange={set("center")} disabled={!form.city}>
-            <SelectTrigger id="center" aria-label="المركز أو المنطقة" {...errorProps("center")}>
-              <SelectValue placeholder={form.city ? "اختر المركز أو المنطقة" : "اختر المحافظة أولاً"} />
-            </SelectTrigger>
-            <SelectContent>
-              {areaOptions.map((area) => <SelectItem key={area} value={area}>{area}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Input id="center" aria-label="المركز أو المنطقة" list="registration-areas" value={form.center} onChange={(e) => set("center")(e.target.value)} {...errorProps("center")} />
+          <datalist id="registration-areas">{areasForGovernorate(form.city).map((area) => <option key={area} value={area} />)}</datalist>
           {fieldHint("center")}
-          {selectedZone && (
-            <p className="text-[11px] text-muted-foreground">
-              الهاب: {selectedZone.hubName}
-              {selectedZone.zoneCode !== selectedZone.zoneName ? (
-                <>
-                  {" · كود المنطقة: "}
-                  <span dir="ltr">{selectedZone.zoneCode}</span>
-                </>
-              ) : null}
-            </p>
-          )}
         </div>
 
         <div className="space-y-1.5">
@@ -401,6 +354,7 @@ function RegisterPage() {
           </ul>
         </div>
 
+        <p className="text-sm leading-6 text-muted-foreground">{DRIVER_REVIEW_NOTICE}</p>
         {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
           {mutation.isPending ? t("common.loading") : t("auth.register")}

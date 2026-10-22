@@ -5,14 +5,17 @@ import type { EarningsRange, Order, OrderStatus, WithdrawalMethod } from "@/data
 import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 import { markLocalChange } from "@/features/realtime/event-reconciler";
+import { isDriverActivated, requireDriverActivation } from "@/features/session/driver-review-policy";
 
 export function useAvailableOrders() {
   // With the SSE stream up, polling drops to a slow safety net.
   const live = useRealtimeLive();
+  const { driver } = useSession();
   return useInfiniteQuery({
     queryKey: queryKeys.availableOrders,
     queryFn: ({ pageParam }) => withRetry(() => dataSource.orders.listAvailable(pageParam)),
     initialPageParam: 0,
+    enabled: isDriverActivated(driver),
     getNextPageParam: (last) => last.nextCursor,
     refetchInterval: live ? 15_000 : 4_000,
     refetchIntervalInBackground: true,
@@ -50,7 +53,7 @@ export function useOrder(id: string, live = false) {
 
 export function useOrderActions() {
   const qc = useQueryClient();
-  const { updateDriver } = useSession();
+  const { driver, updateDriver } = useSession();
 
   // Every lifecycle change refreshes orders, wallet and the driver status badge.
   const invalidate = async () => {
@@ -77,7 +80,10 @@ export function useOrderActions() {
   };
 
   const accept = useMutation({
-    mutationFn: (id: string) => dataSource.orders.accept(id),
+    mutationFn: (id: string) => {
+      requireDriverActivation(driver);
+      return dataSource.orders.accept(id);
+    },
     onSuccess: async (order) => {
       syncActiveOrder(order);
       fanOut(order);

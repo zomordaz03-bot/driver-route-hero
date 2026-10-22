@@ -1,4 +1,5 @@
 import { AppError } from "./client";
+import { requireDriverActivation } from "@/features/session/driver-review-policy";
 import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
@@ -227,11 +228,7 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
   return null;
 }
 
-/**
- * ترقية الحساب لمندوب. عقد `/rider/register` صارم (Zod strict) وبيرفض أي
- * مفاتيح مش معروفة، فبنبعت البيانات الكاملة الأول (رقم قومي + لوحة) وبنعيد
- * المحاولة بدون المفاتيح اللي بيرفضها السيرفر بدل ما التسجيل كله يفشل.
- */
+/** Preserve review data; upstream rejection must not silently discard fields. */
 async function registerRider(
   pending: ReturnType<typeof getPendingRiderProfile> & object,
 ): Promise<AuthTokens & { user?: RawUser }> {
@@ -243,42 +240,13 @@ async function registerRider(
     name: pending.fullName,
     city: pending.city,
     ...(pending.center ? { zone: pending.center } : {}),
-    ...(pending.nationalId ? { nationalId: normalizeDigits(pending.nationalId) } : {}),
+    nationalId: pending.nationalId,
     vehicle,
   };
-  const idempotencyKey = newIdempotencyKey();
-
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await api<AuthTokens & { user?: RawUser }>("/rider/register", {
-        method: "POST",
-        body: JSON.stringify(payload),
-        idempotencyKey,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].map((m) => m[1]!);
-      const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
-        ? rejected
-        : [];
-      if (unknownKeys.length === 0) throw error;
-      let stripped = false;
-      for (const key of unknownKeys) {
-        if (key in payload) {
-          delete payload[key];
-          stripped = true;
-        }
-        if (key in vehicle) {
-          delete vehicle[key];
-          stripped = true;
-        }
-      }
-      if (!stripped) throw error;
-    }
-  }
   return api<AuthTokens & { user?: RawUser }>("/rider/register", {
     method: "POST",
     body: JSON.stringify(payload),
+    idempotencyKey: newIdempotencyKey(),
   });
 }
 
@@ -346,10 +314,10 @@ export const ahoDataSource: DataSource = {
       const tokens = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
         method: "POST",
         body: JSON.stringify({
-          name: input.fullName.trim(),
+          name: input.fullName,
           city: input.city,
           ...(input.center ? { zone: input.center } : {}),
-          ...(input.nationalId ? { nationalId: normalizeDigits(input.nationalId) } : {}),
+          nationalId: input.nationalId,
           vehicle,
         }),
         idempotencyKey: newIdempotencyKey(),
@@ -456,6 +424,7 @@ export const ahoDataSource: DataSource = {
       return mapDriver(user, availability);
     },
     async setAvailability(status: DriverAvailability): Promise<Driver> {
+      if (status !== "offline") requireDriverActivation(await currentUser());
       // Canonical POST /rider/status only knows online/offline; the richer
       // internal states stay on the legacy availability route.
       if (status === "online" || status === "offline") {
@@ -489,6 +458,7 @@ export const ahoDataSource: DataSource = {
 
   orders: {
     async listAvailable(cursor = 0) {
+      if ((await currentUser()).documentsVerified !== true) return { items: [], nextCursor: null };
       const canonical = await listCanonical("available", cursor);
       if (canonical) return canonical;
       const page = await listOrders("pending", cursor);
@@ -526,6 +496,7 @@ export const ahoDataSource: DataSource = {
       return found;
     },
     async accept(id: string) {
+      requireDriverActivation(await currentUser());
       try {
         const raw = await api<RawOrder>(`/rider/orders/${id}/accept`, {
           method: "POST",

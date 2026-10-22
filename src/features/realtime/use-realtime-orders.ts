@@ -12,6 +12,7 @@ import { reconcileEvent, type NormalizedOrderEvent } from "./event-reconciler";
 import type { NotificationCategory } from "@/data/notification-center";
 import type { OrderStatus } from "@/data/types";
 import { isOrderPoolSignal } from "./stream-protocol";
+import { useSession } from "@/features/session/session-context";
 
 function useMockMode() {
   if (typeof window === "undefined") return false;
@@ -81,6 +82,7 @@ function describe(event: NormalizedOrderEvent): {
 export function useRealtimeOrders() {
   const qc = useQueryClient();
   const mock = useMockMode();
+  const { driver } = useSession();
 
   useEffect(() => {
     if (mock) return;
@@ -112,6 +114,7 @@ export function useRealtimeOrders() {
       void qc.invalidateQueries({ queryKey: queryKeys.notifications });
 
       const info = describe(event);
+      if (event.name === "order.offered" && driver?.documentsVerified !== true) return;
       notifyCategory({
         id: `${event.name}-${event.orderId}-${event.status ?? event.at}`,
         title: info.title,
@@ -122,5 +125,5 @@ export function useRealtimeOrders() {
         ...(info.urgent ? { urgent: true } : {}),
       });
     });
-  }, [qc, mock]);
+  }, [qc, mock, driver?.documentsVerified]);
 }

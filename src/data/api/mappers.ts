@@ -204,7 +204,7 @@ export function mapDriver(user: RawUser, availability: DriverAvailability): Driv
     rating: num(user.rating, 5),
     acceptanceRate: num(user.acceptanceRate, 100),
     joinedAt: str(user.createdAt, new Date().toISOString()),
-    availability,
+    availability: user.documentsVerified === true ? availability : "offline",
     documentsVerified: user.documentsVerified === true,
   };
 }

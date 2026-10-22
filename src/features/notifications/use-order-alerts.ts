@@ -33,6 +33,7 @@ export function useOrderAlerts() {
 
   // New available orders
   useEffect(() => {
+    if (driver?.documentsVerified !== true) return;
     const orders = available.data?.pages.flatMap((page) => page.items) ?? [];
     if (available.isPending) return;
     const seen = readSet(SEEN_ORDERS_KEY);
@@ -57,7 +58,7 @@ export function useOrderAlerts() {
     if (fresh.length > 0) {
       localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
     }
-  }, [available.data, available.isPending, navigate]);
+  }, [available.data, available.isPending, driver?.documentsVerified, navigate]);
 
   // Active order status transitions
   useEffect(() => {
@@ -103,6 +104,7 @@ export function useOrderAlerts() {
     const onForeground = (event: Event) => {
       const detail = (event as CustomEvent<{ title: string; body: string; deepLink: string }>).detail;
       if (!detail) return;
+      if (driver.documentsVerified !== true && detail.deepLink.startsWith("/orders")) return;
       void notificationService.notify(
         { title: detail.title, body: detail.body, deepLink: detail.deepLink },
         (path) => void navigate({ to: path }),
