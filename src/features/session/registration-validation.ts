@@ -4,7 +4,7 @@ import { ApiError } from "@/data/api/http";
 
 export const REGISTRATION_FIELDS = ["fullName", "phone", "password", "nationalId", "city", "vehicle", "plateNumber", "center"] as const;
 export type RegistrationField = (typeof REGISTRATION_FIELDS)[number];
-export type RegistrationErrors = Partial<Record<RegistrationField, string>>;
+export type RegistrationErrors = Partial<Record<RegistrationField, string | undefined>>;
 export const PLATE_VEHICLES = ["دراجة نارية", "سيارة"];
 
 export function normalizeRegistrationDigits(value: string) {
@@ -70,9 +70,9 @@ export function registrationServerErrors(error: unknown): RegistrationErrors {
     if (depth > 5 || !value || typeof value !== "object") return;
     if (Array.isArray(value)) { value.forEach((item) => visit(item, depth + 1)); return; }
     const record = value as Record<string, unknown>;
-    const path = record.path ?? record.field ?? record.param;
-    if (typeof path === "string") add(path, record.message ?? record.msg);
-    if (Array.isArray(path)) add(path.join("."), record.message ?? record.msg);
+    const path = record["path"] ?? record["field"] ?? record["param"];
+    if (typeof path === "string") add(path, record["message"] ?? record["msg"]);
+    if (Array.isArray(path)) add(path.join("."), record["message"] ?? record["msg"]);
     for (const [key, entry] of Object.entries(record)) {
       if (fieldFor(key) && (typeof entry === "string" || Array.isArray(entry))) add(key, Array.isArray(entry) ? entry[0] : entry);
       if (["errors", "error", "details", "issues", "fieldErrors", "data", "validationErrors"].includes(key)) visit(entry, depth + 1);
