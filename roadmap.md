@@ -1,5 +1,6 @@
 # Mobile app experience
-- [ ] Allow manual-only registration review, show the 48-hour notice and block offers until explicit admin activation; verify the flow and document external service constraints.
+- [x] Remove local rider-profile review restrictions, preserve submitted data, show the 48-hour notice and gate offers/availability/acceptance on explicit server activation; 30 targeted tests pass and intercepted-API browser flow confirms shell access, blocked offers, approval refresh and preserved input on rejection without runtime errors.
+- [ ] Complete live manual-review registration and server order authorization — blocked: external AHO must remove administrative geography rejection (`ZONE_UNAVAILABLE`) and strict profile validation, persist review data in the admin dashboard and enforce pending-driver denial on offers/assignment/acceptance. Contract updated in docs/single-photo-admin-review.md; live dashboard and phone upload remain unverified.
 - [x] Place governorate directly above center/area in registration (vehicle type moved below); verified adjacent at 390/768/1280px with no horizontal overflow and 5 validation tests pass.
 - [x] Highlight invalid registration fields with actionable hints and preserve inputs; 14 tests pass, intercepted-response browser correction/retry passes at 320/390/768/1280px, harness build OK. Live server field details remain dependent on the external AHO response.
 - [x] Replace head-turn verification with one photo, retain failed uploads, and keep account activation dependent on server admin approval.
