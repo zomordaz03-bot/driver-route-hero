@@ -146,6 +146,7 @@ export class ApiError extends AppError {
     kind: AppError["code"],
     readonly status: number,
     readonly serverCode: string | null,
+    readonly details?: unknown,
   ) {
     super(message, kind);
     this.name = "ApiError";
@@ -192,6 +193,7 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
       kindFor(res.status, code ?? undefined),
       res.status,
       code,
+      body,
     );
   }
 

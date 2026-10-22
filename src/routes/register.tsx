@@ -23,9 +23,10 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
-import { EGYPT_GOVERNORATES, areasForGovernorate, isRegistrationArea } from "@/data/egypt-governorates";
+import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
 import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
+import { PLATE_VEHICLES, REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -53,7 +54,6 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
 // مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
 
 // اللوحة مطلوبة للموتوسيكل والسيارة فقط (عقد الباك اند 2026-09-02).
-const PLATE_VEHICLES = ["دراجة نارية", "سيارة"];
 
 function RegisterPage() {
   const { t } = useI18n();
@@ -90,11 +90,37 @@ function RegisterPage() {
   const selectedZone = form.center && remoteHubs.length > 0 ? zoneLookup(form.center) : null;
 
   const { signIn } = useSession();
+  const [errors, setErrors] = useState<RegistrationErrors>({});
+  const [submitError, setSubmitError] = useState("");
+  const showErrors = (next: RegistrationErrors) => {
+    setErrors(next);
+    const first = REGISTRATION_FIELDS.find((field) => next[field]);
+    if (first) requestAnimationFrame(() => {
+      const element = document.getElementById(first);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    });
+  };
+  const errorProps = (field: RegistrationField) => ({
+    "aria-invalid": Boolean(errors[field]),
+    "aria-describedby": errors[field] ? `${field}-error` : undefined,
+    className: errors[field] ? "border-destructive focus-visible:ring-destructive focus:ring-destructive" : undefined,
+    onBlur: () => {
+      const parsed = registrationSchema.safeParse(form);
+      const message = parsed.success ? undefined : validationErrors(parsed.error)[field];
+      setErrors((prev) => ({ ...prev, [field]: message }));
+    },
+  });
+  const fieldHint = (field: RegistrationField) => errors[field] ? (
+    <p id={`${field}-error`} className="flex items-start gap-1 text-xs leading-5 text-destructive" role="alert">
+      <span aria-hidden="true" className="font-bold">!</span><span>{errors[field]}</span>
+    </p>
+  ) : null;
   const mutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (input: typeof form) =>
       ahoDataSource.auth.register({
-        ...form,
-        plateNumber: PLATE_VEHICLES.includes(form.vehicle) ? form.plateNumber.trim() : "",
+        ...input,
+        plateNumber: PLATE_VEHICLES.includes(input.vehicle) ? input.plateNumber : "",
       }),
     onSuccess: async (session) => {
       await qc.cancelQueries();
@@ -106,7 +132,11 @@ function RegisterPage() {
       if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
       navigate({ to: "/home", replace: true });
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => {
+      const next = registrationServerErrors(error);
+      showErrors(next);
+      setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : toAppError(error).code === "validation" ? "خدمة التسجيل رفضت الطلب من غير ما تحدد الخانة أو السبب. بياناتك محفوظة هنا؛ جرّب تاني، ولو تكرر الرفض تواصل مع الدعم." : toAppError(error).message);
+    },
   });
 
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
@@ -134,8 +164,11 @@ function RegisterPage() {
     document.getElementById(`doc-${type}`)?.click();
   };
 
-  const set = (key: keyof typeof form) => (value: string) =>
+  const set = (key: keyof typeof form) => (value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setSubmitError("");
+  };
 
   return (
     <AuthShell>
@@ -143,40 +176,55 @@ function RegisterPage() {
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.registerDesc")}</p>
 
       <form
+        noValidate
         className="mt-6 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!isRegistrationArea(form.city, form.center)) {
-            toast.error("اختر المحافظة والمركز أو المنطقة التابعة لها");
+          const parsed = registrationSchema.safeParse(form);
+          if (!parsed.success) {
+            showErrors(validationErrors(parsed.error));
+            setSubmitError("راجع البيانات المحددة بالأحمر؛ تحت كل خانة هتلاقي التصحيح المطلوب.");
             return;
           }
-          mutation.mutate();
+          setErrors({});
+          setSubmitError("");
+          mutation.mutate(parsed.data);
         }}
       >
         <div className="space-y-1.5">
           <Label htmlFor="fullName">{t("auth.fullName")}</Label>
           <Input
             id="fullName"
+            {...errorProps("fullName")}
+            autoComplete="name"
+            maxLength={100}
             value={form.fullName}
             onChange={(e) => set("fullName")(e.target.value)}
             required
           />
+          {fieldHint("fullName")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">{t("auth.phone")}</Label>
           <Input
             id="phone"
+            {...errorProps("phone")}
+            autoComplete="tel"
+            maxLength={25}
             dir="ltr"
             inputMode="tel"
             value={form.phone}
             onChange={(e) => set("phone")(e.target.value)}
             required
           />
+          {fieldHint("phone")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">{t("auth.password")}</Label>
           <Input
             id="password"
+            {...errorProps("password")}
+            autoComplete="new-password"
             type="password"
             dir="ltr"
             value={form.password}
@@ -185,11 +233,13 @@ function RegisterPage() {
             minLength={4}
             required
           />
+          {fieldHint("password")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nationalId">{t("auth.nationalId")}</Label>
           <Input
             id="nationalId"
+            {...errorProps("nationalId")}
             dir="ltr"
             inputMode="numeric"
             maxLength={14}
@@ -199,23 +249,29 @@ function RegisterPage() {
             onChange={(e) => set("nationalId")(e.target.value)}
             required
           />
+          {fieldHint("nationalId")}
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5">
-            <Label>المحافظة</Label>
-            <Select dir="rtl" value={form.city} onValueChange={(city) => setForm((prev) => ({ ...prev, city, center: "" }))}>
-              <SelectTrigger aria-label="المحافظة">
+            <Label htmlFor="city">المحافظة</Label>
+            <Select dir="rtl" value={form.city} onValueChange={(city) => {
+              setForm((prev) => ({ ...prev, city, center: "" }));
+              setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
+              setSubmitError("");
+            }}>
+              <SelectTrigger id="city" aria-label="المحافظة" {...errorProps("city")}>
                 <SelectValue placeholder="اختر المحافظة" />
               </SelectTrigger>
               <SelectContent>
                 {EGYPT_GOVERNORATES.map((g) => <SelectItem key={g.name} value={g.name}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
+            {fieldHint("city")}
           </div>
           <div className="space-y-1.5">
-            <Label>{t("auth.vehicle")}</Label>
+            <Label htmlFor="vehicle">{t("auth.vehicle")}</Label>
             <Select value={form.vehicle} onValueChange={set("vehicle")}>
-              <SelectTrigger>
+              <SelectTrigger id="vehicle" {...errorProps("vehicle")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -226,6 +282,7 @@ function RegisterPage() {
                 ))}
               </SelectContent>
             </Select>
+            {fieldHint("vehicle")}
           </div>
         </div>
         {PLATE_VEHICLES.includes(form.vehicle) && (
@@ -233,6 +290,7 @@ function RegisterPage() {
             <Label htmlFor="plateNumber">رقم اللوحة</Label>
             <Input
               id="plateNumber"
+              {...errorProps("plateNumber")}
               dir="ltr"
               placeholder="مثال: ا ب ج 1234"
               maxLength={20}
@@ -240,6 +298,7 @@ function RegisterPage() {
               onChange={(e) => set("plateNumber")(e.target.value)}
               required
             />
+            {fieldHint("plateNumber")}
             <p className="text-[11px] text-muted-foreground">
               رقم لوحة المركبة زي ما هو في الرخصة — بيظهر في تفاصيل المندوب عند الإدارة.
             </p>
@@ -247,15 +306,16 @@ function RegisterPage() {
         )}
 
         <div className="space-y-1.5">
-          <Label>المركز أو المنطقة</Label>
+          <Label htmlFor="center">المركز أو المنطقة</Label>
           <Select dir="rtl" value={form.center} onValueChange={set("center")} disabled={!form.city}>
-            <SelectTrigger aria-label="المركز أو المنطقة">
+            <SelectTrigger id="center" aria-label="المركز أو المنطقة" {...errorProps("center")}>
               <SelectValue placeholder={form.city ? "اختر المركز أو المنطقة" : "اختر المحافظة أولاً"} />
             </SelectTrigger>
             <SelectContent>
               {areaOptions.map((area) => <SelectItem key={area} value={area}>{area}</SelectItem>)}
             </SelectContent>
           </Select>
+          {fieldHint("center")}
           {selectedZone && (
             <p className="text-[11px] text-muted-foreground">
               الهاب: {selectedZone.hubName}
@@ -368,6 +428,7 @@ function RegisterPage() {
           </ul>
         </div>
 
+        {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
           {mutation.isPending ? t("common.loading") : t("auth.register")}
         </Button>

@@ -1,4 +1,5 @@
 # Mobile app experience
+- [x] Highlight invalid registration fields with actionable hints and preserve inputs; 14 tests pass, intercepted-response browser correction/retry passes at 320/390/768/1280px, harness build OK. Live server field details remain dependent on the external AHO response.
 - [x] Replace head-turn verification with one photo, retain failed uploads, and keep account activation dependent on server admin approval.
 - [x] Verify single-photo capture, registration upload queue, pending home and admin image/approval request with intercepted API responses; 10 targeted tests pass and 320/390/768/1280px have no horizontal overflow.
 - [ ] Confirm real single-photo storage and admin approval — blocked: external AHO backend must accept reviewMode=manual with one neutral image; no authorized live admin session. Required contract is in docs/single-photo-admin-review.md.

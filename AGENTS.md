@@ -19,3 +19,4 @@
 - Queue registration files and single-photo manual-review submissions in memory until authenticated upload; retain failures for retry and use the dedicated selfie endpoint with one neutral frame and reviewMode=manual, never fabricated pose frames.
 - Personal-photo capture uses a shared single-photo camera without automated biometric approval; legacy anti-spoof helpers must not gate registration because admins own identity review.
 - Only explicit server documentsVerified approval activates a driver; pending document review never blocks access to the app shell.
+- Keep registration validation and server-field mapping in one shared session module; preserve structured API error details so the form can identify invalid fields without guessing from generic rejections.
