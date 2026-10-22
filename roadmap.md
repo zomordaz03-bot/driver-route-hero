@@ -1,9 +1,11 @@
 # Mobile app experience
+- [ ] Replace head-turn verification with one photo, retain failed uploads, and keep admin-only account approval.
+- [ ] Verify single-photo capture, registration queue and admin review display; confirm live backend support where accessible.
 - [x] Resolve local build error; latest harness build OK.
 - [x] Fix registration/document/dialog overflow; verified 320, 390, 768 and 1280px without horizontal overflow or runtime errors.
 - [x] Correct perceptual-hash/lighting false rejections, mirrored head-pose interpretation, retry camera attachment and selfie upload; 9 regression tests passed.
 - [x] Add 27 Egyptian governorates and main areas; intercepted-API browser flow confirmed document upload, signed-in home and pending-review notice.
-- [ ] Verify registration and opposite head turns with a real identity and phone camera — blocked: no live camera/person in sandbox; backend area acceptance and real identity verification remain unverified.
+- [ ] Verify registration and single-photo storage with a real phone camera — blocked: no live camera/person in sandbox; live backend upload remains unverified.
 - [x] Diagnose review-account isolation and fix driver offer refresh, global accept/decline flow, and regression tests (20 passed; synthetic browser acceptance verified at 390px and 1280px).
 - [ ] Verify a real customer-to-driver order end-to-end — blocked: no authenticated real rider session, available-order API returns 401, and customer project is inaccessible from this workspace; server fan-out and atomic assignment remain unverified.
 - [x] Add uploaded campaign artwork to onboarding and an unobtrusive home gallery; verify image rendering and navigation at phone, tablet, and desktop sizes.
