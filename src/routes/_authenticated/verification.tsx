@@ -13,7 +13,7 @@ import { useSession } from "@/features/session/session-context";
 import { cn } from "@/lib/utils";
 import { listDocuments, REQUIRED_DOCUMENTS, uploadDocument } from "@/data/api/rider-api";
 import { toAppError } from "@/data/api/client";
-import { takePendingDocuments } from "@/features/verification/pending-documents";
+import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 import type { RiderDocument, RiderDocumentType } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/verification")({
@@ -77,34 +77,20 @@ function VerificationPage() {
   // Documents picked during registration are uploaded once a session exists.
   useEffect(() => {
     if (demo) return;
-    const queued = takePendingDocuments();
-    if (queued.length === 0) return;
-    void (async () => {
-      for (const item of queued) {
-        // السيلفي ليه مسار تحقق حي مخصص، وممنوع يترفع كمستند عادي.
-        if (item.type === "selfie") continue;
-        try {
-          await uploadDocument(item.type, item.file);
-        } catch (error) {
-          toast.error(toAppError(error).message);
-        }
-      }
-      toast.success(bi("تم رفع مستنداتك للمراجعة", "Your documents were uploaded for review"));
+    void uploadPendingDocuments().then(({ uploaded, failed }) => {
+      if (uploaded > 0) toast.success(bi("تم رفع مستنداتك للمراجعة", "Your documents were uploaded for review"));
+      if (failed > 0) toast.error(bi("بعض المستندات لم تُرفع، أعد المحاولة", "Some documents could not upload; please retry"));
       void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
-    })();
+    });
   }, [demo, qc, bi]);
 
   const serverDocs = documents.data;
-  const items: RiderDocument[] =
-    serverDocs && serverDocs.length > 0
-      ? serverDocs
-      : REQUIRED_DOCUMENTS.map((type) => ({
-          type,
-          status: driver?.documentsVerified ? "approved" : "missing",
-        }));
+  const items: RiderDocument[] = REQUIRED_DOCUMENTS.map((type) =>
+    serverDocs?.find((doc) => doc.type === type) ?? { type, status: driver?.documentsVerified ? "approved" : "missing" },
+  );
 
   const approvedCount = items.filter((d) => d.status === "approved").length;
-  const verified = driver?.documentsVerified ?? items.every((d) => d.status === "approved");
+   const verified = driver?.documentsVerified === true;
 
   const statusLabel = (status: RiderDocument["status"]) =>
     status === "approved"
@@ -169,7 +155,7 @@ function VerificationPage() {
           return (
             <li
               key={doc.type}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5"
+                className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-3.5"
             >
               <span
                 className={cn(
@@ -183,7 +169,7 @@ function VerificationPage() {
                   <FileCheck2 className="size-5" />
                 )}
               </span>
-              <span className="flex-1">
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{bi(doc.labelAr ?? ar, en)}</span>
                 {doc.rejectionReason ? (
                   <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
@@ -196,7 +182,7 @@ function VerificationPage() {
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-semibold",
+                  "shrink-0 rounded-full px-2 py-1 text-xs font-semibold",
                   STATUS_STYLE[doc.status],
                 )}
               >

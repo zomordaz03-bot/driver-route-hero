@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/layout/app-shell";
@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { dataSource } from "@/data";
+import { ahoDataSource } from "@/data/api/aho-data-source";
 import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
@@ -23,8 +23,9 @@ import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
-import { DAKAHLIA_HUBS } from "@/data/dakahlia-zones";
+import { EGYPT_GOVERNORATES, areasForGovernorate, isRegistrationArea } from "@/data/egypt-governorates";
 import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
+import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -57,12 +58,13 @@ const PLATE_VEHICLES = ["دراجة نارية", "سيارة"];
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
     password: "",
     nationalId: "",
-    city: "الدقهلية",
+    city: "",
     center: "",
     vehicle: "دراجة نارية",
     plateNumber: "",
@@ -82,35 +84,27 @@ function RegisterPage() {
     };
   }, []);
 
-  const hubOptions: { id: string; name: string; zones: string[] }[] = (() => {
-    const source =
-      remoteHubs.length > 0
-        ? remoteHubs.map((h) => ({ id: h.code, name: h.name, zones: h.zones.map((z) => z.name) }))
-        : DAKAHLIA_HUBS.map((h) => ({ id: h.id, name: h.name, zones: [...h.zones] }));
-    // منع تكرار نفس المنطقة تحت أكثر من هاب (قيم Select لازم تكون فريدة).
-    const seen = new Set<string>();
-    return source
-      .map((h) => ({
-        ...h,
-        zones: h.zones.filter((z) => (seen.has(z) ? false : (seen.add(z), true))),
-      }))
-      .filter((h) => h.zones.length > 0);
-  })();
+  const areaOptions = areasForGovernorate(form.city);
 
 
-  const selectedZone = form.center ? zoneLookup(form.center) : null;
+  const selectedZone = form.center && remoteHubs.length > 0 ? zoneLookup(form.center) : null;
 
   const { signIn } = useSession();
   const mutation = useMutation({
     mutationFn: () =>
-      dataSource.auth.register({
+      ahoDataSource.auth.register({
         ...form,
         plateNumber: PLATE_VEHICLES.includes(form.vehicle) ? form.plateNumber.trim() : "",
       }),
-    onSuccess: (session) => {
+    onSuccess: async (session) => {
+      await qc.cancelQueries();
+      qc.clear();
       signIn(session);
-      toast.success("تم إنشاء حسابك بنجاح");
-      navigate({ to: "/verification", replace: true });
+      const result = await uploadPendingDocuments();
+      toast.success("تم إنشاء حسابك وتسجيل دخولك بنجاح");
+      if (result.failed > 0) toast.warning("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب");
+      if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
+      navigate({ to: "/home", replace: true });
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
@@ -152,6 +146,10 @@ function RegisterPage() {
         className="mt-6 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!isRegistrationArea(form.city, form.center)) {
+            toast.error("اختر المحافظة والمركز أو المنطقة التابعة لها");
+            return;
+          }
           mutation.mutate();
         }}
       >
@@ -202,15 +200,15 @@ function RegisterPage() {
             required
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label>{t("auth.city")}</Label>
-            <Select value={form.city} onValueChange={set("city")}>
-              <SelectTrigger>
-                <SelectValue />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="min-w-0 space-y-1.5">
+            <Label>المحافظة</Label>
+            <Select dir="rtl" value={form.city} onValueChange={(city) => setForm((prev) => ({ ...prev, city, center: "" }))}>
+              <SelectTrigger aria-label="المحافظة">
+                <SelectValue placeholder="اختر المحافظة" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="الدقهلية">الدقهلية</SelectItem>
+                {EGYPT_GOVERNORATES.map((g) => <SelectItem key={g.name} value={g.name}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -249,24 +247,13 @@ function RegisterPage() {
         )}
 
         <div className="space-y-1.5">
-          <Label>المركز التابع له في الدقهلية</Label>
-          <Select value={form.center} onValueChange={set("center")}>
-            <SelectTrigger>
-              <SelectValue placeholder="اختر المركز" />
+          <Label>المركز أو المنطقة</Label>
+          <Select dir="rtl" value={form.center} onValueChange={set("center")} disabled={!form.city}>
+            <SelectTrigger aria-label="المركز أو المنطقة">
+              <SelectValue placeholder={form.city ? "اختر المركز أو المنطقة" : "اختر المحافظة أولاً"} />
             </SelectTrigger>
             <SelectContent>
-              {hubOptions.map((hub) => (
-                <div key={hub.id}>
-                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                    هاب {hub.name}
-                  </div>
-                  {hub.zones.map((zone) => (
-                    <SelectItem key={`${hub.id}-${zone}`} value={zone}>
-                      {zone}
-                    </SelectItem>
-                  ))}
-                </div>
-              ))}
+              {areaOptions.map((area) => <SelectItem key={area} value={area}>{area}</SelectItem>)}
             </SelectContent>
           </Select>
           {selectedZone && (
@@ -321,7 +308,7 @@ function RegisterPage() {
             {REGISTER_DOCS.map((doc) => (
               <li
                 key={doc.type}
-                className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5"
+                className="registration-doc rounded-xl border border-border bg-background px-3 py-2.5"
               >
                 <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   {docs[doc.type] ? (
@@ -330,9 +317,9 @@ function RegisterPage() {
                     <FileUp className="size-4" />
                   )}
                 </span>
-                <span className="flex-1">
+                <span className="min-w-0">
                   <span className="block text-sm font-semibold">{doc.label}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="document-name block truncate text-xs text-muted-foreground" title={docs[doc.type]}>
                     {docs[doc.type] ?? "لم يتم الرفع بعد"}
                   </span>
                 </span>
@@ -346,36 +333,36 @@ function RegisterPage() {
                     e.target.value = "";
                   }}
                 />
-                <button
+                <Button
                   type="button"
-                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
+                  size="sm" variant="outline" className="shrink-0 text-xs"
                   onClick={() => void openDocPicker(doc.type)}
                 >
                   {docs[doc.type] ? "تغيير" : "رفع"}
-                </button>
+                </Button>
 
               </li>
             ))}
 
-            <li className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-background px-3 py-2.5">
+            <li className="registration-doc selfie-doc rounded-xl border border-dashed border-border bg-background px-3 py-2.5">
               <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 {selfieDone ? <Check className="size-4 text-success" /> : <Camera className="size-4" />}
               </span>
-              <span className="flex-1">
+              <span className="min-w-0">
                 <span className="block text-sm font-semibold">الصورة الشخصية (سيلفي حي)</span>
                 <span className="block text-xs text-muted-foreground">
                   {selfieDone
                     ? "تم التحقق من الصورة الحية ✓"
-                    : "اضغط لفتح الكاميرا: بص قدامك، بعدين لُف وشك يمين وشمال للتأكد إنك شخص حقيقي ونفس صاحب البطاقة."}
+                    : "تصوير حي: بص للكاميرا ثم لف رأسك قليلاً للناحيتين. تقدر تستكمل التوثيق بعد التسجيل."}
                 </span>
               </span>
-              <button
+              <Button
                 type="button"
                 onClick={() => setSelfieOpen(true)}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary"
+                variant="outline" size="sm" className="selfie-action text-xs"
               >
                 {selfieDone ? "إعادة" : "فتح الكاميرا"}
-              </button>
+              </Button>
             </li>
 
           </ul>

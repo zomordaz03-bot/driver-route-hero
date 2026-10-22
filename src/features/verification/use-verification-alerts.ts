@@ -82,9 +82,8 @@ export function useVerificationAlerts() {
         title: "تم تفعيل حسابك 🎉",
         body: "تمت الموافقة على كل مستنداتك، تقدر تشتغل وتستقبل الطلبات دلوقتي.",
       });
-      if (driver && !driver.documentsVerified) {
-        updateDriver({ ...driver, documentsVerified: true });
-      }
+      // Document review does not itself authorize activation; the profile
+      // endpoint remains authoritative for account approval.
     }
 
     localStore.set(SNAPSHOT_KEY, next);
