@@ -164,6 +164,14 @@
 }
 
 html { min-height: 100%; }
+html, body { width: 100%; margin: 0; }
+.app-screen { min-width: 0; overflow-wrap: anywhere; }
+.app-dialog { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem); overflow-wrap: anywhere; }
+.app-dialog > * { min-width: 0; }
+.registration-doc { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; gap: 0.625rem; align-items: center; }
+.registration-doc.selfie-doc { grid-template-columns: 2.25rem minmax(0, 1fr); }
+.selfie-doc .selfie-action { grid-column: 2; justify-self: start; }
+.registration-doc .document-name { direction: ltr; text-align: start; unicode-bidi: plaintext; }
 .app-screen { padding-left: var(--safe-left); padding-right: var(--safe-right); }
 .campaign-screen { padding-top: calc(0.5rem + var(--safe-top)); padding-bottom: var(--safe-bottom); }
 .app-header { padding-top: var(--safe-top); }

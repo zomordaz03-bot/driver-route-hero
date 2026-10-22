@@ -205,6 +205,6 @@ export function mapDriver(user: RawUser, availability: DriverAvailability): Driv
     acceptanceRate: num(user.acceptanceRate, 100),
     joinedAt: str(user.createdAt, new Date().toISOString()),
     availability,
-    documentsVerified: user.documentsVerified ?? user.isVerified !== false,
+    documentsVerified: user.documentsVerified === true,
   };
 }
