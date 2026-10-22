@@ -1,5 +1,5 @@
 import { AppError } from "./client";
-import { api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
+import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
 import type { RawOrder, RawUser } from "./mappers";
