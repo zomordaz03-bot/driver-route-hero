@@ -176,7 +176,7 @@ function VerificationPage() {
                 ) : null}
                 {doc.type === "selfie" && !locked ? (
                   <span className="block text-xs text-muted-foreground">
-                    {bi("تصوير حي مع تحقق تلقائي", "Live capture with automatic checks")}
+                    {bi("صورة واحدة لمراجعة الأدمن", "One photo for admin review")}
                   </span>
                 ) : null}
               </span>

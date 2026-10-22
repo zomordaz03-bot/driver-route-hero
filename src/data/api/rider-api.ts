@@ -438,7 +438,8 @@ export type SelfieSubmission = {
   confidence: number;
   matchedDocuments: boolean;
   fingerprint: Record<string, unknown>;
-  /** اللقطات الثلاث بالترتيب: محايد ← يمين ← شمال (data URL) */
+  reviewMode?: "manual";
+  /** One neutral photo for manual review; legacy submissions may contain three frames. */
   frames: string[];
 };
 
@@ -454,13 +455,15 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
- * عقد الباك اند (handover 2026-09-02): ثلاث لقطات حية
- * `frames[neutral] / frames[right] / frames[left]` على
- * `POST /rider/verification/selfie` — ممنوع استخدام مسار المستندات العادي.
+ * Keep the dedicated selfie endpoint and its neutral field for manual review.
+ * The external backend must accept reviewMode=manual with a single neutral image.
+ * Never duplicate a photo into fake head-turn frames or claim automated approval.
  */
 export async function submitSelfieVerification(input: SelfieSubmission): Promise<boolean> {
   const form = new FormData();
+  if (input.reviewMode === "manual" && input.frames.length !== 1) throw new Error("Manual review requires one photo");
   form.append("sessionId", input.sessionId);
+  if (input.reviewMode) form.append("reviewMode", input.reviewMode);
   form.append("challenge", input.challenge);
   form.append("confidence", String(input.confidence));
   form.append("matchedDocuments", String(input.matchedDocuments));

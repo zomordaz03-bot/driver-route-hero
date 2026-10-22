@@ -16,6 +16,6 @@
 - Mount one incoming order offer in the authenticated layout; use server expiry and server-authoritative accept/reject, and invalidate the offer pool for id-less SSE snapshots so every screen stays current.
 - Real sign-in must use the live AHO source regardless of a previous review session; label review-only data and clear cached queries when accounts change to avoid mixing simulated and real orders.
 - Keep administrative registration geography separate from operational hubs and pricing; send governorate/area through the existing city/zone contract without inventing hub codes.
-- Queue registration files and full liveness submissions in memory until authenticated upload; retain failures for retry and submit selfies only through the dedicated verification endpoint.
-- Treat exact repeated frame payloads as replay evidence; perceptual similarity and unchanged brightness are advisory because legitimate live retries share them.
+- Queue registration files and single-photo manual-review submissions in memory until authenticated upload; retain failures for retry and use the dedicated selfie endpoint with one neutral frame and reviewMode=manual, never fabricated pose frames.
+- Personal-photo capture uses a shared single-photo camera without automated biometric approval; legacy anti-spoof helpers must not gate registration because admins own identity review.
 - Only explicit server documentsVerified approval activates a driver; pending document review never blocks access to the app shell.

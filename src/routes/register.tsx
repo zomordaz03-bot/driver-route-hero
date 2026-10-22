@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { ahoDataSource } from "@/data/api/aho-data-source";
 import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
-import { clearPendingSelfie, setPendingDocument } from "@/features/verification/pending-documents";
+import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
 import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification/pick-document";
 import { openAppSettings } from "@/lib/app-settings";
@@ -115,11 +115,6 @@ function RegisterPage() {
   const [filesDenied, setFilesDenied] = useState(false);
 
   const pickDoc = (type: RiderDocumentType, file: File | null) => {
-    if (type === "national_id_front" || type === "driving_license") {
-      clearPendingSelfie();
-      setPendingDocument("selfie", null);
-      setSelfieDone(false);
-    }
     setPendingDocument(type, file);
     setDocs((prev) => ({ ...prev, [type]: file?.name }));
   };
@@ -354,11 +349,11 @@ function RegisterPage() {
                 {selfieDone ? <Check className="size-4 text-success" /> : <Camera className="size-4" />}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">الصورة الشخصية (سيلفي حي)</span>
+                <span className="block text-sm font-semibold">الصورة الشخصية</span>
                 <span className="block text-xs text-muted-foreground">
                   {selfieDone
-                    ? "تم التحقق من الصورة الحية ✓"
-                    : "تصوير حي: بص للكاميرا ثم لف رأسك قليلاً للناحيتين. تقدر تستكمل التوثيق بعد التسجيل."}
+                    ? "تم حفظ الصورة — قيد مراجعة الأدمن"
+                    : "صورة واحدة فقط. يراجعها الأدمن مع المستندات؛ تقدر تستكملها بعد التسجيل."}
                 </span>
               </span>
               <Button
