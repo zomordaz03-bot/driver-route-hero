@@ -26,7 +26,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
 import { fetchHubs, getRemoteHubs, zoneLookup, type RemoteHub } from "@/data/remote-config";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
-import { PLATE_VEHICLES, REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
+import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -53,8 +53,6 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
 
 // مناطق التشغيل الـ19 مقسمة على 7 هابات إقليمية — المصدر: src/data/dakahlia-zones.ts
 
-// اللوحة مطلوبة للموتوسيكل والسيارة فقط (عقد الباك اند 2026-09-02).
-
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -67,7 +65,6 @@ function RegisterPage() {
     city: "",
     center: "",
     vehicle: "دراجة نارية",
-    plateNumber: "",
   });
 
   // مصدر الحقيقة للهابات/المناطق هو الباك اند، والقيم المحلية fallback فقط.
@@ -118,10 +115,7 @@ function RegisterPage() {
   ) : null;
   const mutation = useMutation({
     mutationFn: (input: typeof form) =>
-      ahoDataSource.auth.register({
-        ...input,
-        plateNumber: PLATE_VEHICLES.includes(input.vehicle) ? input.plateNumber : "",
-      }),
+      ahoDataSource.auth.register({ ...input }),
     onSuccess: async (session) => {
       await qc.cancelQueries();
       qc.clear();
@@ -285,25 +279,6 @@ function RegisterPage() {
             {fieldHint("vehicle")}
           </div>
         </div>
-        {PLATE_VEHICLES.includes(form.vehicle) && (
-          <div className="space-y-1.5">
-            <Label htmlFor="plateNumber">رقم اللوحة</Label>
-            <Input
-              id="plateNumber"
-              {...errorProps("plateNumber")}
-              dir="ltr"
-              placeholder="مثال: ا ب ج 1234"
-              maxLength={20}
-              value={form.plateNumber}
-              onChange={(e) => set("plateNumber")(e.target.value)}
-              required
-            />
-            {fieldHint("plateNumber")}
-            <p className="text-[11px] text-muted-foreground">
-              رقم لوحة المركبة زي ما هو في الرخصة — بيظهر في تفاصيل المندوب عند الإدارة.
-            </p>
-          </div>
-        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="center">المركز أو المنطقة</Label>

@@ -85,7 +85,7 @@ function ProfilePage() {
       </section>
 
       <section className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-sm">
-        <Row label={t("profile.vehicle")} value={`${driver?.vehicle} · ${driver?.plateNumber}`} />
+        <Row label={t("profile.vehicle")} value={driver?.vehicle || bi("غير محدد", "Not set")} />
         <Separator />
         <Row
           label={bi("البريد الإلكتروني", "Email")}
