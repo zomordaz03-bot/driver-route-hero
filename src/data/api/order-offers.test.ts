@@ -6,12 +6,14 @@ const transport = vi.hoisted(() => ({
   response: undefined as unknown,
   error: undefined as unknown,
   profile: { id: "driver", documentsVerified: true } as { id: string; documentsVerified?: boolean },
+  riderError: undefined as unknown,
 }));
 vi.mock("./http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./http")>();
   return { ...actual, api: async (path: string, options?: Record<string, unknown>) => {
     transport.calls.push([path, options]);
     if (path === "/rider/me") return transport.profile;
+    if (path === "/rider/register" && transport.riderError) throw transport.riderError;
     if (transport.error) throw transport.error;
     return transport.response;
   } };
@@ -19,7 +21,7 @@ vi.mock("./http", async (importOriginal) => {
 import { ahoDataSource } from "./aho-data-source";
 
 describe("real customer offers contract", () => {
-  beforeEach(() => { transport.calls = []; transport.response = undefined; transport.error = undefined; transport.profile = { id: "driver", documentsVerified: true }; });
+  beforeEach(() => { transport.calls = []; transport.response = undefined; transport.error = undefined; transport.riderError = undefined; transport.profile = { id: "driver", documentsVerified: true }; });
 
   it("reads an available customer order from the canonical array response", async () => {
     transport.response = [{ _id: "customer-order-690f5a", riderStatus: "offered" }];
@@ -72,6 +74,19 @@ describe("real customer offers contract", () => {
     transport.profile = { id: "pending", documentsVerified: false };
     await expect(ahoDataSource.driver.setAvailability("online")).rejects.toMatchObject({ code: "auth" });
     expect(transport.calls).toEqual([["/rider/me", undefined]]);
+  });
+  it("preserves arbitrary registration data for admin review", async () => {
+    transport.response = { user: { id: "new-driver", documentsVerified: false } };
+    const session = await ahoDataSource.auth.register({ fullName: "أ", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
+    const riderCall = transport.calls.find(([path]) => path === "/rider/register");
+    expect(JSON.parse(String(riderCall?.[1]?.body))).toMatchObject({ name: "أ", city: "القاهرة", zone: "الشرق", nationalId: "بيانات للمراجعة" });
+    expect(session.driver.documentsVerified).toBe(false);
+  });
+  it("never pretends registration succeeded when the upstream rejects an area", async () => {
+    transport.response = { user: { id: "base-account" } };
+    transport.riderError = new ApiError("area unavailable", "validation", 400, "ZONE_UNAVAILABLE");
+    await expect(ahoDataSource.auth.register({ fullName: "أ", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "أي بيانات", vehicle: "دراجة" })).rejects.toMatchObject({ serverCode: "ZONE_UNAVAILABLE" });
+    expect(transport.calls.filter(([path]) => path === "/rider/register")).toHaveLength(1);
   });
   it("does not report a successful server decline when the endpoint is absent", async () => {
     transport.error = new ApiError("missing", "validation", 404, null);
