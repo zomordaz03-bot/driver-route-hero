@@ -13,7 +13,7 @@ import { useBi } from "@/i18n/bilingual";
 import { useI18n } from "@/i18n/i18n-provider";
 import { LivenessCamera, type LivenessResult } from "./liveness-camera";
 import { verifySelfie } from "./selfie-check.functions";
-import { getPendingDocument } from "./pending-documents";
+import { getPendingDocument, setPendingSelfie } from "./pending-documents";
 
 /** Identity photos the selfie is matched against, when the rider already picked them. */
 async function referenceImages(): Promise<string[]> {
@@ -89,6 +89,14 @@ export function SelfieCaptureDialog({
         setBusy(false);
         return;
       }
+      setPendingSelfie({
+        sessionId: fingerprint.sessionId,
+        challenge: fingerprint.challenge,
+        confidence: verdict.confidence,
+        matchedDocuments: references.length > 0,
+        fingerprint: fingerprint as unknown as Record<string, unknown>,
+        frames,
+      });
       onVerified(blob);
       setDone(true);
       setBusy(false);
@@ -117,8 +125,8 @@ export function SelfieCaptureDialog({
             <p className="mt-2 font-extrabold">{bi("تم التحقق من صورتك", "Selfie verified")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {bi(
-                "هترفع مع باقي مستنداتك بعد تأكيد رقم الهاتف.",
-                "It uploads with your documents after phone confirmation.",
+                "هترفع مع باقي مستنداتك بعد إنشاء حسابك.",
+                "It uploads with your documents after registration.",
               )}
             </p>
             <Button className="mt-4 h-11 w-full" onClick={() => onOpenChange(false)}>
@@ -133,8 +141,8 @@ export function SelfieCaptureDialog({
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {bi(
-                "مقدرناش نتأكد إن الوجه هو نفس صاحب البطاقة والرخصة. فريق الدعم هيتواصل معاك خلال 48 ساعة لاستكمال باقي الإجراءات.",
-                "We could not confirm your face against your ID and licence. Support will contact you within 48 hours to complete the process.",
+                "تقدر تكمل تسجيل حسابك وتتابع المستندات من جوه التطبيق، وتعيد التصوير من صفحة التوثيق أو تتواصل مع الدعم. الحساب مش بيتفعّل لاستقبال الطلبات إلا بعد الموافقة.",
+                "You can finish registration and access your documents in the app. Retry on the verification page or contact support. Orders remain subject to approval.",
               )}
             </p>
             <Button
@@ -143,7 +151,7 @@ export function SelfieCaptureDialog({
               onClick={() => onOpenChange(false)}
             >
               <LifeBuoy className="size-4" />
-              {bi("تمام، مستني تواصل الدعم", "OK, awaiting support")}
+              {bi("متابعة التسجيل", "Continue registration")}
             </Button>
           </div>
         ) : failure ? (

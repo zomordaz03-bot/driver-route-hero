@@ -1,4 +1,7 @@
 # Mobile app experience
+- [ ] Fix registration/document/dialog overflow and verify narrow layouts.
+- [ ] Correct false face-liveness rejections while retaining identity/anti-replay validation.
+- [ ] Add 27 Egyptian governorates and main areas; verify registration, document upload, signed-in entry and pending-review notice.
 - [x] Diagnose review-account isolation and fix driver offer refresh, global accept/decline flow, and regression tests (20 passed; synthetic browser acceptance verified at 390px and 1280px).
 - [ ] Verify a real customer-to-driver order end-to-end — blocked: no authenticated real rider session, available-order API returns 401, and customer project is inaccessible from this workspace; server fan-out and atomic assignment remain unverified.
 - [x] Add uploaded campaign artwork to onboarding and an unobtrusive home gallery; verify image rendering and navigation at phone, tablet, and desktop sizes.

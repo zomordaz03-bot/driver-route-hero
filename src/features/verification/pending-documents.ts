@@ -1,4 +1,5 @@
 import type { RiderDocumentType } from "@/data/types";
+import type { SelfieSubmission } from "@/data/api/rider-api";
 
 /**
  * Documents picked during registration, before a session exists.
@@ -6,6 +7,11 @@ import type { RiderDocumentType } from "@/data/types";
  * lands on the verification screen right after OTP, where they are uploaded.
  */
 const pending = new Map<RiderDocumentType, File>();
+let pendingSelfie: SelfieSubmission | null = null;
+
+export function setPendingSelfie(value: SelfieSubmission): void { pendingSelfie = value; }
+export function getPendingSelfie(): SelfieSubmission | null { return pendingSelfie; }
+export function clearPendingSelfie(): void { pendingSelfie = null; }
 
 export function setPendingDocument(type: RiderDocumentType, file: File | null): void {
   if (file) pending.set(type, file);

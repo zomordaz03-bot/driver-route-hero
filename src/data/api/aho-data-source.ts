@@ -327,7 +327,7 @@ export const ahoDataSource: DataSource = {
       const idempotencyKey = newIdempotencyKey();
 
       // Retry with stripped keys if the backend rejects unknown fields.
-      let tokens: AuthTokens & { user?: RawUser };
+      let tokens: (AuthTokens & { user?: RawUser }) | undefined;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
           tokens = await api<AuthTokens & { user?: RawUser }>("/auth/register", {
@@ -338,7 +338,7 @@ export const ahoDataSource: DataSource = {
           break;
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].map((m) => m[1]!);
+          const rejected = [...message.matchAll(/"([A-Za-z0-9_]+)"/g)].flatMap((m) => m[1] ? [m[1]] : []);
           const unknownKeys = /unrecognized|unexpected|not allowed|غير معروف/i.test(message)
             ? rejected
             : [];
@@ -357,16 +357,18 @@ export const ahoDataSource: DataSource = {
           if (!stripped) throw error;
         }
       }
-      setTokens(tokens!);
+      if (!tokens) throw new AppError("تعذر إنشاء الحساب، حاول مرة أخرى", "auth");
+      setTokens(tokens);
       // Upload identity fields to the rider profile so they show in admin review.
       await updateRiderIdentity({
         nationalId: input.nationalId,
         plateNumber: input.plateNumber,
         vehicleType: type,
       }).catch(() => false);
-      const user = tokens!.user ?? (await currentUser());
-      const token = tokens!.accessToken ?? "cookie-session";
+      const user = tokens.user ?? (await currentUser());
+      const token = tokens.accessToken ?? "cookie-session";
       secureStorage.setToken(token);
+      localStore.remove("driver.useMockData");
       return { token, driver: mapDriver(user, getAvailability()) };
     },
 

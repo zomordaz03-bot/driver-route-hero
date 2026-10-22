@@ -61,6 +61,10 @@ export function LivenessCamera({
   const bi = useBi();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mountedRef = useRef(true);
+  const captureLock = useRef(false);
+  const neutralBlobRef = useRef<Blob | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0); // 0 = neutral, 1 = right, 2 = left
@@ -75,6 +79,8 @@ export function LivenessCamera({
   const [permissionDenied, setPermissionDenied] = useState(false);
 
   const start = useCallback(async () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    setReady(false);
     setError(null);
     setBlocked(false);
     setPermissionDenied(false);
@@ -100,6 +106,10 @@ export function LivenessCamera({
         video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 960 } },
         audio: false,
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -137,8 +147,11 @@ export function LivenessCamera({
 
 
   useEffect(() => {
+    mountedRef.current = true;
     void start();
     return () => {
+      mountedRef.current = false;
+      if (timerRef.current) clearInterval(timerRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
@@ -165,6 +178,8 @@ export function LivenessCamera({
   };
 
   const countdownCapture = (after: (frame: { dataUrl: string; blob: Promise<Blob | null> }) => void) => {
+    if (captureLock.current) return;
+    captureLock.current = true;
     let n = 3;
     setCounting(n);
     const timer = setInterval(() => {
@@ -174,20 +189,26 @@ export function LivenessCamera({
         return;
       }
       clearInterval(timer);
+      timerRef.current = null;
       setCounting(null);
       const frame = grabFrame();
       if (!frame) {
+        captureLock.current = false;
         setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
         return;
       }
       after(frame);
     }, 1000);
+    timerRef.current = timer;
   };
 
   const captureStep = () =>
     countdownCapture(async (frame) => {
-      const { hash, luma } = await hashDataUrl(frame.dataUrl);
-      const meta = { hash, luma, at: Date.now() - sessionRef.current.startedAt };
+      try {
+      const { hash, luma, digest } = await hashDataUrl(frame.dataUrl);
+      if (!mountedRef.current) return;
+      const meta = { hash, luma, digest, at: Date.now() - sessionRef.current.startedAt };
+      if (stepIndex === 0) neutralBlobRef.current = await frame.blob;
 
       if (stepIndex < SEQUENCE.length) {
         framesRef.current = [...framesRef.current, frame.dataUrl];
@@ -196,7 +217,7 @@ export function LivenessCamera({
         return;
       }
 
-      const blob = await frame.blob;
+      const blob = neutralBlobRef.current;
       if (!blob) {
         setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
         return;
@@ -219,6 +240,11 @@ export function LivenessCamera({
         blob,
         fingerprint,
       });
+      } catch {
+        setError(bi("تعذر التقاط الصورة، حاول مرة أخرى.", "Capture failed, try again."));
+      } finally {
+        captureLock.current = false;
+      }
     });
 
   const stepLabelAr = challenge
@@ -329,6 +355,7 @@ export function LivenessCamera({
         )}
       >
         <p className="font-bold">{bi(stepLabelAr, stepLabelEn)}</p>
+        {challenge ? <p className="mt-1 text-sm font-semibold text-primary">{bi("لف رأسك حوالي 20–30 درجة، واثبت لحد انتهاء العد؛ خلي وجهك ظاهر.", "Turn about 20–30 degrees and hold until the countdown ends; keep your face visible.")}</p> : null}
         <p className="mt-1 text-xs text-muted-foreground">
           {bi(
             "من غير نضارة شمس أو كمامة، في مكان مضاء، ولازم تصوير مباشر — الصور من المعرض مرفوضة.",

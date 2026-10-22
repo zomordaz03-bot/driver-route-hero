@@ -57,6 +57,7 @@ function SelfieVerificationPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<Attempts>(() => readAttempts());
   const [done, setDone] = useState(false);
+  const [attemptKey, setAttemptKey] = useState(0);
 
   const blocked = attempts.count >= MAX_ATTEMPTS;
 
@@ -97,11 +98,12 @@ function SelfieVerificationPage() {
           sessionId: fingerprint.sessionId,
           challenge: fingerprint.challenge,
           confidence: verdict.confidence,
-          matchedDocuments: true,
+          matchedDocuments: false,
           fingerprint: fingerprint as unknown as Record<string, unknown>,
           frames,
         });
-        if (stored) source = "server";
+        if (!stored) throw new Error(bi("لم تُحفظ الصورة على الخادم، حاول لاحقاً", "The selfie was not saved; please retry later"));
+        source = "server";
         await qc.invalidateQueries({ queryKey: ["rider", "documents"] });
       }
       setFaceVerification({
@@ -155,8 +157,8 @@ function SelfieVerificationPage() {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {bi(
-              "مقدرناش نتأكد إن الوجه هو نفس صاحب البطاقة والرخصة بعد عدة محاولات. فريق الدعم هيتواصل معاك خلال 48 ساعة لاستكمال باقي الإجراءات.",
-              "We could not match your face to your ID after several attempts. Support will contact you within 48 hours to complete the process.",
+              "يمكنك استخدام التطبيق ومتابعة مستنداتك. أعد التصوير بعد انتهاء المهلة أو تواصل مع الدعم؛ استقبال الطلبات يحتاج موافقة فريق العمليات.",
+              "You can access the app and your documents. Retry after the waiting period or contact support; orders require operations approval.",
             )}
           </p>
           <Button asChild variant="outline" className="mt-4 h-11 w-full">
@@ -168,7 +170,7 @@ function SelfieVerificationPage() {
         </Surface>
       ) : (
         <>
-          <LivenessCamera busy={busy} onCaptured={(result) => void handleCapture(result)} />
+          {!failure ? <LivenessCamera key={attemptKey} busy={busy} onCaptured={(result) => void handleCapture(result)} /> : null}
           {failure ? (
             <Surface className="mt-4 border-destructive/40 bg-destructive/10">
               <p className="text-sm font-semibold text-destructive">{failure}</p>
@@ -178,7 +180,7 @@ function SelfieVerificationPage() {
                   `Attempts left: ${MAX_ATTEMPTS - attempts.count}`,
                 )}
               </p>
-              <Button className="mt-3 h-11 w-full" onClick={() => setFailure(null)}>
+              <Button className="mt-3 h-11 w-full" onClick={() => { setFailure(null); setAttemptKey((key) => key + 1); }}>
                 {bi("حاول مرة أخرى", "Try again")}
               </Button>
             </Surface>

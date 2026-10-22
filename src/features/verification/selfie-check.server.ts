@@ -86,16 +86,16 @@ type ChatResponse = {
   choices?: { message?: { content?: string } }[];
 };
 
-const SYSTEM_PROMPT = `You are a strict identity-verification (liveness / presentation-attack detection) engine for a delivery-rider onboarding flow.
+const SYSTEM_PROMPT = `You are an identity-verification (liveness / presentation-attack detection) engine for a delivery-rider onboarding flow.
 You receive 2 or 3 frames captured seconds apart from the same front camera session.
 Frame 1: neutral face. Later frames: the rider was asked to perform a pose challenge (turn head / smile / blink).
 
-Reject aggressively. Approve ONLY when ALL are true:
+Evaluate evidence fairly; do not invent fraud from similar lighting or backgrounds. Approve ONLY when ALL are true:
 - exactly one real, living human face fills a reasonable part of the frame
 - it is a direct camera capture of a physical person, NOT a photo of a screen, monitor, phone, printed photo, ID card, poster, mask, doll, statue, drawing or AI-generated/rendered face
 - no moire patterns, screen bezels, glare bands, paper edges, pixel grids or heavy beauty/face filters
 - the same person appears in every frame
-- the requested pose change is visible between frames (frames must not be identical)
+- for the head-turn challenge, frame 1 faces forward and frames 2 and 3 show visible turns in opposite directions; a moderate turn of approximately 15–30 degrees suffices, never require a full profile. Front-camera preview is mirrored while uploads are not: either left/right ordering is valid. Judge opposite physical head poses, NOT screen-coordinate labels. A stationary camera/background and unchanged brightness are normal and are not replay evidence. Reject challenge_failed if both later poses remain neutral, are the same direction, or lack visible movement.
 - image is sharp and lit well enough to identify the face
 
 When reference identity photos are supplied (national ID card / driving licence), also verify the selfie is the SAME PERSON as the face printed on them. If it is clearly a different person, return reason "face_mismatch". Judge identity on stable facial structure, not on lighting, age of the document photo, beard trimming or glasses.
@@ -117,19 +117,7 @@ const BLOCKING_FLAGS: Record<string, SelfieVerdict["reason"]> = {
   screen_share_source: "virtual_camera",
   virtual_camera: "virtual_camera",
   static_frames: "replayed_frames",
-  no_luma_change: "replayed_frames",
-  reused_image: "reused_image",
 };
-
-function hamming(a: string, b: string): number {
-  if (!a || !b || a.length !== b.length) return 64;
-  let distance = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    const xor = parseInt(a[i] ?? "0", 16) ^ parseInt(b[i] ?? "0", 16);
-    distance += (xor.toString(2).match(/1/g) ?? []).length;
-  }
-  return distance;
-}
 
 export async function checkSelfie(
   frames: string[],
@@ -148,12 +136,12 @@ export async function checkSelfie(
     if (fingerprint.camera.displaySurface || /obs|virtual|manycam|droidcam|screen|vcam/.test(label)) {
       return verdict("virtual_camera", 0);
     }
-    const [first, ...rest] = fingerprint.frames;
-    if (first && rest.some((frame) => hamming(first.hash, frame.hash) <= 2)) {
-      return verdict("replayed_frames", 0);
-    }
     if (fingerprint.durationMs < 1200) return verdict("challenge_failed", 0);
   }
+
+  // Validate actual payload, never infer replay from an 8x8 perceptual hash
+  // or brightness: a legitimate retry in the same room often shares both.
+  if (new Set(frames).size !== frames.length) return verdict("replayed_frames", 0);
 
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return verdict("unavailable", 0);
@@ -205,7 +193,7 @@ export async function checkSelfie(
     };
 
     const confidence = Math.max(0, Math.min(1, Number(parsed.confidence ?? 0)));
-    const reason = parsed.reason ?? (parsed.ok ? "ok" : "error");
+    const reason = parsed.reason && parsed.reason in REASON_COPY ? parsed.reason : (parsed.ok ? "ok" : "error");
     // A low-confidence "ok" is treated as a failure: onboarding fraud is costly.
     if (parsed.ok && confidence >= 0.7) return verdict("ok", confidence);
     if (parsed.ok) return verdict("poor_quality", confidence);
