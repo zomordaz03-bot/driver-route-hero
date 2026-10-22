@@ -36,9 +36,9 @@ export const Route = createFileRoute("/register")({
     typeof search["phone"] === "string" && search["phone"] ? { phone: search["phone"] } : {},
   head: () => ({
     meta: [
-      { title: "تسجيل مندوب جديد — مندوب أهو" },
+      { title: "الدخول إلى حسابك — مندوب أهو" },
       { name: "description", content: "انضم كمندوب توصيل وابدأ استقبال الطلبات في مدينتك." },
-      { property: "og:title", content: "تسجيل مندوب جديد — مندوب أهو" },
+      { property: "og:title", content: "الدخول إلى حسابك — مندوب أهو" },
       { property: "og:description", content: "سجّل بياناتك وابدأ العمل كمندوب توصيل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
