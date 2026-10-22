@@ -16,6 +16,7 @@ const fingerprintSchema = z.object({
     .array(
       z.object({
         hash: z.string().max(32),
+        digest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
         at: z.number().nonnegative(),
         luma: z.number(),
       }),

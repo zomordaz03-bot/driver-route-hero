@@ -12,6 +12,8 @@ import { localStore } from "@/lib/storage";
 export type CaptureFrameMeta = {
   /** 64-bit average hash rendered as 16 hex chars. */
   hash: string;
+  /** Exact SHA-256 capture digest; average hashes are advisory, not proof of replay. */
+  digest?: string;
   /** ms since the capture session started. */
   at: number;
   /** Mean luminance 0..255 — a static photo barely moves between frames. */
@@ -64,13 +66,15 @@ const VIRTUAL_CAMERA_HINTS = [
 ];
 
 /** Average-hash of an image data URL: robust to scaling, sensitive to content. */
-export async function hashDataUrl(dataUrl: string): Promise<{ hash: string; luma: number }> {
+export async function hashDataUrl(dataUrl: string): Promise<{ hash: string; luma: number; digest: string }> {
+  const digestBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dataUrl));
+  const digest = [...new Uint8Array(digestBytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
   const image = await loadImage(dataUrl);
   const canvas = document.createElement("canvas");
   canvas.width = 8;
   canvas.height = 8;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return { hash: "", luma: 0 };
+  if (!ctx) return { hash: "", luma: 0, digest };
   ctx.drawImage(image, 0, 0, 8, 8);
   const { data } = ctx.getImageData(0, 0, 8, 8);
   const grays: number[] = [];
@@ -82,7 +86,7 @@ export async function hashDataUrl(dataUrl: string): Promise<{ hash: string; luma
   for (const g of grays) bits += g > mean ? "1" : "0";
   let hash = "";
   for (let i = 0; i < 64; i += 4) hash += parseInt(bits.slice(i, i + 4), 2).toString(16);
-  return { hash, luma: Math.round(mean) };
+  return { hash, luma: Math.round(mean), digest };
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -154,7 +158,7 @@ export function evaluateFlags(fingerprint: Omit<CaptureFingerprint, "flags">): s
     for (const frame of rest) {
       // Two frames captured seconds apart can never be pixel-identical for a
       // living face; a static photo held to the lens is.
-      if (hammingDistance(first.hash, frame.hash) <= 2) flags.push("static_frames");
+      if (first.digest && first.digest === frame.digest) flags.push("static_frames");
       if (Math.abs(first.luma - frame.luma) < 1) flags.push("no_luma_change");
     }
   }
@@ -163,7 +167,7 @@ export function evaluateFlags(fingerprint: Omit<CaptureFingerprint, "flags">): s
 
   const seen = readHashLog();
   for (const frame of fingerprint.frames) {
-    if (seen.some((entry) => hammingDistance(entry.hash, frame.hash) <= 4)) {
+    if (frame.digest && seen.some((entry) => entry.sessionId !== fingerprint.sessionId && entry.digest === frame.digest)) {
       flags.push("reused_image");
       break;
     }
@@ -172,7 +176,7 @@ export function evaluateFlags(fingerprint: Omit<CaptureFingerprint, "flags">): s
   return [...new Set(flags)];
 }
 
-type HashLogEntry = { hash: string; at: string; sessionId: string };
+type HashLogEntry = { hash: string; digest?: string; at: string; sessionId: string };
 
 export function readHashLog(): HashLogEntry[] {
   return localStore.get<HashLogEntry[]>(HASH_LOG_KEY) ?? [];
@@ -183,6 +187,7 @@ export function appendHashLog(fingerprint: CaptureFingerprint) {
   const entries: HashLogEntry[] = [
     ...fingerprint.frames.map((frame) => ({
       hash: frame.hash,
+      digest: frame.digest,
       at: new Date().toISOString(),
       sessionId: fingerprint.sessionId,
     })),
