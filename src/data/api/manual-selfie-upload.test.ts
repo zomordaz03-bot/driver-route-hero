@@ -8,7 +8,9 @@ describe("manual selfie upload contract", () => {
   it("sends one neutral image and manual review without pose frames or approval", async () => {
     mocks.api.mockResolvedValueOnce({ status: "pending" });
     expect(await submitSelfieVerification({ sessionId: "photo-session", challenge: "single_photo_manual_review", reviewMode: "manual", confidence: 0, matchedDocuments: false, fingerprint: {}, frames: ["data:image/jpeg;base64,cGhvdG8="] })).toBe(true);
-    const [path, options] = mocks.api.mock.calls[0];
+    const call = mocks.api.mock.calls[0];
+    if (!call) throw new Error("Upload was not called");
+    const [path, options] = call;
     const form = options.body as FormData;
     expect(path).toBe("/rider/verification/selfie");
     expect(form.get("reviewMode")).toBe("manual");
