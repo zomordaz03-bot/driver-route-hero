@@ -22,3 +22,5 @@
 - Keep account validation and server-field mapping in one session module; profile fields remain manual-review data, and external API rejections must never be hidden by fabricated or stripped payload values.
 - Use the shared driver-review policy for activation checks in UI, queries and mutations; re-read server documentsVerified before real availability/acceptance calls and poll the profile so admin decisions reach the shell.
 - Complete registration by saving the authenticated session and opening home before starting the upload queue; upload completion and failures must never gate or undo app entry.
+
+- Driver auth is email+password; email OTP (register/reset) is stateless: HMAC-signed tokens with OTP_SECRET in /api/auth/otp, sent via the Resend connector — no database needed. Password reset forwards to the AHO backend with AHO_INTERNAL_KEY (spec in docs/BACKEND_EMAIL_AUTH.md).

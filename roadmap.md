@@ -24,4 +24,4 @@
 - [x] Live sign-up on the real AHO service: unknown area maps to a real zone; sign-up and sign-in open home; half-registered accounts are sent back to finish sign-up.
 - [ ] Free national ID 29011153366521 (used by test account 01092672941) — blocked: needs AHO admin to delete that account.
 
-- [ ] Connect Resend in the new workspace (OTP emails depend on it)
+- [x] Connect Resend in the new workspace (OTP emails depend on it)
