@@ -295,7 +295,6 @@ export const ahoDataSource: DataSource = {
       // 1) /auth/register (strict: name, email, phone, password) creates the base account.
       // 2) /rider/register (bearer) upgrades it with city/zone/nationalId/vehicle.
       const phone = normalizeDigits(input.phone).replace(/[\s()-]/g, "");
-      const digits = phone.replace(/^\+?20/, "0");
       const email = input.email.trim().toLowerCase();
       let base: AuthTokens & { user?: RawUser; tokens?: AuthTokens };
       try {
