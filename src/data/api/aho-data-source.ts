@@ -265,12 +265,12 @@ async function registerRider(
 
 export const ahoDataSource: DataSource = {
   auth: {
-    async login({ phone, password }) {
+    async login({ email, password }) {
       // Password-based login (no OTP). Falls back to demo mode if the endpoint
       // is not deployed yet so the app stays usable during the transition.
       const tokens = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
       setTokens(tokens);
       let user = tokens.user ?? (await currentUser());
@@ -296,7 +296,7 @@ export const ahoDataSource: DataSource = {
       // 2) /rider/register (bearer) upgrades it with city/zone/nationalId/vehicle.
       const phone = normalizeDigits(input.phone).replace(/[\s()-]/g, "");
       const digits = phone.replace(/^\+?20/, "0");
-      const email = `driver_${digits}@ahodriver.com`;
+      const email = input.email.trim().toLowerCase();
       let base: AuthTokens & { user?: RawUser; tokens?: AuthTokens };
       try {
         base = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/register", {
@@ -306,11 +306,11 @@ export const ahoDataSource: DataSource = {
         });
       } catch (error) {
         // A previous attempt may have created the account but failed at the rider step.
-        if (!(error instanceof ApiError) || error.serverCode !== "PHONE_EXISTS") throw error;
+        if (!(error instanceof ApiError) || !["PHONE_EXISTS", "EMAIL_EXISTS"].includes(error.serverCode ?? "")) throw error;
         try {
           base = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
             method: "POST",
-            body: JSON.stringify({ phone, password: input.password }),
+            body: JSON.stringify({ email, password: input.password }),
           });
         } catch {
           throw error;
@@ -425,8 +425,9 @@ export const ahoDataSource: DataSource = {
       };
     },
 
-    async requestPasswordReset({ phone }) {
-      await api("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
+    async requestPasswordReset({ email }) {
+      const { sendEmailOtp } = await import("@/features/session/email-otp");
+      await sendEmailOtp(email, "reset");
       return { sent: true };
     },
     async logout() {
