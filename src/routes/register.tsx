@@ -125,6 +125,7 @@ function RegisterPage() {
         return;
       }
       const next = registrationServerErrors(error);
+      if (Object.keys(next).length) setOtp(null);
       showErrors(next);
       setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : toAppError(error).code === "validation" ? "خدمة التسجيل رفضت الطلب من غير ما تحدد الخانة أو السبب. بياناتك محفوظة هنا؛ جرّب تاني، ولو تكرر الرفض تواصل مع الدعم." : toAppError(error).message);
     },
@@ -169,8 +170,22 @@ function RegisterPage() {
       <h1 className="text-2xl font-extrabold">{t("auth.register")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.registerDesc")}</p>
 
+      {otp && (
+        <EmailOtpStep
+          email={otp.data.email}
+          purpose="register"
+          token={otp.token}
+          onToken={(token) => setOtp((prev) => (prev ? { ...prev, token } : prev))}
+          onBack={() => setOtp(null)}
+          busy={mutation.isPending}
+          onVerified={() => mutation.mutate(otp.data)}
+        />
+      )}
+      {otp && submitError && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
+
       <form
         noValidate
+        hidden={Boolean(otp)}
         className="mt-6 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
@@ -390,8 +405,8 @@ function RegisterPage() {
 
         <p className="text-sm leading-6 text-muted-foreground">{DRIVER_REVIEW_NOTICE}</p>
         {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
-        <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
-          {mutation.isPending ? t("common.loading") : t("auth.register")}
+        <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending || sendingOtp}>
+          {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.register")}
         </Button>
       </form>
 
