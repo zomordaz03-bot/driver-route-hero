@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/data/api/http";
 import { registrationSchema, registrationServerErrors, validationErrors } from "./registration-validation";
 
-const valid = { fullName: "سائق أهو", phone: "01012345678", password: "abcd", nationalId: "29901010123456", city: "القاهرة", center: "مدينة نصر", vehicle: "دراجة نارية" };
+const valid = { fullName: "سائق أهو", email: "driver@aho-eg.com", phone: "01012345678", password: "abcd", nationalId: "29901010123456", city: "القاهرة", center: "مدينة نصر", vehicle: "دراجة نارية" };
 describe("registration correction", () => {
   it("checks only the minimum login requirements, not rider review data", () => {
     const result = registrationSchema.safeParse({ ...valid, fullName: "", phone: "123", password: "a", nationalId: "12", city: "", center: "" });

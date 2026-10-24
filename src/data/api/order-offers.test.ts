@@ -77,7 +77,7 @@ describe("real customer offers contract", () => {
   });
   it("preserves arbitrary registration data for admin review", async () => {
     transport.response = { user: { id: "new-driver", documentsVerified: false } };
-    const session = await ahoDataSource.auth.register({ fullName: "أ", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
+    const session = await ahoDataSource.auth.register({ fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
     const riderCall = transport.calls.find(([path]) => path === "/rider/register");
     // Unknown area "الشرق" is mapped to Cairo's real service zone so sign-up is never blocked.
     expect(JSON.parse(String(riderCall?.[1]?.['body']))).toMatchObject({ name: "أ", city: "القاهرة", zone: "cairo", nationalId: "بيانات للمراجعة" });
@@ -86,7 +86,7 @@ describe("real customer offers contract", () => {
   it("never pretends registration succeeded when the upstream rejects an area", async () => {
     transport.response = { user: { id: "base-account" } };
     transport.riderError = new ApiError("area unavailable", "validation", 400, "ZONE_UNAVAILABLE");
-    await expect(ahoDataSource.auth.register({ fullName: "أ", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "أي بيانات", vehicle: "دراجة" })).rejects.toMatchObject({ serverCode: "ZONE_UNAVAILABLE" });
+    await expect(ahoDataSource.auth.register({ fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "أي بيانات", vehicle: "دراجة" })).rejects.toMatchObject({ serverCode: "ZONE_UNAVAILABLE" });
     expect(transport.calls.filter(([path]) => path === "/rider/register")).toHaveLength(1);
   });
   it("does not report a successful server decline when the endpoint is absent", async () => {
