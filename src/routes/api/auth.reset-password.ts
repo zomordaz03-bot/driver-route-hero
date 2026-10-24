@@ -1,0 +1,41 @@
+// Sets a new password after the email OTP was verified. Forwards to the AHO backend
+// endpoint described in docs/BACKEND_EMAIL_AUTH.md, authenticated with AHO_INTERNAL_KEY.
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+
+const json = (data: unknown, status = 200) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store" } });
+
+const schema = z.object({
+  email: z.string().trim().email().max(254),
+  proof: z.string().min(10).max(300),
+  newPassword: z.string().min(6).max(128),
+});
+
+export const Route = createFileRoute("/api/auth/reset-password")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const parsed = schema.safeParse(await request.json().catch(() => null));
+        if (!parsed.success) return json({ ok: false, error: "بيانات غير صحيحة" }, 400);
+        const email = parsed.data.email.toLowerCase();
+        const { checkProof } = await import("@/features/session/email-otp.server");
+        if (!(await checkProof(email, "reset", parsed.data.proof)))
+          return json({ ok: false, error: "انتهت صلاحية التحقق، اطلب كود جديد" }, 400);
+        const key = process.env["AHO_INTERNAL_KEY"];
+        if (!key) return json({ ok: false, error: "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية" }, 503);
+        const res = await fetch("https://aho-psi.vercel.app/api/auth/password/reset-verified", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Internal-Key": key },
+          body: JSON.stringify({ email, newPassword: parsed.data.newPassword, role: "rider" }),
+        });
+        if (res.status === 404) return json({ ok: false, error: "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية" }, 503);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+          return json({ ok: false, error: body?.message || body?.error || "تعذر تغيير كلمة المرور" }, res.status);
+        }
+        return json({ ok: true });
+      },
+    },
+  },
+});

@@ -1,0 +1,99 @@
+import { useState } from "react";
+import { MailCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { sendEmailOtp, verifyEmailOtp, type OtpPurpose } from "./email-otp";
+
+/** Code entry for an OTP that was already sent; calls onVerified with the server proof. */
+export function EmailOtpStep({
+  email,
+  purpose,
+  token,
+  onToken,
+  onVerified,
+  onBack,
+  busy,
+}: {
+  email: string;
+  purpose: OtpPurpose;
+  token: string;
+  onToken: (token: string) => void;
+  onVerified: (proof: string) => void | Promise<void>;
+  onBack: () => void;
+  busy?: boolean;
+}) {
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+    const clean = code.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).trim();
+    if (!/^\d{6}$/.test(clean)) return setError("اكتب الكود المكوّن من 6 أرقام");
+    setLoading(true);
+    try {
+      const { proof } = await verifyEmailOtp(email, purpose, clean, token);
+      await onVerified(proof);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "الكود غير صحيح");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resend = async () => {
+    setError(null);
+    setInfo(null);
+    setResending(true);
+    try {
+      const { token: next } = await sendEmailOtp(email, purpose);
+      onToken(next);
+      setInfo("بعتنا كود جديد على بريدك");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر إرسال الكود");
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const pending = loading || busy;
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-4">
+      <div className="flex justify-center">
+        <div className="rounded-2xl bg-muted p-3">
+          <MailCheck className="h-6 w-6 text-primary" />
+        </div>
+      </div>
+      <h2 className="text-center text-lg font-bold">تأكيد البريد الإلكتروني</h2>
+      <p className="text-center text-sm text-muted-foreground">
+        بعتنا كود من 6 أرقام على <span dir="ltr" className="font-semibold">{email}</span>
+      </p>
+      <Input
+        aria-label="كود التحقق"
+        dir="ltr"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        placeholder="______"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        className="h-14 text-center text-2xl tracking-[0.5em]"
+      />
+      {error && <p className="text-sm font-medium text-destructive" role="alert">{error}</p>}
+      {info && <p className="text-sm text-primary">{info}</p>}
+      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+        {pending ? "جارٍ التأكيد..." : "تأكيد الكود"}
+      </Button>
+      <div className="flex justify-between text-sm">
+        <button type="button" onClick={onBack} className="text-muted-foreground hover:underline">تعديل البريد</button>
+        <button type="button" onClick={resend} disabled={resending} className="font-semibold text-primary hover:underline">
+          {resending ? "جارٍ الإرسال..." : "مجاش الكود؟ ابعت تاني"}
+        </button>
+      </div>
+    </form>
+  );
+}

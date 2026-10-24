@@ -22,7 +22,7 @@ export const Route = createFileRoute("/login")({
       { title: "تسجيل دخول المندوب — مندوب أهو" },
       { name: "description", content: "سجّل دخولك بحساب المندوب لبدء استقبال طلبات التوصيل." },
       { property: "og:title", content: "تسجيل دخول المندوب — مندوب أهو" },
-      { property: "og:description", content: "ادخل برقم هاتفك وكلمة المرور لبدء العمل." },
+      { property: "og:description", content: "ادخل ببريدك الإلكتروني وكلمة المرور لبدء العمل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -35,17 +35,17 @@ function LoginPage() {
   const navigate = useNavigate();
   const { signIn } = useSession();
   const queryClient = useQueryClient();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const mutation = useMutation({
     mutationFn: async () => {
       // Google Play review account — opens the full demo experience.
-      if (phone.trim() === "01000000000" && password === "AhoReview2026") {
+      if (email.trim().toLowerCase() === "review@aho-eg.com" && password === "AhoReview2026") {
         return enterDemoMode();
       }
       // Never let a previous review session authenticate a real phone via mocks.
-      const session = await ahoDataSource.auth.login({ phone, password });
+      const session = await ahoDataSource.auth.login({ email: email.trim().toLowerCase(), password });
       localStore.remove("driver.useMockData");
       return session;
     },
@@ -59,7 +59,7 @@ function LoginPage() {
     onError: (error) => {
       if (error instanceof IncompleteRiderError) {
         toast.info(error.message, { duration: 10_000 });
-        navigate({ to: "/register", search: { phone }, replace: true });
+        navigate({ to: "/register", replace: true });
         return;
       }
       toast.error(toAppError(error).message);
@@ -85,14 +85,16 @@ function LoginPage() {
         }}
       >
         <div className="space-y-1.5">
-          <Label htmlFor="phone">{t("auth.phone")}</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
-            id="phone"
-            inputMode="tel"
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
             dir="ltr"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="01xxxxxxxxx"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@example.com"
             required
           />
         </div>

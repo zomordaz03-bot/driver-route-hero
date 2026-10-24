@@ -19,9 +19,10 @@ import type {
  * implementation will replace it without touching any UI code.
  */
 export interface AuthRepository {
-  login(input: { phone: string; password: string }): Promise<Session>;
+  login(input: { email: string; password: string }): Promise<Session>;
   register(input: {
     fullName: string;
+    email: string;
     phone: string;
     password: string;
     nationalId: string;
@@ -34,7 +35,7 @@ export interface AuthRepository {
   }): Promise<Session>;
   requestOtp(input: { phone: string }): Promise<{ otpRequired: true; phone: string }>;
   verifyOtp(input: { phone: string; code: string }): Promise<Session>;
-  requestPasswordReset(input: { phone: string }): Promise<{ sent: true }>;
+  requestPasswordReset(input: { email: string }): Promise<{ sent: true }>;
   logout(): Promise<void>;
 }
 

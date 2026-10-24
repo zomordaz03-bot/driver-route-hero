@@ -21,6 +21,8 @@ import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification
 import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
+import { sendEmailOtp } from "@/features/session/email-otp";
+import { EmailOtpStep } from "@/features/session/email-otp-step";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
 import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
@@ -62,6 +64,7 @@ function RegisterPage() {
   const search = Route.useSearch();
   const [form, setForm] = useState({
     fullName: "",
+    email: "",
     phone: search.phone ?? "",
     password: "",
     nationalId: "",
@@ -127,6 +130,9 @@ function RegisterPage() {
     },
   });
 
+  const [otp, setOtp] = useState<{ data: typeof form; token: string } | null>(null);
+  const [sendingOtp, setSendingOtp] = useState(false);
+
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
   const [selfieOpen, setSelfieOpen] = useState(false);
   const [selfieDone, setSelfieDone] = useState(false);
@@ -176,7 +182,11 @@ function RegisterPage() {
           }
           setErrors({});
           setSubmitError("");
-          mutation.mutate(parsed.data);
+          setSendingOtp(true);
+          sendEmailOtp(parsed.data.email, "register")
+            .then(({ token }) => setOtp({ data: parsed.data, token }))
+            .catch((err) => setSubmitError(err instanceof Error ? err.message : "تعذر إرسال كود التحقق"))
+            .finally(() => setSendingOtp(false));
         }}
       >
         <div className="space-y-1.5">
@@ -189,6 +199,22 @@ function RegisterPage() {
             onChange={(e) => set("fullName")(e.target.value)}
           />
           {fieldHint("fullName")}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <Input
+            id="email"
+            {...errorProps("email")}
+            type="email"
+            autoComplete="email"
+            dir="ltr"
+            inputMode="email"
+            placeholder="name@example.com"
+            value={form.email}
+            onChange={(e) => set("email")(e.target.value)}
+            required
+          />
+          {fieldHint("email")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">{t("auth.phone")}</Label>
