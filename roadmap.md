@@ -28,4 +28,4 @@
 - [ ] Free national ID 29011153366521 (used by test account 01092672941) — blocked: needs AHO admin to delete that account.
 
 - [x] Link Resend again after the 19:43 workspace move.
-- [ ] Verify app OTP sending in the new workspace — blocked: Resend returns 403 because aho-eg.com is not verified in the newly linked Resend account; owner must verify the domain there.
+- [x] Correct the Resend account mismatch after the workspace move: the former connection listed milestone-tc.com only; reconnect completed and a send from noreply@aho-eg.com to delivered@resend.dev returned HTTP 200. Full app OTP receipt and password-reset verification still require a real test mailbox.
