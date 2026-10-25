@@ -10,8 +10,8 @@ import { Label } from "@/components/ui/label";
 import { toAppError } from "@/data/api/client";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
-import { enterDemoMode } from "@/features/demo/demo-account";
 import { ahoDataSource, IncompleteRiderError } from "@/data/api/aho-data-source";
+import { ApiError } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
 
 
@@ -40,11 +40,7 @@ function LoginPage() {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      // Google Play review account — opens the full demo experience.
-      if (email.trim().toLowerCase() === "review@aho-eg.com" && password === "AhoReview2026") {
-        return enterDemoMode();
-      }
-      // Never let a previous review session authenticate a real phone via mocks.
+      // Every account, including Google Play review, authenticates on the live service.
       const session = await ahoDataSource.auth.login({ email: email.trim().toLowerCase(), password });
       localStore.remove("driver.useMockData");
       return session;
@@ -57,6 +53,11 @@ function LoginPage() {
       navigate({ to: "/home", replace: true });
     },
     onError: (error) => {
+      if (error instanceof ApiError && error.serverCode === "PASSWORD_NOT_SET") {
+        toast.info("حسابك لسه ملوش كلمة مرور. استخدم نسيت كلمة المرور لتعيين كلمة جديدة.");
+        void navigate({ to: "/forgot-password" });
+        return;
+      }
       if (error instanceof IncompleteRiderError) {
         toast.info(error.message, { duration: 10_000 });
         navigate({ to: "/register", replace: true });

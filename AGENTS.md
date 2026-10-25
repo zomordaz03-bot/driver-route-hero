@@ -24,3 +24,4 @@
 - Complete registration by saving the authenticated session and opening home before starting the upload queue; upload completion and failures must never gate or undo app entry.
 
 - Driver auth is email+password; email OTP (register/reset) is stateless: HMAC-signed tokens with OTP_SECRET in /api/auth/otp, sent via the Resend connector — no database needed. Password reset forwards to the AHO backend with AHO_INTERNAL_KEY (spec in docs/BACKEND_EMAIL_AUTH.md).
+- All email account creation/login calls request the mobile bearer flow; normalize nested and top-level tokens and replace base tokens after rider upgrade so no cookie-only or simulated session substitutes for real authentication.

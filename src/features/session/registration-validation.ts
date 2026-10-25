@@ -13,7 +13,7 @@ export const registrationSchema = z.object({
   fullName: z.string(),
   email: z.string().trim().toLowerCase().pipe(z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "اكتب بريد إلكتروني صحيح زي name@example.com")),
   phone: z.string().transform((value) => normalizeRegistrationDigits(value).replace(/[\s()-]/g, "")).pipe(z.string().regex(/^(?:\+?20|0)1[0125]\d{8}$/, "اكتب رقم موبايل مصري من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015")),
-  password: z.string().min(4, "اكتب كلمة مرور من 4 أحرف أو أرقام على الأقل"),
+  password: z.string().min(8, "اكتب كلمة مرور من 8 أحرف أو أرقام على الأقل").max(128, "كلمة المرور لازم تكون 128 حرفًا أو أقل"),
   nationalId: z.string(),
   city: z.string(),
   center: z.string(),

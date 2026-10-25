@@ -2,8 +2,18 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/data/api/http";
 import { registrationSchema, registrationServerErrors, validationErrors } from "./registration-validation";
 
-const valid = { fullName: "سائق أهو", email: "driver@aho-eg.com", phone: "01012345678", password: "abcd", nationalId: "29901010123456", city: "القاهرة", center: "مدينة نصر", vehicle: "دراجة نارية" };
+const valid = { fullName: "سائق أهو", email: "driver@aho-eg.com", phone: "01012345678", password: "abcdefgh", nationalId: "29901010123456", city: "القاهرة", center: "مدينة نصر", vehicle: "دراجة نارية" };
 describe("registration correction", () => {
+  it("accepts registration passwords from 8 to 128 characters only", () => {
+    for (const length of [8, 128]) expect(registrationSchema.safeParse({ ...valid, password: "a".repeat(length) }).success).toBe(true);
+    for (const length of [7, 129]) expect(registrationSchema.safeParse({ ...valid, password: "a".repeat(length) }).success).toBe(false);
+  });
+  it("maps email conflicts to email", () => {
+    expect(registrationServerErrors(new ApiError("الإيميل مسجل", "validation", 409, "EMAIL_EXISTS", { field: "email" }))).toEqual({ email: "الإيميل مسجل" });
+  });
+  it("maps phone conflicts to phone", () => {
+    expect(registrationServerErrors(new ApiError("الرقم مسجل", "validation", 409, "PHONE_EXISTS", { field: "phone" }))).toEqual({ phone: "الرقم مسجل" });
+  });
   it("checks only the minimum login requirements, not rider review data", () => {
     const result = registrationSchema.safeParse({ ...valid, fullName: "", phone: "123", password: "a", nationalId: "12", city: "", center: "" });
     expect(result.success).toBe(false);

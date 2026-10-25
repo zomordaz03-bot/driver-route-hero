@@ -257,7 +257,8 @@ function RegisterPage() {
             value={form.password}
             onChange={(e) => set("password")(e.target.value)}
             placeholder="••••••••"
-            minLength={4}
+            minLength={8}
+            maxLength={128}
             required
           />
           {fieldHint("password")}
