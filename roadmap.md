@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Link Resend fresh after the 20:41 UTC workspace move and verify sending from aho-eg.com.
 - [ ] Build and validate signed v1.0.3 AAB (versionCode 4) with the existing upload key; deliver Arabic Play upload instructions and the original private review-credentials file without exposing credentials in chat.
 - [x] Align email/mobile login and registration with October handover; live approved review account opens home/profile without mocks, live Resend sends OTP and invalid code is rejected; 30 targeted tests pass.
 - [x] Save shared AHO_INTERNAL_KEY; safe upstream probe returns 400 VALIDATION with no password changes, confirming deployed reset endpoint accepts the internal key.
