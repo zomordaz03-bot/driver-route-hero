@@ -56,6 +56,7 @@ function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     if (pass.length < 6) return setError("كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل");
+    if (pass.length > 128) return setError("كلمة المرور لازم تكون 128 حرفًا أو أقل");
     if (pass !== pass2) return setError("كلمتا المرور غير متطابقتين");
     setBusy(true);
     try {
@@ -105,7 +106,7 @@ function ForgotPasswordPage() {
         <form className="mt-6 space-y-4" onSubmit={save}>
           <div className="space-y-1.5">
             <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
-            <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} required />
+            <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" minLength={6} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="new-password-2">أكّد كلمة المرور</Label>

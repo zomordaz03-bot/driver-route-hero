@@ -1,5 +1,6 @@
 # Mobile app experience
-- [ ] Align driver email authentication with the October backend handover and verify live review login, registration rules, OTP and reset; reset activation requires the shared AHO_INTERNAL_KEY and upstream deployment.
+- [x] Align email/mobile login and registration with October handover; live approved review account opens home/profile without mocks, live Resend sends OTP and invalid code is rejected; 30 targeted tests pass.
+- [ ] Verify complete live registration and password reset — requires a real test mailbox, shared AHO_INTERNAL_KEY, upstream deployment and atomic one-use OTP/proof storage (stateless signatures alone cannot enforce one use).
 - [x] Enter home immediately after successful registration without waiting for uploads; delayed-upload browser test confirms home opens during upload, registered name/city remain visible in profile and pending drivers cannot go online or request offers. Two entry-policy tests and 26 related tests pass; live upstream registration constraints remain below.
 - [x] Remove local rider-profile review restrictions, preserve submitted data, show the 48-hour notice and gate offers/availability/acceptance on explicit server activation; 30 targeted tests pass and intercepted-API browser flow confirms shell access, blocked offers, approval refresh and preserved input on rejection without runtime errors.
 - [ ] Complete live manual-review registration and server order authorization — blocked: external AHO must remove administrative geography rejection (`ZONE_UNAVAILABLE`) and strict profile validation, persist review data in the admin dashboard and enforce pending-driver denial on offers/assignment/acceptance. Contract updated in docs/single-photo-admin-review.md; live dashboard and phone upload remain unverified.
@@ -25,4 +26,4 @@
 - [x] Live sign-up on the real AHO service: unknown area maps to a real zone; sign-up and sign-in open home; half-registered accounts are sent back to finish sign-up.
 - [ ] Free national ID 29011153366521 (used by test account 01092672941) — blocked: needs AHO admin to delete that account.
 
-- [ ] Link Resend afresh after the latest workspace move and verify OTP sending.
+- [x] Link Resend afresh after the latest workspace move; real app email send reaches OTP entry with no runtime errors.

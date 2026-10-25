@@ -29,10 +29,13 @@ export const Route = createFileRoute("/api/auth/reset-password")({
           headers: { "Content-Type": "application/json", "X-Internal-Key": key },
           body: JSON.stringify({ email, newPassword: parsed.data.newPassword, role: "rider" }),
         });
-        if (res.status === 404) return json({ ok: false, error: "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية" }, 503);
         if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
-          return json({ ok: false, error: body?.message || body?.error || "تعذر تغيير كلمة المرور" }, res.status);
+          const body = (await res.json().catch(() => null)) as { code?: string; message?: string; error?: { code?: string; message?: string } | string } | null;
+          const nested = typeof body?.error === "object" ? body.error : null;
+          const code = body?.code ?? nested?.code;
+          if (code === "USER_NOT_FOUND") return json({ ok: false, code, error: "مفيش حساب مندوب بالإيميل ده. راجع البريد الإلكتروني" }, 404);
+          if (res.status === 404 || res.status === 401) return json({ ok: false, error: "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية" }, 503);
+          return json({ ok: false, code, error: body?.message || nested?.message || (typeof body?.error === "string" ? body.error : "تعذر تغيير كلمة المرور") }, res.status);
         }
         return json({ ok: true });
       },

@@ -236,7 +236,7 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
  */
 export class IncompleteRiderError extends AppError {
   constructor() {
-    super("حسابك اتعمل بس بيانات المندوب لسه مكملتش. كمّل التسجيل بنفس الرقم وكلمة المرور وهيدخلك على طول.", "auth");
+    super("حسابك اتعمل بس بيانات المندوب لسه مكملتش. كمّل التسجيل بنفس الإيميل وكلمة المرور وهيدخلك على طول.", "auth");
     this.name = "IncompleteRiderError";
   }
 }
@@ -266,12 +266,12 @@ async function registerRider(
 export const ahoDataSource: DataSource = {
   auth: {
     async login({ email, password }) {
-      // Password-based login (no OTP). Falls back to demo mode if the endpoint
-      // is not deployed yet so the app stays usable during the transition.
-      const tokens = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
+      // Mobile bearer flow, including the real Google Play review account.
+      const response = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password, client: "mobile" }),
       });
+      const tokens = { ...response, ...response.tokens };
       setTokens(tokens);
       let user = tokens.user ?? (await currentUser());
       const RIDER_ROLES = ["rider", "driver", "captain", "delivery", "courier"];
@@ -281,7 +281,7 @@ export const ahoDataSource: DataSource = {
         clearTokens();
         if (role === "customer") throw new IncompleteRiderError();
         throw new AppError(
-          `هذا الرقم مسجّل كحساب ${role} وليس مندوبًا. اطلب من إدارة أهو تحويل الرقم لحساب مندوب.`,
+          `هذا البريد مسجّل كحساب ${role} وليس مندوبًا. اطلب من إدارة أهو تحويل الحساب لحساب مندوب.`,
           "auth",
         );
       }
@@ -300,16 +300,16 @@ export const ahoDataSource: DataSource = {
       try {
         base = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ name: input.fullName.trim(), email, phone, password: input.password }),
+          body: JSON.stringify({ name: input.fullName.trim(), email, phone, password: input.password, client: "mobile" }),
           idempotencyKey: newIdempotencyKey(),
         });
       } catch (error) {
         // A previous attempt may have created the account but failed at the rider step.
         if (!(error instanceof ApiError) || !["PHONE_EXISTS", "EMAIL_EXISTS"].includes(error.serverCode ?? "")) throw error;
         try {
-          base = await api<AuthTokens & { user?: RawUser }>("/auth/login", {
+          base = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/login", {
             method: "POST",
-            body: JSON.stringify({ email, password: input.password }),
+            body: JSON.stringify({ email, password: input.password, client: "mobile" }),
           });
         } catch {
           throw error;
@@ -333,7 +333,7 @@ export const ahoDataSource: DataSource = {
         zones = [];
       }
       const zone = resolveRegistrationZone(zones, input.city, input.center ?? "");
-      const tokens = await api<AuthTokens & { user?: RawUser }>("/rider/register", {
+      const upgraded = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/rider/register", {
         method: "POST",
         body: JSON.stringify({
           name: input.fullName.trim() || "مندوب أهو",
@@ -344,6 +344,7 @@ export const ahoDataSource: DataSource = {
         }),
         idempotencyKey: newIdempotencyKey(),
       });
+      const tokens = { ...upgraded, ...upgraded.tokens };
       setTokens(tokens);
       const user = tokens.user ?? (await currentUser());
       const token = tokens.accessToken ?? "cookie-session";
