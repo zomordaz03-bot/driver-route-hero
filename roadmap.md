@@ -27,4 +27,5 @@
 - [x] Live sign-up on the real AHO service: unknown area maps to a real zone; sign-up and sign-in open home; half-registered accounts are sent back to finish sign-up.
 - [ ] Free national ID 29011153366521 (used by test account 01092672941) — blocked: needs AHO admin to delete that account.
 
-- [ ] Link Resend again after the 19:43 workspace move and verify app OTP sending in the new workspace.
+- [x] Link Resend again after the 19:43 workspace move.
+- [ ] Verify app OTP sending in the new workspace — blocked: Resend returns 403 because aho-eg.com is not verified in the newly linked Resend account; owner must verify the domain there.
