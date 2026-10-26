@@ -14,8 +14,19 @@ async function call<T>(url: string, method: "POST" | "PUT", body: Record<string,
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
-export function sendEmailOtp(email: string, purpose: OtpPurpose) {
-  return call<{ token: string }>("/api/auth/otp", "POST", { email: email.trim().toLowerCase(), purpose });
+const autofill = new Map<string, string>();
+/** Code the server returned for auto-fill (Google Play review account only). */
+export const takeAutofillCode = (email: string, purpose: OtpPurpose) => {
+  const key = `${purpose}|${email.trim().toLowerCase()}`;
+  const code = autofill.get(key);
+  autofill.delete(key);
+  return code;
+};
+
+export async function sendEmailOtp(email: string, purpose: OtpPurpose) {
+  const data = await call<{ token: string; autofillCode?: string }>("/api/auth/otp", "POST", { email: email.trim().toLowerCase(), purpose });
+  if (data.autofillCode) autofill.set(`${purpose}|${email.trim().toLowerCase()}`, data.autofillCode);
+  return data;
 }
 
 export function verifyEmailOtp(email: string, purpose: OtpPurpose, code: string, token: string) {

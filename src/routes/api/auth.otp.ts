@@ -18,8 +18,11 @@ export const Route = createFileRoute("/api/auth/otp")({
         if (!parsed.success) return json({ ok: false, error: "البريد الإلكتروني غير صحيح" }, 400);
         const to = parsed.data.email.toLowerCase();
         const otp = await import("@/features/session/email-otp.server");
-        const code = otp.generateCode();
+        // Google Play review account: fixed code, auto-filled in the app, no email sent (reset only).
+        const isReview = parsed.data.purpose === "reset" && to === otp.REVIEW_EMAIL;
+        const code = isReview ? otp.REVIEW_OTP : otp.generateCode();
         const token = await otp.issueOtpToken(to, parsed.data.purpose, code);
+        if (isReview) return json({ ok: true, data: { token, expiresInMinutes: otp.OTP_TTL_MINUTES, autofillCode: code } });
         try {
           await otp.sendOtpEmail(to, code);
         } catch (e) {
