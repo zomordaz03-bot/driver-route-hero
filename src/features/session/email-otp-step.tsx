@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { sendEmailOtp, verifyEmailOtp, type OtpPurpose } from "./email-otp";
+import { sendEmailOtp, takeAutofillCode, verifyEmailOtp, type OtpPurpose } from "./email-otp";
 
 /** Code entry for an OTP that was already sent; calls onVerified with the server proof. */
 export function EmailOtpStep({
@@ -27,6 +27,14 @@ export function EmailOtpStep({
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    const auto = takeAutofillCode(email, purpose);
+    if (auto) {
+      setCode(auto);
+      setInfo("تم إدخال كود التحقق تلقائيًا");
+    }
+  }, [email, purpose, token]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
