@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "AHO Driver",
+    "slug": "aho-driver",
+    "scheme": "ahodriver",
+    "version": "1.0.3",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/adaptive-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E5BD8"
+    },
+    "ios": {
+      "bundleIdentifier": "com.aho.driver",
+      "buildNumber": "4",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها وتتبع الرحلة للعميل.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "يستخدم أهو موقعك أثناء التوصيل حتى يتابع العميل الطلب لحظيًا.",
+        "NSCameraUsageDescription": "يستخدم أهو الكاميرا لتصوير المستندات والصورة الشخصية للمراجعة.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.aho.driver",
+      "versionCode": 4,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E5BD8"
+      },
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA"]
+    },
+    "plugins": [
+      "expo-secure-store",
+      ["expo-location", { "locationWhenInUsePermission": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها." }]
+    ],
+    "extra": {
+      "apiBase": "https://aho-psi.vercel.app/api",
+      "eas": { "projectId": "REPLACE_WITH_EAS_PROJECT_ID" }
+    }
+  }
+}
