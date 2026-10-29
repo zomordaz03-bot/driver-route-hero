@@ -31,3 +31,5 @@
 
 - [x] Link Resend again after the 19:43 workspace move.
 - [x] Correct the Resend account mismatch after the workspace move: the former connection listed milestone-tc.com only; reconnect completed and a send from noreply@aho-eg.com to delivered@resend.dev returned HTTP 200. Full app OTP receipt and password-reset verification still require a real test mailbox.
+- [ ] Talabat-style side menu, wallet, payments and profile screens
+- [ ] Connect Resend in the new workspace
