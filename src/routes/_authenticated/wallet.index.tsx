@@ -36,8 +36,6 @@ export const Route = createFileRoute("/_authenticated/wallet/")({
   component: WalletPage,
 });
 
-const CASH_WARN = 300;
-const CASH_LIMIT = 2000;
 
 type Filter = "all" | "in" | "out";
 
@@ -54,6 +52,7 @@ const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
 function WalletPage() {
   const { t, formatMoney } = useI18n();
   const wallet = useWallet();
+  const cash = useCashBlock();
   const withdrawals = useWithdrawals();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -94,23 +93,24 @@ function WalletPage() {
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>نقدية معاك: {formatMoney(wallet.data.cashInHand)}</span>
-                <span className="text-muted-foreground">الحد {formatMoney(CASH_LIMIT)}</span>
+                <span className="text-muted-foreground">حدّك {formatMoney(cash.limit)}</span>
               </div>
               <div className="relative mt-2 h-3 rounded-full bg-muted">
                 <div
-                  className={`h-full rounded-full ${wallet.data.cashInHand >= CASH_WARN ? "bg-destructive" : "bg-primary"}`}
-                  style={{ width: `${Math.min(100, (wallet.data.cashInHand / CASH_LIMIT) * 100)}%` }}
-                />
-                <span
-                  className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 bg-warning"
-                  style={{ insetInlineStart: `${(CASH_WARN / CASH_LIMIT) * 100}%` }}
-                  aria-hidden
+                  className={`h-full rounded-full ${cash.blocked ? "bg-destructive" : "bg-primary"}`}
+                  style={{ width: `${Math.min(100, (wallet.data.cashInHand / cash.limit) * 100)}%` }}
                 />
               </div>
-              <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-                <span>تنبيه عند {formatMoney(CASH_WARN)}</span>
-                <span>{formatMoney(CASH_LIMIT)}</span>
-              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {cash.limit === NEW_RIDER_CASH_LIMIT
+                  ? `مندوب جديد: الحد ${formatMoney(NEW_RIDER_CASH_LIMIT)} — بيتوسع لـ ${formatMoney(EXPANDED_CASH_LIMIT)} بعد أسبوعين شغل`
+                  : `الحد الموسّع ${formatMoney(EXPANDED_CASH_LIMIT)}`}
+              </p>
+              {cash.blocked && (
+                <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs font-semibold text-destructive">
+                  كاش بلوك: مش هتستلم طلبات الدفع عند الاستلام لحد ما تورّد النقدية. الطلبات المدفوعة أونلاين شغالة عادي.
+                </p>
+              )}
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
