@@ -36,6 +36,9 @@ export const Route = createFileRoute("/_authenticated/wallet/")({
   component: WalletPage,
 });
 
+const CASH_WARN = 300;
+const CASH_LIMIT = 2000;
+
 type Filter = "all" | "in" | "out";
 
 const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
@@ -138,7 +141,7 @@ function WalletPage() {
 
 
           {/* Withdrawal requests */}
-          <section>
+          <section id="withdrawals">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-bold">طلبات السحب</h2>
               <Clock className="size-4 text-muted-foreground" />
