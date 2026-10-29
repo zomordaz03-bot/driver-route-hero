@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { LifeBuoy, Settings } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { BackButton } from "./back-button";
+import { SideMenu } from "./side-menu";
 import { Button } from "@/components/ui/button";
 import { AvailabilityBadge } from "@/components/common/status-badge";
 import { AhoLogo } from "@/components/common/aho-logo";
@@ -23,11 +24,7 @@ export function AppHeader({ title, showBack = false }: { title: string; showBack
             <LifeBuoy className="size-5" />
           </Link>
         </Button>
-        <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
-          <Link to="/settings" aria-label={locale === "ar" ? "الإعدادات" : "Settings"}>
-            <Settings className="size-5" />
-          </Link>
-        </Button>
+        <SideMenu />
       </div>
     </header>
   );
