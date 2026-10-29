@@ -15,6 +15,8 @@ import { toAppError } from "@/data/api/client";
 import { OrderRequestModal } from "@/features/orders/order-request-modal";
 import type { Order } from "@/data/types";
 import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
+import { allowedUnderCashBlock } from "@/features/wallet/cash-limit";
+import { useCashBlock } from "@/features/wallet/use-cash-block";
 import { DRIVER_REVIEW_NOTICE, isDriverActivated } from "@/features/session/driver-review-policy";
 
 export const Route = createFileRoute("/_authenticated/orders/available")({
@@ -39,7 +41,9 @@ function AvailableOrdersPage() {
   const active = useActiveOrder();
   const { accept, reject } = useOrderActions();
 
-  const orders = query.data?.pages.flatMap((p) => p.items).filter((order) => isOpenOffer(order)) ?? [];
+  const cash = useCashBlock();
+  const orders = query.data?.pages.flatMap((p) => p.items)
+    .filter((order) => isOpenOffer(order) && allowedUnderCashBlock(order, cash.blocked)) ?? [];
   const [request, setRequest] = useState<Order | null>(null);
   const busy = accept.isPending || reject.isPending;
 
