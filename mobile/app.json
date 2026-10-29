@@ -3,7 +3,7 @@
     "name": "AHO Driver",
     "slug": "aho-driver",
     "scheme": "ahodriver",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,7 +15,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.aho.driver",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها وتتبع الرحلة للعميل.",
@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "com.aho.driver",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1E5BD8"
@@ -51,9 +51,9 @@
     "extra": {
       "apiBase": "https://aho-psi.vercel.app/api",
       "eas": {
-        "projectId": "e85c05a4-163e-42e5-a2ac-95513869646c"
+        "projectId": "f867fd11-5232-4e44-95d4-8516cd9ae28e"
       }
     },
-    "owner": "alooooooooooooos-team"
+    "owner": "aho-drivers-team"
   }
 }
