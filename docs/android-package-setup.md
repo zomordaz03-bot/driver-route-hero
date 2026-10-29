@@ -19,7 +19,7 @@ cd android && ./gradlew assembleRelease
 ```
 
 التطبيق SSR، لذلك الـ WebView يحمّل النسخة المنشورة عبر `server.url` في
-`capacitor.config.ts` (https://driver-route-hero.lovable.app)، ومجلد
+`capacitor.config.ts` (https://server-driver.aho-server.online)، ومجلد
 `capacitor-web/` مجرد shell احتياطي. أي تحديث ويب يظهر تلقائيًا دون إعادة بناء
 الـ APK — إعادة البناء مطلوبة فقط عند تغيير الإعدادات الأصلية أو الإضافات.
 

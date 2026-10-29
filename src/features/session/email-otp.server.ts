@@ -76,15 +76,15 @@ export function otpEmailHtml(code: string, minutes: number) {
 }
 
 export async function sendOtpEmail(to: string, code: string) {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
   const resendKey = process.env["RESEND_API_KEY"];
-  if (!lovableKey || !resendKey) throw new Error("Resend is not configured");
+  if (!gatewayAuthKey || !resendKey) throw new Error("Resend is not configured");
   const from = process.env["RESEND_FROM"] || "AHO <noreply@aho-eg.com>";
   const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${lovableKey}`,
+      Authorization: `Bearer ${gatewayAuthKey}`,
       "X-Connection-Api-Key": resendKey,
     },
     body: JSON.stringify({ from, to: [to], subject: `كود التحقق: ${code}`, html: otpEmailHtml(code, OTP_TTL_MINUTES) }),

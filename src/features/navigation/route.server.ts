@@ -44,16 +44,16 @@ function waypoint(point: GeoPoint) {
 }
 
 /**
- * Calls Google Routes either through the Lovable connector gateway
+ * Calls Google Routes either through the connector gateway
  * (when the Google Maps connector is linked) or with a plain
  * GOOGLE_ROUTES_API_KEY secret. Returns `available: false` when neither exists.
  */
 export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
   const gatewayKey = process.env["GOOGLE_MAPS_API_KEY"];
-  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
   const directKey = process.env["GOOGLE_ROUTES_API_KEY"] ?? process.env["GOOGLE_MAPS_SERVER_KEY"];
 
-  const useGateway = Boolean(gatewayKey && lovableKey);
+  const useGateway = Boolean(gatewayKey && gatewayAuthKey);
   if (!useGateway && !directKey) return { available: false, reason: "no_key" };
 
   const origin = waypoints[0];
@@ -69,7 +69,7 @@ export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerR
     "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline",
   };
   if (useGateway) {
-    headers["Authorization"] = `Bearer ${lovableKey}`;
+    headers["Authorization"] = `Bearer ${gatewayAuthKey}`;
     headers["X-Connection-Api-Key"] = gatewayKey as string;
   }
 
