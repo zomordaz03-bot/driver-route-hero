@@ -36,6 +36,9 @@ export const Route = createFileRoute("/_authenticated/wallet/")({
   component: WalletPage,
 });
 
+const CASH_WARN = 300;
+const CASH_LIMIT = 2000;
+
 type Filter = "all" | "in" | "out";
 
 const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
@@ -77,43 +80,68 @@ function WalletPage() {
         <ErrorState onRetry={() => wallet.refetch()} />
       ) : (
         <div className="space-y-5">
-          {/* Balance card */}
-          <div className="relative overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground shadow-lg">
-            <div className="absolute -left-10 -top-12 size-40 rounded-full bg-white/10" />
-            <div className="absolute -bottom-16 -right-6 size-40 rounded-full bg-white/5" />
-            <div className="relative">
-              <div className="flex items-center gap-2 text-xs opacity-85">
-                <WalletIcon className="size-4" />
-                {t("wallet.balance")}
+          {/* Balance — delivery-app style */}
+          <section className="-mx-4 border-b-8 border-muted px-4 pb-6">
+            <p className="text-sm font-semibold text-muted-foreground">الرصيد الحالي</p>
+            <p className="mt-1 text-4xl font-extrabold tracking-tight">
+              {formatMoney(Math.max(0, (wallet.data.balance ?? 0) - pending))}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              الرصيد بما في ذلك الموجود في قائمة الانتظار: {formatMoney(wallet.data.balance ?? 0)}
+            </p>
+
+            {/* Cash in hand vs limit */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span>نقدية معاك: {formatMoney(wallet.data.cashInHand)}</span>
+                <span className="text-muted-foreground">الحد {formatMoney(CASH_LIMIT)}</span>
               </div>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight">
-                {formatMoney(Math.max(0, (wallet.data.balance ?? 0) - pending))}
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-2xl bg-white/15 p-3">
-                  <p className="opacity-85">{t("wallet.cashInHand")}</p>
-                  <p className="mt-1 text-base font-bold">{formatMoney(wallet.data.cashInHand)}</p>
-                </div>
-                <div className="rounded-2xl bg-white/15 p-3">
-                  <p className="opacity-85">قيد التحويل</p>
-                  <p className="mt-1 text-base font-bold">{formatMoney(pending)}</p>
-                </div>
+              <div className="relative mt-2 h-3 rounded-full bg-muted">
+                <div
+                  className={`h-full rounded-full ${wallet.data.cashInHand >= CASH_WARN ? "bg-destructive" : "bg-primary"}`}
+                  style={{ width: `${Math.min(100, (wallet.data.cashInHand / CASH_LIMIT) * 100)}%` }}
+                />
+                <span
+                  className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 bg-warning"
+                  style={{ insetInlineStart: `${(CASH_WARN / CASH_LIMIT) * 100}%` }}
+                  aria-hidden
+                />
               </div>
-              <Button
-                asChild
-                variant="secondary"
-                className="mt-4 h-11 w-full bg-white font-bold text-primary hover:bg-white/90"
-              >
+              <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                <span>تنبيه عند {formatMoney(CASH_WARN)}</span>
+                <span>{formatMoney(CASH_LIMIT)}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button asChild className="h-12 rounded-full bg-foreground text-base font-bold text-background hover:bg-foreground/90">
+                <Link to="/hub-dues">الدفع</Link>
+              </Button>
+              <Button asChild variant="outline" className="h-12 rounded-full text-base font-bold">
                 <Link to="/wallet/withdraw">
                   <ArrowUpRight className="size-4" />
                   {t("wallet.withdraw")}
                 </Link>
               </Button>
             </div>
-          </div>
+          </section>
+
+          <nav className="-mx-4 border-b-8 border-muted">
+            <Link to="/payments" className="flex items-center gap-3 px-4 py-4 font-bold">
+              <History className="size-5" />
+              <span className="flex-1">المعاملات والدفعات</span>
+              <ArrowDownLeft className="size-4 rotate-45 text-muted-foreground" />
+            </Link>
+            <a href="#withdrawals" className="flex items-center gap-3 px-4 py-4 font-bold">
+              <Clock className="size-5" />
+              <span className="flex-1">المعاملات المدرجة في قائمة الانتظار ({formatMoney(pending)})</span>
+              <ArrowDownLeft className="size-4 rotate-45 text-muted-foreground" />
+            </a>
+          </nav>
+
 
           {/* Withdrawal requests */}
-          <section>
+          <section id="withdrawals">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-bold">طلبات السحب</h2>
               <Clock className="size-4 text-muted-foreground" />

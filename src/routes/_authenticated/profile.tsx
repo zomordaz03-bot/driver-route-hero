@@ -11,6 +11,7 @@ import {
   Star,
   Wallet,
   ClipboardCheck,
+  ChevronLeft,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { listRiderVerifications } from "@/data/api/admin-api";
@@ -57,81 +58,55 @@ function ProfilePage() {
 
   return (
     <AppShell title={t("profile.title")}>
-      <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
-        <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl bg-primary/12 text-xl font-extrabold text-primary">
+      <section className="flex flex-col items-center pt-4 text-center">
+        <div className="flex size-28 items-center justify-center overflow-hidden rounded-full bg-primary/12 text-4xl font-extrabold text-primary">
           {driver?.avatarUrl ? (
             <img src={driver.avatarUrl} alt={driver.fullName} className="size-full object-cover" />
           ) : (
             (driver?.fullName?.[0] ?? "?")
           )}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold">{driver?.fullName}</p>
-          <p className="text-sm text-muted-foreground" dir="ltr">
-            {maskValue(driver?.phone ?? "")}
-          </p>
-          <div className="mt-2 flex items-center gap-2">
-            {driver ? <AvailabilityBadge status={driver.availability} /> : null}
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning">
-              <Star className="size-3.5" /> {driver?.rating.toFixed(2)}
-            </span>
-          </div>
-        </div>
-        <Button asChild size="icon" variant="outline">
-          <Link to="/profile/edit" aria-label={bi("تعديل", "Edit")}>
+        <Button asChild variant="secondary" className="mt-4 h-11 rounded-full px-6 font-bold">
+          <Link to="/profile/edit">
             <Pencil className="size-4" />
+            {bi("تعديل الصورة", "Edit picture")}
           </Link>
         </Button>
-      </section>
-
-      <section className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-sm">
-        <Row label={t("profile.vehicle")} value={driver?.vehicle || bi("غير محدد", "Not set")} />
-        <Separator />
-        <Row
-          label={bi("البريد الإلكتروني", "Email")}
-          value={email || bi("غير مضاف", "Not set")}
-          icon={<Mail className="size-4 text-muted-foreground" />}
-        />
-        <Separator />
-        <Row label={t("auth.city")} value={driver?.city ?? "—"} />
-        <Separator />
-        <Link to="/verification" className="flex items-center justify-between gap-2 py-1">
-          <span className="text-muted-foreground">{t("profile.documents")}</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            {driver?.documentsVerified ? <BadgeCheck className="size-4 text-success" /> : null}
-            {driver?.documentsVerified ? t("profile.verified") : t("verify.pending")}
+        <p className="mt-4 text-xl font-extrabold">{driver?.fullName}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          ID <span className="font-bold text-foreground" dir="ltr">{driver?.id.slice(-7).toUpperCase()}</span>
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          {driver ? <AvailabilityBadge status={driver.availability} /> : null}
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning">
+            <Star className="size-3.5" /> {driver?.rating.toFixed(2)}
           </span>
-        </Link>
-        <Separator />
-        <Row
-          label={t("profile.joined")}
-          value={driver ? new Date(driver.joinedAt).toLocaleDateString("ar-EG") : "—"}
-        />
+          {driver?.documentsVerified ? (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+              <BadgeCheck className="size-3.5" /> {t("profile.verified")}
+            </span>
+          ) : null}
+        </div>
       </section>
 
-      <section className="mt-4 grid grid-cols-3 gap-3">
-        <Tile to="/wallet" label={t("wallet.title")} icon={<Wallet className="size-5" />} />
-        <Tile to="/history" label={t("orders.history")} icon={<History className="size-5" />} />
-        <Tile to="/settings" label={t("settings.title")} icon={<Settings className="size-5" />} />
-        <Tile
-          to="/security"
-          label={bi("الأمان", "Security")}
-          icon={<ShieldCheck className="size-5" />}
-        />
-        <Tile to="/support" label={t("support.title")} icon={<LifeBuoy className="size-5" />} />
-        <Tile
-          to="/verification"
-          label={t("profile.documents")}
-          icon={<BadgeCheck className="size-5" />}
-        />
-        {isOperator ? (
-          <Tile
-            to="/admin/verification"
-            label={bi("مراجعة التوثيق", "Verification review")}
-            icon={<ClipboardCheck className="size-5" />}
-          />
-        ) : null}
-      </section>
+      <nav className="mt-6 divide-y divide-border">
+        <ListRow to="/profile/edit" label={bi("الحساب", "Account")} hint={email || maskValue(driver?.phone ?? "")} />
+        <ListRow to="/verification" label={bi("المركبات", "Vehicles")} hint={driver?.vehicle || bi("غير محدد", "Not set")} />
+        <ListRow to="/verification" label={bi("بيانات البطاقة الشخصية", "National ID information")} />
+        <ListRow to="/verification" label={bi("معلومات رخصة المركبة", "Vehicle license information")} />
+        <ListRow to="/verification" label={bi("معلومات رخصة القيادة", "Driving license information")} />
+        <ListRow to="/verification" label={bi("مستندات أخرى", "Other documents")} hint={driver?.documentsVerified ? t("profile.verified") : t("verify.pending")} />
+        <ListRow to="/security" label={bi("الأمان وكلمة المرور", "Security")} />
+        <ListRow to="/history" label={t("orders.history")} />
+        <ListRow to="/support" label={t("support.title")} />
+        {isOperator ? <ListRow to="/admin/verification" label={bi("مراجعة التوثيق", "Verification review")} /> : null}
+        <div className="flex items-center justify-between py-4 text-sm">
+          <span className="text-muted-foreground">{t("auth.city")} · {t("profile.joined")}</span>
+          <span className="font-semibold">
+            {driver?.city ?? "—"} · {driver ? new Date(driver.joinedAt).toLocaleDateString("ar-EG") : "—"}
+          </span>
+        </div>
+      </nav>
 
       <Button
         variant="outline"
@@ -191,6 +166,24 @@ function Tile({
     >
       <span className="text-primary">{icon}</span>
       {label}
+    </Link>
+  );
+}
+
+function ListRow({
+  to,
+  label,
+  hint,
+}: {
+  to: "/profile/edit" | "/verification" | "/security" | "/history" | "/support" | "/admin/verification";
+  label: string;
+  hint?: string | undefined;
+}) {
+  return (
+    <Link to={to} className="flex items-center gap-3 py-4">
+      <span className="flex-1 text-base font-bold">{label}</span>
+      {hint ? <span className="max-w-[45%] truncate text-xs text-muted-foreground">{hint}</span> : null}
+      <ChevronLeft className="size-5 text-muted-foreground" />
     </Link>
   );
 }
