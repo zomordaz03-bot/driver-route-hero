@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator, FlatList, I18nManager, Pressable, RefreshControl,
+  ActivityIndicator, FlatList, I18nManager, Linking, Pressable, RefreshControl,
   StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -15,6 +15,8 @@ I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
 const C = { blue: "#1E5BD8", ink: "#0F172A", muted: "#64748B", bg: "#F5F7FB", card: "#FFFFFF", red: "#DC2626", green: "#16A34A" };
+// Same published privacy page as the web / Capacitor driver app.
+const DRIVER_PRIVACY_URL = "https://www.aho-eg.com/privacy/driver";
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -54,6 +56,9 @@ function Login({ onDone }: { onDone: () => void }) {
       {error && <Text style={s.error}>{error}</Text>}
       <Pressable style={[s.btn, busy && { opacity: 0.6 }]} disabled={busy} onPress={submit}>
         <Text style={s.btnText}>{busy ? "جارٍ الدخول…" : "دخول"}</Text>
+      </Pressable>
+      <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)} style={{ paddingVertical: 10 }}>
+        <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>سياسة الخصوصية</Text>
       </Pressable>
     </View>
   );
@@ -133,6 +138,9 @@ function Home({ onLogout }: { onLogout: () => void }) {
           </View>
         )}
       />
+      <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)} style={{ paddingTop: 16 }}>
+        <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>سياسة الخصوصية</Text>
+      </Pressable>
       <Pressable onPress={async () => { await logout(); onLogout(); }} style={{ padding: 16 }}>
         <Text style={[s.muted, { textAlign: "center" }]}>تسجيل الخروج</Text>
       </Pressable>
