@@ -3,6 +3,8 @@ import { BellRing, ChevronLeft } from "lucide-react";
 import { useActiveOrder, useAvailableOrders } from "@/features/data-hooks";
 import { useSession } from "@/features/session/session-context";
 import { canReceiveOffers, isOpenOffer } from "./offer-policy";
+import { allowedUnderCashBlock } from "@/features/wallet/cash-limit";
+import { useCashBlock } from "@/features/wallet/use-cash-block";
 
 /**
  * Non-blocking alert across every signed-in screen: tells the driver how many
@@ -13,9 +15,11 @@ export function IncomingOrderOffer() {
   const available = useAvailableOrders();
   const active = useActiveOrder();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const cash = useCashBlock();
   const eligible = canReceiveOffers(driver?.availability, Boolean(active.data), driver?.documentsVerified);
   const count = eligible && active.isSuccess
-    ? (available.data?.pages.flatMap((p) => p.items).filter((o) => isOpenOffer(o)).length ?? 0)
+    ? (available.data?.pages.flatMap((p) => p.items)
+        .filter((o) => isOpenOffer(o) && allowedUnderCashBlock(o, cash.blocked)).length ?? 0)
     : 0;
 
   if (count === 0 || pathname.startsWith("/orders/available")) return null;
