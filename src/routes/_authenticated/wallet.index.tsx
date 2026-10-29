@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useCashBlock } from "@/features/wallet/use-cash-block";
+import { EXPANDED_CASH_LIMIT, NEW_RIDER_CASH_LIMIT } from "@/features/wallet/cash-limit";
 import {
   ArrowDownLeft,
   ArrowUpRight,
