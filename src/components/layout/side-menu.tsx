@@ -18,6 +18,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/session/session-context";
 import { useNotifications } from "@/features/data-hooks";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 
 /** القائمة الجانبية بأسلوب تطبيقات التوصيل: ترحيب + بلاطات سريعة + روابط. */
 export function SideMenu() {
