@@ -18,6 +18,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OtpRouteImport } from './routes/otp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedEarningsRouteImport } from './routes/_authenticated/earnings'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -91,6 +92,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedEarningsRoute = AuthenticatedEarningsRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/otp': typeof OtpRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/earnings': typeof AuthenticatedEarningsRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/otp': typeof OtpRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/earnings': typeof AuthenticatedEarningsRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/otp': typeof OtpRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/earnings': typeof AuthenticatedEarningsRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -391,6 +400,7 @@ export interface FileRouteTypes {
     | '/otp'
     | '/privacy'
     | '/register'
+    | '/terms'
     | '/earnings'
     | '/history'
     | '/home'
@@ -431,6 +441,7 @@ export interface FileRouteTypes {
     | '/otp'
     | '/privacy'
     | '/register'
+    | '/terms'
     | '/earnings'
     | '/history'
     | '/home'
@@ -472,6 +483,7 @@ export interface FileRouteTypes {
     | '/otp'
     | '/privacy'
     | '/register'
+    | '/terms'
     | '/_authenticated/earnings'
     | '/_authenticated/history'
     | '/_authenticated/home'
@@ -514,6 +526,7 @@ export interface RootRouteChildren {
   OtpRoute: typeof OtpRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
+  TermsRoute: typeof TermsRoute
   ApiAuthOtpRoute: typeof ApiAuthOtpRoute
   ApiAuthResetPasswordRoute: typeof ApiAuthResetPasswordRoute
   ApiProxySplatRoute: typeof ApiProxySplatRoute
@@ -583,6 +596,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/earnings': {
@@ -870,6 +890,7 @@ const rootRouteChildren: RootRouteChildren = {
   OtpRoute: OtpRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
+  TermsRoute: TermsRoute,
   ApiAuthOtpRoute: ApiAuthOtpRoute,
   ApiAuthResetPasswordRoute: ApiAuthResetPasswordRoute,
   ApiProxySplatRoute: ApiProxySplatRoute,

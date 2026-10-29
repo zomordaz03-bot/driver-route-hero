@@ -6,7 +6,9 @@ import {
   LifeBuoy,
   Mail,
   Menu,
+  Scale,
   Settings,
+  ShieldCheck,
   Sparkles,
   User,
   Wallet,
@@ -54,6 +56,8 @@ export function SideMenu() {
           <Row to="/orders/available" icon={<Sparkles className="size-5" />} label="فرص" onClick={close} />
           <Row to="/support" icon={<LifeBuoy className="size-5" />} label="المساعدة والدعم" onClick={close} />
           <Row to="/settings" icon={<Settings className="size-5" />} label="الإعدادات" onClick={close} />
+          <ExternalRow href={DRIVER_PRIVACY_URL} icon={<ShieldCheck className="size-5" />} label="سياسة الخصوصية" onClick={close} />
+          <ExternalRow href={DRIVER_TERMS_URL} icon={<Scale className="size-5" />} label="شروط الاستخدام" onClick={close} />
         </nav>
       </SheetContent>
     </Sheet>
@@ -77,6 +81,22 @@ function Tile({ to, icon, label, badge = 0, onClick }: { to: To; icon: ReactNode
         </span>
       ) : null}
     </Link>
+  );
+}
+
+function ExternalRow({ href, icon, label, onClick }: { href: string; icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onClick}
+      className="flex items-center gap-4 rounded-xl px-3 py-4 text-base font-semibold hover:bg-muted"
+    >
+      {icon}
+      <span className="flex-1">{label}</span>
+      <ChevronLeft className="size-4 text-muted-foreground" />
+    </a>
   );
 }
 

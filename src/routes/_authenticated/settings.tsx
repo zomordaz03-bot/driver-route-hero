@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Bell, Megaphone, Package, ShieldCheck, Store, User, Wallet as WalletIcon, XCircle } from "lucide-react";
+import { Bell, Megaphone, Package, Scale, ShieldCheck, Store, User, Wallet as WalletIcon, XCircle } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,6 +15,7 @@ import { useNotificationPreferences } from "@/features/notifications/preferences
 import type { NotificationPreferences } from "@/features/notifications/preferences";
 import { Link } from "@tanstack/react-router";
 import { salaryBreakdown, getCompensation } from "@/data/compensation-mode";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -178,7 +179,30 @@ function SettingsPage() {
           <ShieldCheck className="size-4" />
           {bi("الأمان والخصوصية", "Safety & security")}
         </Link>
-      </Button>
+        </Button>
+
+      <Section title={bi("سياسة أهو", "AHO policies")}>
+        <Surface className="divide-y divide-border">
+          <a
+            href={DRIVER_PRIVACY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 py-3 text-sm font-semibold hover:underline"
+          >
+            <ShieldCheck className="size-4 text-primary" />
+            {bi("سياسة الخصوصية", "Privacy policy")}
+          </a>
+          <a
+            href={DRIVER_TERMS_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 py-3 text-sm font-semibold hover:underline"
+          >
+            <Scale className="size-4 text-primary" />
+            {bi("شروط الاستخدام", "Terms of service")}
+          </a>
+        </Surface>
+      </Section>
     </AppShell>
   );
 }

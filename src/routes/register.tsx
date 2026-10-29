@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { DRIVER_PRIVACY_URL } from "@/lib/legal-links";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -420,13 +420,12 @@ function RegisterPage() {
       </p>
       <p className="mt-1 text-center text-xs text-muted-foreground">
         بإنشائك حسابك فأنت توافق على{" "}
-        <a
-          href={DRIVER_PRIVACY_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="font-semibold hover:underline"
-        >
+        <a href={DRIVER_PRIVACY_URL} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
           سياسة الخصوصية
+        </a>{" "}
+        و
+        <a href={DRIVER_TERMS_URL} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
+          شروط الاستخدام
         </a>
       </p>
       <SelfieCaptureDialog
