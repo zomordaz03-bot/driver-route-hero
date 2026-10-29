@@ -73,7 +73,24 @@ export function OrderPricingCard({ order }: { order: Order }) {
         </p>
       ) : (
         <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
-          <Line label={`رسوم النطاق ${pricing.tier.code}`} value={formatMoney(pricing.baseFee)} />
+          {auto.meter && !assignment ? (
+            <>
+              <p className="text-[11px] font-bold text-primary">{auto.meter.tariff.labelAr}</p>
+              <Line
+                label={`فاتحة العداد (تشمل أول ${auto.meter.tariff.includedKm} كم)`}
+                value={formatMoney(auto.meter.openingFare)}
+              />
+              <Line
+                label={`${auto.meter.extraKm} كم × ${formatMoney(auto.meter.tariff.perKm)}`}
+                value={formatMoney(auto.meter.distanceFee)}
+              />
+              {auto.meter.fare > auto.meter.openingFare + auto.meter.distanceFee ? (
+                <Line label="الحد الأدنى للطلب" value={formatMoney(auto.meter.fare)} />
+              ) : null}
+            </>
+          ) : (
+            <Line label="أجرة التوصيل" value={formatMoney(pricing.baseFee)} />
+          )}
           {pricing.handoffFee > 0 ? (
             <Line label="رسوم تحويل بين الهابات" value={formatMoney(pricing.handoffFee)} />
           ) : null}

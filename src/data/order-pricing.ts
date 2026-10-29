@@ -12,6 +12,7 @@ import {
   type RegionalHub,
 } from "./dakahlia-zones";
 import { isFreeDelivery } from "./compensation-mode";
+import { meterFare, type MeterFare } from "./meter-tariff";
 import { remoteZones, zoneLookup } from "./remote-config";
 import type { Order } from "./types";
 
@@ -23,7 +24,9 @@ export type OrderPricing = {
   zoneCode: string | null;
   tier: DeliveryZoneTier;
   distanceKm: number;
-  /** رسوم النطاق الأساسية */
+  /** تفاصيل العداد (فاتحة + كيلومترات) — غير موجودة خارج النطاق */
+  meter?: MeterFare;
+  /** أجرة العداد */
   baseFee: number;
   /** رسوم إضافية عند تجاوز مسافة الهاب (تحويل للهاب التالي) */
   handoffFee: number;
@@ -104,8 +107,9 @@ export function priceOrder(order: Order): OrderPricing {
   const [minKm, maxKm] = tier.distanceKm;
   const span = Math.max(0.001, maxKm - minKm);
   const ratio = Math.min(1, Math.max(0, (distanceKm - minKm) / span));
-  const [minFee, maxFee] = tier.feeEgp;
-  const baseFee = roundHalf(minFee + ratio * (maxFee - minFee));
+  // فاتحة عداد + سعر الكيلو، والمناطق البعيدة بتسعيرة مستقلة.
+  const meter = meterFare(distanceKm, zoneName);
+  const baseFee = meter.fare;
   // فوق نطاق خدمة الهاب (15 كم) يُحوَّل الطلب للهاب التالي برسوم تحويل.
   const handoffFee = hub && distanceKm > hub.radiusKm[1] ? HANDOFF_FEE : 0;
 
@@ -122,6 +126,7 @@ export function priceOrder(order: Order): OrderPricing {
     zoneCode,
     tier,
     distanceKm,
+    meter,
     baseFee,
     handoffFee,
     total: freeDelivery ? 0 : listTotal,
