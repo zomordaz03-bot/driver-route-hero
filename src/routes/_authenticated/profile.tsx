@@ -7,6 +7,7 @@ import {
   Mail,
   Pencil,
   Settings,
+  Scale,
   ShieldCheck,
   Star,
   Wallet,
@@ -17,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listRiderVerifications } from "@/data/api/admin-api";
 import { isDemoMode } from "@/features/demo/demo-account";
 import { AppShell } from "@/components/layout/app-shell";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AvailabilityBadge } from "@/components/common/status-badge";
@@ -99,6 +101,8 @@ function ProfilePage() {
         <ListRow to="/security" label={bi("الأمان وكلمة المرور", "Security")} />
         <ListRow to="/history" label={t("orders.history")} />
         <ListRow to="/support" label={t("support.title")} />
+        <ExternalListRow href={DRIVER_PRIVACY_URL} label={bi("سياسة الخصوصية", "Privacy policy")} icon={<ShieldCheck className="size-5 text-primary" />} />
+        <ExternalListRow href={DRIVER_TERMS_URL} label={bi("شروط الاستخدام", "Terms of service")} icon={<Scale className="size-5 text-primary" />} />
         {isOperator ? <ListRow to="/admin/verification" label={bi("مراجعة التوثيق", "Verification review")} /> : null}
         <div className="flex items-center justify-between py-4 text-sm">
           <span className="text-muted-foreground">{t("auth.city")} · {t("profile.joined")}</span>
@@ -167,6 +171,24 @@ function Tile({
       <span className="text-primary">{icon}</span>
       {label}
     </Link>
+  );
+}
+
+function ExternalListRow({
+  href,
+  label,
+  icon,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-4">
+      <span className="text-primary">{icon}</span>
+      <span className="flex-1 text-base font-bold">{label}</span>
+      <ChevronLeft className="size-5 text-muted-foreground" />
+    </a>
   );
 }
 
