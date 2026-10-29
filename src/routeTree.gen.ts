@@ -25,6 +25,7 @@ import { Route as AuthenticatedHubDuesRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHubPayoutRouteImport } from './routes/_authenticated/hub-payout'
 import { Route as AuthenticatedHubsRouteImport } from './routes/_authenticated/hubs'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedRiderSummaryRouteImport } from './routes/_authenticated/rider-summary'
@@ -128,6 +129,11 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/hub-payout': typeof AuthenticatedHubPayoutRoute
   '/hubs': typeof AuthenticatedHubsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/rider-summary': typeof AuthenticatedRiderSummaryRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/hub-payout': typeof AuthenticatedHubPayoutRoute
   '/hubs': typeof AuthenticatedHubsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/rider-summary': typeof AuthenticatedRiderSummaryRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/_authenticated/hub-payout': typeof AuthenticatedHubPayoutRoute
   '/_authenticated/hubs': typeof AuthenticatedHubsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/rider-summary': typeof AuthenticatedRiderSummaryRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/hub-payout'
     | '/hubs'
     | '/notifications'
+    | '/payments'
     | '/profile'
     | '/reports'
     | '/rider-summary'
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/hub-payout'
     | '/hubs'
     | '/notifications'
+    | '/payments'
     | '/profile'
     | '/reports'
     | '/rider-summary'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hub-payout'
     | '/_authenticated/hubs'
     | '/_authenticated/notifications'
+    | '/_authenticated/payments'
     | '/_authenticated/profile'
     | '/_authenticated/reports'
     | '/_authenticated/rider-summary'
@@ -620,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments': {
+      id: '/_authenticated/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/profile': {
@@ -787,6 +806,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHubPayoutRoute: typeof AuthenticatedHubPayoutRoute
   AuthenticatedHubsRoute: typeof AuthenticatedHubsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedRiderSummaryRoute: typeof AuthenticatedRiderSummaryRoute
@@ -815,6 +835,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHubPayoutRoute: AuthenticatedHubPayoutRoute,
   AuthenticatedHubsRoute: AuthenticatedHubsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedRiderSummaryRoute: AuthenticatedRiderSummaryRoute,
