@@ -34,3 +34,6 @@
 - [x] Talabat-style side menu, wallet, payments and profile screens
 - [ ] Connect Resend in the new workspace — linked, but the account lacks aho-eg.com; creator must reconnect with the right key
 - [x] Connect Resend in new workspace
+
+- [x] Expo mobile app scaffold (mobile/)
+- [x] Reconnect Resend in new workspace
