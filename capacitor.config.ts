@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#1D4ED8",
   // التطبيق SSR — الـ WebView يحمّل النسخة المنشورة مباشرة.
   server: {
-    url: "https://driver-route-hero.lovable.app",
+    url: "https://server-driver.aho-server.online",
     cleartext: false,
   },
   android: {
