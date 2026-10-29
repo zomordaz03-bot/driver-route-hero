@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AHO Driver",
-    "slug": "aho-driver",
+    "slug": "aho-driver-",
     "scheme": "ahodriver",
     "version": "1.0.3",
     "orientation": "portrait",
@@ -31,15 +31,27 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1E5BD8"
       },
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA"]
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA"
+      ]
     },
     "plugins": [
       "expo-secure-store",
-      ["expo-location", { "locationWhenInUsePermission": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها." }]
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها."
+        }
+      ]
     ],
     "extra": {
       "apiBase": "https://aho-psi.vercel.app/api",
-      "eas": { "projectId": "REPLACE_WITH_EAS_PROJECT_ID" }
-    }
+      "eas": {
+        "projectId": "7513d30b-4503-4ce6-b1db-16079c631290"
+      }
+    },
+    "owner": "aloooooooooooooo"
   }
 }
