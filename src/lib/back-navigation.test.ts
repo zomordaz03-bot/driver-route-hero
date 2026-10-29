@@ -11,7 +11,7 @@ describe("back navigation", () => {
     }
   });
   it("returns authentication and policy screens to login without leaving the app", () => {
-    for (const path of ["/register", "/otp", "/forgot-password", "/onboarding", "/privacy"]) {
+    for (const path of ["/register", "/otp", "/forgot-password", "/onboarding", "/privacy", "/terms"]) {
       expect(backDestination(path, false)).toEqual({ kind: "replace", to: "/login" });
     }
   });

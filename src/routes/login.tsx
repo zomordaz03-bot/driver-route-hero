@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { DRIVER_PRIVACY_URL } from "@/lib/legal-links";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -130,14 +130,15 @@ function LoginPage() {
             {t("auth.registerNow")}
           </Link>
         </p>
-        <a
-          href={DRIVER_PRIVACY_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs text-muted-foreground hover:underline"
-        >
-          سياسة الخصوصية
-        </a>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <a href={DRIVER_PRIVACY_URL} target="_blank" rel="noreferrer" className="hover:underline">
+            سياسة الخصوصية
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href={DRIVER_TERMS_URL} target="_blank" rel="noreferrer" className="hover:underline">
+            شروط الاستخدام
+          </a>
+        </div>
       </div>
     </AuthShell>
   );

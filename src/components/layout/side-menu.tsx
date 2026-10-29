@@ -6,7 +6,9 @@ import {
   LifeBuoy,
   Mail,
   Menu,
+  Scale,
   Settings,
+  ShieldCheck,
   Sparkles,
   User,
   Wallet,
@@ -16,6 +18,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/session/session-context";
 import { useNotifications } from "@/features/data-hooks";
+import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
 
 /** القائمة الجانبية بأسلوب تطبيقات التوصيل: ترحيب + بلاطات سريعة + روابط. */
 export function SideMenu() {
@@ -54,6 +57,8 @@ export function SideMenu() {
           <Row to="/orders/available" icon={<Sparkles className="size-5" />} label="فرص" onClick={close} />
           <Row to="/support" icon={<LifeBuoy className="size-5" />} label="المساعدة والدعم" onClick={close} />
           <Row to="/settings" icon={<Settings className="size-5" />} label="الإعدادات" onClick={close} />
+          <ExternalRow href={DRIVER_PRIVACY_URL} icon={<ShieldCheck className="size-5" />} label="سياسة الخصوصية" onClick={close} />
+          <ExternalRow href={DRIVER_TERMS_URL} icon={<Scale className="size-5" />} label="شروط الاستخدام" onClick={close} />
         </nav>
       </SheetContent>
     </Sheet>
@@ -77,6 +82,22 @@ function Tile({ to, icon, label, badge = 0, onClick }: { to: To; icon: ReactNode
         </span>
       ) : null}
     </Link>
+  );
+}
+
+function ExternalRow({ href, icon, label, onClick }: { href: string; icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onClick}
+      className="flex items-center gap-4 rounded-xl px-3 py-4 text-base font-semibold hover:bg-muted"
+    >
+      {icon}
+      <span className="flex-1">{label}</span>
+      <ChevronLeft className="size-4 text-muted-foreground" />
+    </a>
   );
 }
 
