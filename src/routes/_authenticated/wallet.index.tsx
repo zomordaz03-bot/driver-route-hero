@@ -52,6 +52,7 @@ const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
 function WalletPage() {
   const { t, formatMoney } = useI18n();
   const wallet = useWallet();
+  const cash = useCashBlock();
   const withdrawals = useWithdrawals();
   const [filter, setFilter] = useState<Filter>("all");
 
