@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AHO Driver",
-    "slug": "aho-driver-",
+    "slug": "aho-driver",
     "scheme": "ahodriver",
     "version": "1.0.3",
     "orientation": "portrait",
@@ -34,7 +34,9 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "CAMERA"
+        "CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "plugins": [
@@ -49,9 +51,9 @@
     "extra": {
       "apiBase": "https://aho-psi.vercel.app/api",
       "eas": {
-        "projectId": "7513d30b-4503-4ce6-b1db-16079c631290"
+        "projectId": "e85c05a4-163e-42e5-a2ac-95513869646c"
       }
     },
-    "owner": "aloooooooooooooo"
+    "owner": "alooooooooooooos-team"
   }
 }
