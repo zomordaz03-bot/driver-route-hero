@@ -15,8 +15,9 @@ I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
 const C = { blue: "#1E5BD8", ink: "#0F172A", muted: "#64748B", bg: "#F5F7FB", card: "#FFFFFF", red: "#DC2626", green: "#16A34A" };
-// Same published privacy page as the web / Capacitor driver app.
+// Same published legal pages as the web / Capacitor driver app.
 const DRIVER_PRIVACY_URL = "https://www.aho-eg.com/privacy/driver";
+const DRIVER_TERMS_URL = "https://www.aho-eg.com/terms";
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -57,9 +58,15 @@ function Login({ onDone }: { onDone: () => void }) {
       <Pressable style={[s.btn, busy && { opacity: 0.6 }]} disabled={busy} onPress={submit}>
         <Text style={s.btnText}>{busy ? "جارٍ الدخول…" : "دخول"}</Text>
       </Pressable>
-      <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)} style={{ paddingVertical: 10 }}>
-        <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>سياسة الخصوصية</Text>
-      </Pressable>
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 10 }}>
+        <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)}>
+          <Text style={[s.muted, { fontSize: 13 }]}>سياسة الخصوصية</Text>
+        </Pressable>
+        <Text style={[s.muted, { fontSize: 13 }]} aria-hidden="true">·</Text>
+        <Pressable onPress={() => Linking.openURL(DRIVER_TERMS_URL)}>
+          <Text style={[s.muted, { fontSize: 13 }]}>شروط الاستخدام</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -138,9 +145,15 @@ function Home({ onLogout }: { onLogout: () => void }) {
           </View>
         )}
       />
-      <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)} style={{ paddingTop: 16 }}>
-        <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>سياسة الخصوصية</Text>
-      </Pressable>
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, paddingTop: 16 }}>
+        <Pressable onPress={() => Linking.openURL(DRIVER_PRIVACY_URL)}>
+          <Text style={[s.muted, { fontSize: 13 }]}>سياسة الخصوصية</Text>
+        </Pressable>
+        <Text style={[s.muted, { fontSize: 13 }]} aria-hidden="true">·</Text>
+        <Pressable onPress={() => Linking.openURL(DRIVER_TERMS_URL)}>
+          <Text style={[s.muted, { fontSize: 13 }]}>شروط الاستخدام</Text>
+        </Pressable>
+      </View>
       <Pressable onPress={async () => { await logout(); onLogout(); }} style={{ padding: 16 }}>
         <Text style={[s.muted, { textAlign: "center" }]}>تسجيل الخروج</Text>
       </Pressable>
