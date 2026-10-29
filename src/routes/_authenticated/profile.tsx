@@ -11,6 +11,7 @@ import {
   Star,
   Wallet,
   ClipboardCheck,
+  ChevronLeft,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { listRiderVerifications } from "@/data/api/admin-api";
@@ -165,6 +166,24 @@ function Tile({
     >
       <span className="text-primary">{icon}</span>
       {label}
+    </Link>
+  );
+}
+
+function ListRow({
+  to,
+  label,
+  hint,
+}: {
+  to: "/profile/edit" | "/verification" | "/security" | "/history" | "/support" | "/admin/verification";
+  label: string;
+  hint?: string | undefined;
+}) {
+  return (
+    <Link to={to} className="flex items-center gap-3 py-4">
+      <span className="flex-1 text-base font-bold">{label}</span>
+      {hint ? <span className="max-w-[45%] truncate text-xs text-muted-foreground">{hint}</span> : null}
+      <ChevronLeft className="size-5 text-muted-foreground" />
     </Link>
   );
 }
