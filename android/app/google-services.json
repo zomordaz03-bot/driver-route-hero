@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "306740608923",
+    "project_id": "aho-driver-n",
+    "storage_bucket": "aho-driver-n.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:306740608923:android:2276293f13caebb94a2b3e",
+        "android_client_info": {
+          "package_name": "com.aho.driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_hYmRlVsF8pKxNKH3low_EhoXGwSLe0o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -25,7 +25,9 @@
 - [x] Verify navigation and phone/tablet layouts in browser; Android hardware Back still requires device verification.
 - [x] Build and validate a signed version 1.0.1 AAB using the existing upload key.
 - [x] Replace app launcher icons (Android mipmaps + adaptive icon + web favicon) with the uploaded AHO delivery logo; build signed v1.0.2 AAB (versionCode 3) and 512px store icon.
-- [ ] Publish website changes when requested; verify Android hardware Back on a real device and add Firebase configuration when supplied.
+- [ ] Publish website changes when requested; verify Android hardware Back on a real device.
+- [x] Bundle Firebase: google-services.json (aho-driver-n / com.aho.driver) placed in android/app and guarded by a package-mismatch test.
+- [ ] Add iOS GoogleService-Info.plist for push on iPhone — blocked: needs the iOS app registration from the same Firebase project.
 - [x] Live sign-up on the real AHO service: unknown area maps to a real zone; sign-up and sign-in open home; half-registered accounts are sent back to finish sign-up.
 - [ ] Free national ID 29011153366521 (used by test account 01092672941) — blocked: needs AHO admin to delete that account.
 
