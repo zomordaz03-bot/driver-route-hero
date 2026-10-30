@@ -25,3 +25,4 @@
 
 - Driver auth is email+password; email OTP (register/reset) is stateless: HMAC-signed tokens with OTP_SECRET in /api/auth/otp, sent via the Resend connector — no database needed. Password reset forwards to the AHO backend with AHO_INTERNAL_KEY (spec in docs/BACKEND_EMAIL_AUTH.md).
 - All email account creation/login calls request the mobile bearer flow; normalize nested and top-level tokens and replace base tokens after rider upgrade so no cookie-only or simulated session substitutes for real authentication.
+- All native shells (Capacitor Android/iOS and Expo mobile/) load the published site URL so every store build matches the latest publish; never re-implement screens natively.
