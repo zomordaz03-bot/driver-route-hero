@@ -66,5 +66,15 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها وتتبع الرحلة للعميل.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>يستخدم أهو موقعك أثناء التوصيل حتى يتابع العميل الطلب لحظيًا.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>يستخدم أهو الكاميرا لتصوير المستندات والصورة الشخصية للمراجعة.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يستخدم أهو الصور لرفع المستندات المطلوبة للمراجعة.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
