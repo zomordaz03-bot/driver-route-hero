@@ -1,6 +1,6 @@
 # Mobile app experience
-- [ ] Build and deliver a new signed test APK including the driver Firebase configuration.
-- [ ] Connect Resend fresh after the October 31 workspace move.
+- [x] Build signed test APK v1.0.5 (versionCode 6) with driver Firebase config; Gradle release succeeds, signature matches v1.0.3 test APK, archive/published URL/native push plugin verified and 3 Firebase tests pass. Actual phone execution and push receipt remain unverified.
+- [x] Connect Resend fresh after the October 31 workspace move; a test send from noreply@aho-eg.com returned HTTP 200.
 - [x] Link Resend fresh after the 20:41 UTC workspace move; reconnect corrected the account mismatch and sending from aho-eg.com to delivered@resend.dev returned HTTP 200.
 - [x] Build signed v1.0.3 AAB (versionCode 4): bundletool validation, signature match with v1.0.2 and 64-bit 16KB ELF alignment pass; live review login reaches home without OTP and 9 targeted tests pass. Deliver Arabic Play upload instructions referencing the user's original private review-credentials file; credentials are not copied or exposed in chat. Android-device execution remains unverified; latest website changes still need publishing when requested.
 - [x] Align email/mobile login and registration with October handover; live approved review account opens home/profile without mocks, live Resend sends OTP and invalid code is rejected; 30 targeted tests pass.
