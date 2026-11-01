@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   server: {
     url: "https://server-driver.aho-server.online",
     cleartext: false,
+    // Keep our own pages and security checks inside the app so Chrome never opens on launch.
+    allowNavigation: ["server-driver.aho-server.online", "*.aho-server.online", "challenges.cloudflare.com", "*.lovable.app"],
   },
   android: {
     allowMixedContent: false,

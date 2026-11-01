@@ -8,6 +8,8 @@ import * as Location from "expo-location";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
 export const APP_URL = "https://server-driver.aho-server.online";
+// Hosts that load inside the app; anything else (WhatsApp, maps, legal pages) opens externally.
+const INTERNAL_HOSTS = ["aho-server.online", "challenges.cloudflare.com", "lovable.app"];
 const APP_HOST = new URL(APP_URL).host;
 
 export default function App() {
@@ -53,7 +55,13 @@ export default function App() {
             const host = (() => {
               try { return new URL(req.url).host; } catch { return APP_HOST; }
             })();
-            if (host === APP_HOST || req.url.startsWith("about:")) return true;
+            // Sub-frames (Cloudflare checks, maps tiles) must never leave the app.
+            if ((req as { isTopFrame?: boolean }).isTopFrame === false) return true;
+            if (
+              host === APP_HOST ||
+              INTERNAL_HOSTS.some((h) => host === h || host.endsWith("." + h)) ||
+              /^(about|data|blob):/.test(req.url)
+            ) return true;
             Linking.openURL(req.url).catch(() => undefined);
             return false;
           }}
