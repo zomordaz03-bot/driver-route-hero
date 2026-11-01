@@ -6,6 +6,7 @@ import type { Driver, DriverAvailability, Session } from "@/data/types";
 import { localStore, secureStorage } from "@/lib/storage";
 import { clearPendingRegistration } from "@/features/verification/pending-documents";
 import { requireDriverActivation } from "./driver-review-policy";
+import { refresh } from "@/data/api/http";
 
 type SessionValue = {
   hydrated: boolean;
@@ -30,6 +31,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (token && cached) setDriver(cached);
     setHydrated(true);
   }, []);
+
+  // Stay signed in: silently renew the access token on launch, when the app
+  // returns to the foreground, and every 30 minutes while open.
+  useEffect(() => {
+    if (!driver) return;
+    const renew = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    renew();
+    const timer = window.setInterval(renew, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", renew);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", renew);
+    };
+  }, [driver?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const signIn = useCallback((session: Session) => {
     const previous = localStore.get<Driver>(DRIVER_KEY);
