@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isAllowedClient } from "./browser-gate-policy";
+import { AhoLogo } from "@/components/common/aho-logo";
 
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.aho.driver";
 
@@ -28,14 +29,16 @@ export function BrowserGate({ children }: { children: ReactNode }) {
   if (state === "checking") return <div className="min-h-dvh bg-background" />;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background p-6 text-center">
-      <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary text-3xl font-bold text-primary-foreground">
-        AHO
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background p-6 text-center">
+      <div className="flex items-center justify-center rounded-[2rem] bg-white px-9 py-7 shadow-2xl ring-1 ring-black/10">
+        <AhoLogo className="h-20 w-auto" />
       </div>
-      <h1 className="text-2xl font-bold text-foreground">تطبيق كابتن أهو مخصص للموبايل</h1>
-      <p className="max-w-sm text-muted-foreground">
-        حمّل التطبيق من متجر Google Play وافتحه من أيقونته على الشاشة.
-      </p>
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold text-foreground">تطبيق كابتن أهو مخصص للموبايل</h1>
+        <p className="max-w-sm text-muted-foreground">
+          حمّل التطبيق من متجر Google Play وافتحه من أيقونته على الشاشة.
+        </p>
+      </div>
       <a
         href={PLAY_URL}
         className="rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground"
