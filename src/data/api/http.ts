@@ -82,22 +82,43 @@ function buildHeaders(init: ApiOptions, isForm: boolean) {
   return headers;
 }
 
-async function refresh(): Promise<boolean> {
+let refreshing: Promise<boolean> | null = null;
+
+/**
+ * Keeps the driver signed in as long as possible: one shared refresh at a time
+ * (so rotated refresh tokens never race), and tokens are only dropped when the
+ * server explicitly rejects the refresh token — never on network/server errors.
+ */
+export function refresh(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = doRefresh().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+async function doRefresh(): Promise<boolean> {
   const refreshToken = getTokens()?.refreshToken;
   if (!refreshToken) return false;
-  const res = await fetch(`${BASE_URL}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ refreshToken }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+  } catch {
+    return false;
+  }
   if (!res.ok) {
-    clearTokens();
+    if (res.status === 401 || res.status === 403) clearTokens();
     return false;
   }
   const body = (await res.json().catch(() => null)) as Envelope<AuthTokens> | null;
   if (body?.data?.accessToken) {
-    setTokens(body.data);
+    setTokens({ ...body.data, refreshToken: body.data.refreshToken ?? refreshToken });
     return true;
   }
   return false;
