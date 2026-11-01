@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isAllowedClient } from "./browser-gate-policy";
+import { AhoLogo } from "@/components/common/aho-logo";
 
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.aho.driver";
 
