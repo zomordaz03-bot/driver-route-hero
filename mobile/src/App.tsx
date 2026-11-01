@@ -41,6 +41,7 @@ export default function App() {
         <WebView
           ref={ref}
           source={{ uri: APP_URL }}
+          applicationNameForUserAgent="AHODriverApp"
           onNavigationStateChange={onNav}
           onLoadEnd={() => setLoading(false)}
           geolocationEnabled
