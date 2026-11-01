@@ -18,6 +18,7 @@ import { SessionProvider } from "@/features/session/session-context";
 import { ThemeProvider } from "@/features/theme/theme-provider";
 import { DeepLinkRouter } from "@/features/notifications/deep-link-router";
 import { NotificationPermissionDialog } from "@/features/notifications/notification-permission-dialog";
+import { BrowserGate } from "@/components/layout/browser-gate";
 import { NativeExperience } from "@/components/layout/native-experience";
 
 
@@ -145,7 +146,9 @@ function RootComponent() {
             <DeepLinkRouter />
             <NativeExperience />
             <NotificationPermissionDialog />
-            <Outlet />
+            <BrowserGate>
+              <Outlet />
+            </BrowserGate>
             <Toaster position="top-center" richColors />
           </SessionProvider>
         </I18nProvider>
