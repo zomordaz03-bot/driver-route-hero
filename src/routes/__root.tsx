@@ -121,20 +121,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 // Plain ES5 so it runs even on outdated Android WebViews where the app bundle fails.
-// If the app hasn't started within 12s, show a visible retry screen instead of a blank one.
+// Slow start → calm branded splash loader (never an "update WebView" prompt).
+// Retry message appears only when the device is offline or after a long 45s stall,
+// and the app reloads by itself as soon as the connection comes back.
 const BOOT_WATCHDOG = `(function(){
-function show(){
-if(window.__AHO_READY||document.getElementById('aho-boot-fail'))return;
-var d=document.createElement('div');d.id='aho-boot-fail';
-d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:#1D4ED8;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:Cairo,sans-serif');
-d.innerHTML='<div style="font-size:22px;font-weight:800">التطبيق مش قادر يفتح</div>'+
-'<div style="font-size:15px;max-width:320px;line-height:1.7">اتأكد إن النت شغال، ولو المشكلة فضلت حدّث «Android System WebView» و«Google Chrome» من Google Play.</div>'+
-'<button id="aho-retry" style="background:#fff;color:#1D4ED8;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">إعادة المحاولة</button>'+
-'<a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="color:#fff;text-decoration:underline;font-size:14px">تحديث Android System WebView</a>';
-document.body.appendChild(d);
-document.getElementById('aho-retry').onclick=function(){location.reload();};
-}
-setTimeout(show,12000);
+var BG='position:fixed;inset:0;z-index:99999;background:#fff;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Cairo,sans-serif';
+function ready(){return !!window.__AHO_READY;}
+function el(){var d=document.getElementById('aho-boot-fail');if(!d){d=document.createElement('div');d.id='aho-boot-fail';d.setAttribute('style',BG);document.body.appendChild(d);}return d;}
+function splash(){if(ready())return;var d=el();if(d.getAttribute('data-s')==='splash')return;d.setAttribute('data-s','splash');
+d.innerHTML='<style>@keyframes ahospin{to{transform:rotate(360deg)}}</style><img src="/favicon.png" alt="AHO" style="width:96px;height:96px;border-radius:22px"/>'+
+'<div style="width:34px;height:34px;border:4px solid #dbeafe;border-top-color:#1D4ED8;border-radius:50%;animation:ahospin 0.9s linear infinite"></div>'+
+'<div style="font-size:15px;color:#475569">جاري تجهيز التطبيق...</div>';}
+function offline(){if(ready())return;var d=el();d.setAttribute('data-s','offline');
+d.innerHTML='<img src="/favicon.png" alt="AHO" style="width:80px;height:80px;border-radius:20px"/>'+
+'<div style="font-size:20px;font-weight:800">مفيش اتصال بالإنترنت</div>'+
+'<div style="font-size:15px;color:#475569;max-width:300px;line-height:1.7">اتأكد إن النت شغال، والتطبيق هيفتح لوحده أول ما الاتصال يرجع.</div>'+
+'<button id="aho-retry" style="background:#1D4ED8;color:#fff;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">إعادة المحاولة</button>';
+document.getElementById('aho-retry').onclick=function(){location.reload();};}
+setTimeout(function(){if(navigator.onLine===false)offline();else splash();},1500);
+setTimeout(function(){if(!ready())offline();},45000);
+window.addEventListener('offline',function(){if(!ready())offline();});
+window.addEventListener('online',function(){if(!ready())location.reload();});
+var t=setInterval(function(){if(ready()){clearInterval(t);var d=document.getElementById('aho-boot-fail');if(d)d.remove();}},300);
 })();`;
 
 function RootShell({ children }: { children: ReactNode }) {
