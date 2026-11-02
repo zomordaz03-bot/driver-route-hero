@@ -6,13 +6,13 @@ const config: CapacitorConfig = {
   appId: "com.aho.driver",
   appName: "AHO Driver",
   webDir: "capacitor-web",
-  backgroundColor: "#1D4ED8",
+  backgroundColor: "#FFFFFF",
   // التطبيق SSR — الـ WebView يحمّل النسخة المنشورة مباشرة.
   server: {
     url: "https://server-driver.aho-server.online",
     cleartext: false,
     // Keep our own pages and security checks inside the app so Chrome never opens on launch.
-    allowNavigation: ["server-driver.aho-server.online", "*.aho-server.online", "challenges.cloudflare.com", "*.lovable.app"],
+    allowNavigation: ["server-driver.aho-server.online", "*.aho-server.online", "challenges.cloudflare.com"],
   },
   appendUserAgent: "AHODriverApp",
   android: {
@@ -24,7 +24,7 @@ const config: CapacitorConfig = {
     },
     SplashScreen: {
       launchAutoHide: true,
-      backgroundColor: "#1D4ED8",
+      backgroundColor: "#FFFFFF",
       androidSplashResourceName: "splash",
       showSpinner: false,
     },
