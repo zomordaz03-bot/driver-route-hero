@@ -9,6 +9,8 @@ export function BrowserGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "allowed" | "blocked">("checking");
 
   useEffect(() => {
+    (window as unknown as { __AHO_READY?: boolean }).__AHO_READY = true;
+    document.getElementById("aho-boot-fail")?.remove();
     const w = window as unknown as {
       Capacitor?: { isNativePlatform?: () => boolean };
       ReactNativeWebView?: unknown;

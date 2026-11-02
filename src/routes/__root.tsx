@@ -120,6 +120,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Plain ES5 so it runs even on outdated Android WebViews where the app bundle fails.
+// If the app hasn't started within 12s, show a visible retry screen instead of a blank one.
+const BOOT_WATCHDOG = `(function(){
+function show(){
+if(window.__AHO_READY||document.getElementById('aho-boot-fail'))return;
+var d=document.createElement('div');d.id='aho-boot-fail';
+d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:#1D4ED8;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:Cairo,sans-serif');
+d.innerHTML='<div style="font-size:22px;font-weight:800">التطبيق مش قادر يفتح</div>'+
+'<div style="font-size:15px;max-width:320px;line-height:1.7">اتأكد إن النت شغال، ولو المشكلة فضلت حدّث «Android System WebView» و«Google Chrome» من Google Play.</div>'+
+'<button id="aho-retry" style="background:#fff;color:#1D4ED8;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">إعادة المحاولة</button>'+
+'<a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="color:#fff;text-decoration:underline;font-size:14px">تحديث Android System WebView</a>';
+document.body.appendChild(d);
+document.getElementById('aho-retry').onclick=function(){location.reload();};
+}
+setTimeout(show,12000);
+})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
@@ -128,6 +145,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_WATCHDOG }} />
         <Scripts />
       </body>
     </html>
