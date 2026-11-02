@@ -12,4 +12,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // Transpile modern syntax so the app also boots on older Android System WebView versions.
+    build: { target: ["es2019", "chrome70", "safari13"] },
+  },
 });
