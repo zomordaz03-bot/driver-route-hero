@@ -2,7 +2,7 @@
  * خطة التقسيم الجغرافي لمحافظة الدقهلية (Hubs & Zones Plan)
  * المصدر: Dakahlia_Hubs_Zones_Delivery_Plan.xlsx
  *
- * 19 منطقة تشغيل مقسمة على 7 هابات إقليمية.
+ * مرحلة التشغيل الحالية: الجمالية والمنزلة فقط.
  * كل هاب يخدم نطاق 15 كم — العجلة داخل نطاق 2 كم.
  * أعلى من 25 كم: تحويل الطلب للهاب التالي.
  */
@@ -25,51 +25,11 @@ export interface RegionalHub {
 }
 
 export const DAKAHLIA_HUBS: readonly RegionalHub[] = [
-  {
-    id: "mansoura",
-    name: "المنصورة",
-    zones: ["المنصورة", "طلخا", "محلة دمنة"],
-    radiusKm: [0, 15],
-  },
-  {
-    id: "belqas",
-    name: "بلقاس",
-    zones: ["بلقاس", "جمصة", "نبروه", "شربين"],
-    radiusKm: [20, 30],
-  },
-  {
-    id: "aga",
-    name: "أجا",
-    zones: ["أجا", "السنبلاوين", "تمي الأمديد"],
-    radiusKm: [20, 30],
-  },
-  {
-    id: "meet-ghamr",
-    name: "ميت غمر",
-    zones: ["ميت غمر", "بني عبيد"],
-    radiusKm: [20, 30],
-  },
-  {
-    id: "dekernes",
-    name: "دكرنس",
-    zones: ["دكرنس", "شربين"],
-    radiusKm: [15, 25],
-  },
-  {
-    id: "minyet-el-nasr",
-    name: "منية النصر",
-    zones: ["منية النصر", "ميت سلسيل", "الجمالية", "الكردي"],
-    radiusKm: [15, 25],
-  },
-  {
-    id: "el-manzala",
-    name: "المنزلة",
-    zones: ["المنزلة", "المطرية"],
-    radiusKm: [10, 20],
-  },
+  { id: "el-gamaliya", name: "الجمالية", zones: ["الجمالية"], radiusKm: [0, 15] },
+  { id: "el-manzala", name: "المنزلة", zones: ["المنزلة"], radiusKm: [10, 20] },
 ];
 
-/** كل مناطق التشغيل الـ19 كقائمة مسطحة */
+/** مناطق التشغيل الحالية كقائمة مسطحة */
 export const ALL_ZONES: readonly string[] = DAKAHLIA_HUBS.flatMap((h) => h.zones);
 
 /** الهاب المسؤول عن منطقة معينة */

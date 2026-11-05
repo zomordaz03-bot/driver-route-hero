@@ -2,10 +2,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/i18n-provider";
-import { campaignArtwork } from "./campaign-artwork";
+import { getCampaigns } from "./campaign-config";
+import { useDriverConfig } from "@/features/config/use-driver-config";
 
 export function CampaignGallery() {
   const { locale } = useI18n();
+  useDriverConfig();
+  const campaignArtwork = getCampaigns();
   const [selected, setSelected] = useState<number | null>(null);
   const artwork = selected === null ? undefined : campaignArtwork[selected];
 
@@ -15,10 +18,10 @@ export function CampaignGallery() {
       <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
         {campaignArtwork.map((item, index) => (
           <Button
-            key={item.url}
+            key={item.id}
             variant="ghost"
             className="h-auto w-36 shrink-0 snap-start overflow-hidden rounded-lg p-0 sm:w-44"
-            aria-label={item.alt}
+            aria-label={locale === "en" ? item.altEn ?? item.alt : item.alt}
             onClick={() => setSelected(index)}
           >
             <img src={item.url} alt={item.alt} width={768} height={1366} className="block h-auto w-full" loading="lazy" />

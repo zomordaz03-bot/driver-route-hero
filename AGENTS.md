@@ -27,3 +27,6 @@
 - All email account creation/login calls request the mobile bearer flow; normalize nested and top-level tokens and replace base tokens after rider upgrade so no cookie-only or simulated session substitutes for real authentication.
 - All native shells (Capacitor Android/iOS and Expo mobile/) load the published site URL so every store build matches the latest publish; never re-implement screens natively.
 - Native shells must keep every app host (custom domain and *.lovable.app) on their in-app allowlist, because hosting redirects between them and any unlisted redirect target opens an external browser.
+- Keep legal navigation in local routes with sandboxed approved-document frames, preventing policy links from launching external browser windows.
+- Consume dashboard-owned campaigns and compensation through the existing rider config, with shared reactive subscriptions; never give drivers administrative editing controls or fake server confirmations.
+- Separate operational-hub filtering from nationwide registration geography; preserve live server identifiers and do not infer a rider assignment from an unrelated address.

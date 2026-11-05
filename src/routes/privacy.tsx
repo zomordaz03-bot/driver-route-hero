@@ -1,5 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { DRIVER_PRIVACY_URL } from "@/lib/legal-links";
+import { LegalPage } from "@/components/common/legal-page";
+import { useBi } from "@/i18n/bilingual";
 
 // The driver privacy policy lives on the AHO website. This in-app path only
 // exists so older links (store listings, bookmarks, cached builds) still land
@@ -23,7 +25,6 @@ export const Route = createFileRoute("/privacy")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  beforeLoad: () => {
-    throw redirect({ href: DRIVER_PRIVACY_URL, statusCode: 302 });
-  },
+  component: PrivacyPage,
 });
+function PrivacyPage() { const bi = useBi(); return <LegalPage url={DRIVER_PRIVACY_URL} title={bi("سياسة الخصوصية", "Privacy policy")} />; }

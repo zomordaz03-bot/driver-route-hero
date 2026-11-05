@@ -18,7 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listRiderVerifications } from "@/data/api/admin-api";
 import { isDemoMode } from "@/features/demo/demo-account";
 import { AppShell } from "@/components/layout/app-shell";
-import { DRIVER_PRIVACY_URL, DRIVER_TERMS_URL } from "@/lib/legal-links";
+import { operationalCity } from "@/data/operational-hubs";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AvailabilityBadge } from "@/components/common/status-badge";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function ProfilePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const bi = useBi();
   // The review desk only shows for accounts the backend recognises as operators.
   // Demo mode has no backend, so skip the probe instead of logging a 404.
@@ -93,21 +93,17 @@ function ProfilePage() {
 
       <nav className="mt-6 divide-y divide-border">
         <ListRow to="/profile/edit" label={bi("الحساب", "Account")} hint={email || maskValue(driver?.phone ?? "")} />
-        <ListRow to="/verification" label={bi("المركبات", "Vehicles")} hint={driver?.vehicle || bi("غير محدد", "Not set")} />
-        <ListRow to="/verification" label={bi("بيانات البطاقة الشخصية", "National ID information")} />
-        <ListRow to="/verification" label={bi("معلومات رخصة المركبة", "Vehicle license information")} />
-        <ListRow to="/verification" label={bi("معلومات رخصة القيادة", "Driving license information")} />
-        <ListRow to="/verification" label={bi("مستندات أخرى", "Other documents")} hint={driver?.documentsVerified ? t("profile.verified") : t("verify.pending")} />
+        <ListRow to="/verification" label={bi("المركبة والمستندات", "Vehicle & documents")} hint={driver?.documentsVerified ? t("profile.verified") : t("verify.pending")} />
         <ListRow to="/security" label={bi("الأمان وكلمة المرور", "Security")} />
         <ListRow to="/history" label={t("orders.history")} />
         <ListRow to="/support" label={t("support.title")} />
-        <ExternalListRow href={DRIVER_PRIVACY_URL} label={bi("سياسة الخصوصية", "Privacy policy")} icon={<ShieldCheck className="size-5 text-primary" />} />
-        <ExternalListRow href={DRIVER_TERMS_URL} label={bi("شروط الاستخدام", "Terms of service")} icon={<Scale className="size-5 text-primary" />} />
+        <ListRow to="/privacy" label={bi("سياسة الخصوصية", "Privacy policy")} />
+        <ListRow to="/terms" label={bi("شروط الاستخدام", "Terms of service")} />
         {isOperator ? <ListRow to="/admin/verification" label={bi("مراجعة التوثيق", "Verification review")} /> : null}
         <div className="flex items-center justify-between py-4 text-sm">
           <span className="text-muted-foreground">{t("auth.city")} · {t("profile.joined")}</span>
           <span className="font-semibold">
-            {driver?.city ?? "—"} · {driver ? new Date(driver.joinedAt).toLocaleDateString("ar-EG") : "—"}
+            {operationalCity(driver?.city) ?? bi("لم تحدد الإدارة مدينة التشغيل", "Operating city not assigned")} · {driver ? new Date(driver.joinedAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"}
           </span>
         </div>
       </nav>
@@ -174,30 +170,12 @@ function Tile({
   );
 }
 
-function ExternalListRow({
-  href,
-  label,
-  icon,
-}: {
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-4">
-      <span className="text-primary">{icon}</span>
-      <span className="flex-1 text-base font-bold">{label}</span>
-      <ChevronLeft className="size-5 text-muted-foreground" />
-    </a>
-  );
-}
-
 function ListRow({
   to,
   label,
   hint,
 }: {
-  to: "/profile/edit" | "/verification" | "/security" | "/history" | "/support" | "/admin/verification";
+  to: "/profile/edit" | "/verification" | "/security" | "/history" | "/support" | "/admin/verification" | "/privacy" | "/terms";
   label: string;
   hint?: string | undefined;
 }) {

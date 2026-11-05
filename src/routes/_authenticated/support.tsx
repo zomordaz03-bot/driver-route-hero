@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LifeBuoy, MessageCircle, Phone, Store, User, Wrench } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -15,7 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Section, Surface } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
-import { createTicket, listTickets, type TicketCategory } from "@/data/support-tickets";
+import type { TicketCategory } from "@/data/support-tickets";
+import { createSupportTicket, listSupportTickets } from "@/data/api/rider-api";
+import { DRIVER_SUPPORT_TEL } from "@/lib/support-contact";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const faqs = [
   {
@@ -48,7 +52,19 @@ function SupportPage() {
   const [orderCode, setOrderCode] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [tickets, setTickets] = useState(() => listTickets());
+  const [chatOpen, setChatOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const ticketQuery = useQuery({ queryKey: ["support", "tickets"], queryFn: listSupportTickets, refetchInterval: 15_000, retry: false });
+  const tickets = ticketQuery.data ?? [];
+  const send = useMutation({
+    mutationFn: async () => {
+      const result = await createSupportTicket({ category, subject: subject.trim() || bi("محادثة مع الدعم", "Support conversation"), message: message.trim(), ...(orderCode.trim() ? { orderId: orderCode.trim() } : {}) });
+      if (!result) throw new Error(bi("خدمة رسائل الدعم لم تتفعل على السيرفر بعد. تواصل معنا بالاتصال.", "Support messaging is not enabled on the server yet. Please call us."));
+      return result;
+    },
+    onSuccess: () => { setSubject(""); setMessage(""); setOrderCode(""); void queryClient.invalidateQueries({ queryKey: ["support", "tickets"] }); toast.success(t("support.sent")); },
+    onError: error => toast.error(error.message),
+  });
 
   const categories: { value: TicketCategory; label: string; icon: React.ReactNode }[] = [
     { value: "customer", label: bi("مشكلة عميل", "Customer issue"), icon: <User className="size-4" /> },
@@ -57,19 +73,7 @@ function SupportPage() {
     { value: "payment", label: bi("مشكلة مالية", "Payment"), icon: <LifeBuoy className="size-4" /> },
   ];
 
-  const submit = () => {
-    createTicket({
-      category,
-      subject: subject.trim(),
-      message: message.trim(),
-      ...(orderCode.trim() ? { orderCode: orderCode.trim() } : {}),
-    });
-    setTickets(listTickets());
-    setSubject("");
-    setMessage("");
-    setOrderCode("");
-    toast.success(t("support.sent"));
-  };
+  const submit = () => send.mutate();
 
   return (
     <AppShell title={t("support.title")} showBack>
@@ -85,18 +89,28 @@ function SupportPage() {
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button asChild className="h-11">
-          <a href="tel:16000">
+          <a href={DRIVER_SUPPORT_TEL}>
             <Phone className="size-4" />
             {t("support.call")}
           </a>
         </Button>
-        <Button asChild variant="outline" className="h-11">
-          <a href="https://wa.me/201000000000" target="_blank" rel="noreferrer">
+        <Button variant="outline" className="h-11" onClick={() => setChatOpen(true)}>
             <MessageCircle className="size-4" />
             {t("support.chat")}
-          </a>
         </Button>
       </div>
+      <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+        <DialogContent className="app-dialog max-w-md" aria-describedby={undefined}>
+          <DialogTitle>{bi("محادثة الدعم", "Support conversation")}</DialogTitle>
+          <div className="max-h-[45dvh] space-y-3 overflow-y-auto" aria-live="polite">
+            {ticketQuery.isError ? <p role="alert">{bi("تعذر تحميل المحادثات", "Unable to load conversations")}</p> : null}
+            {ticketQuery.data === null ? <p>{bi("خدمة الرسائل غير متاحة حاليًا. يمكنك الاتصال بالدعم.", "Messaging is currently unavailable. You can call support.")}</p> : null}
+            {tickets.map((ticket, index) => <div key={String(ticket["id"] ?? ticket["_id"] ?? index)} className="border-s-2 border-primary ps-3"><p className="text-sm">{String(ticket["message"] ?? "")}</p>{typeof ticket["reply"] === "string" ? <p className="mt-2 rounded-lg bg-accent p-3 text-sm">{ticket["reply"]}</p> : null}</div>)}
+          </div>
+          <Textarea value={message} onChange={e => setMessage(e.target.value)} placeholder={t("support.message")} />
+          <Button onClick={submit} disabled={!message.trim() || send.isPending}>{send.isPending ? t("common.loading") : t("common.send")}</Button>
+        </DialogContent>
+      </Dialog>
 
       <Section title={t("support.helpCenter")}>
         <p className="-mt-1 mb-1 text-xs text-muted-foreground">{t("support.faqDesc")}</p>
@@ -149,7 +163,7 @@ function SupportPage() {
           />
           <Button
             className="h-11 w-full"
-            disabled={subject.trim() === "" || message.trim() === ""}
+            disabled={subject.trim() === "" || message.trim() === "" || send.isPending}
             onClick={submit}
           >
             {t("common.send")}
@@ -160,22 +174,22 @@ function SupportPage() {
       {tickets.length ? (
         <Section title={bi("بلاغاتي", "My tickets")}>
           <Surface className="divide-y divide-border p-0">
-            {tickets.map((ticket) => (
-              <div key={ticket.id} className="px-4 py-3">
+            {tickets.map((ticket, index) => (
+              <div key={String(ticket["id"] ?? ticket["_id"] ?? index)} className="px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-bold">{ticket.subject}</p>
+                  <p className="truncate text-sm font-bold">{String(ticket["subject"] ?? "")}</p>
                   <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
-                    {ticket.status === "open"
+                    {ticket["status"] === "open"
                       ? bi("مفتوح", "Open")
-                      : ticket.status === "in_review"
+                      : ticket["status"] === "in_review"
                         ? bi("قيد المراجعة", "In review")
                         : bi("تم الحل", "Resolved")}
                   </span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{ticket.message}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{String(ticket["message"] ?? "")}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground" dir="ltr">
-                  {new Date(ticket.createdAt).toLocaleString("ar-EG")}
-                  {ticket.orderCode ? ` · #${ticket.orderCode}` : ""}
+                  {ticket["createdAt"] ? new Date(String(ticket["createdAt"])).toLocaleString("ar-EG") : ""}
+                  {ticket["orderCode"] ? ` · #${String(ticket["orderCode"])}` : ""}
                 </p>
               </div>
             ))}

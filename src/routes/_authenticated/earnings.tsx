@@ -25,7 +25,8 @@ import { settleOrders } from "@/data/dispatch-settlement";
 import { readLedger } from "@/data/earnings-ledger";
 import { payoutCycle } from "@/data/payout-cycle";
 import { listHubTransfers, hubTransfersTotal } from "@/data/hub-transfers";
-import { salaryBreakdown, isSalaryMode, dailyBonus } from "@/data/compensation-mode";
+import { hasSalary, hasOrderEarnings, dailyBonus } from "@/data/compensation-mode";
+import { useDriverConfig } from "@/features/config/use-driver-config";
 import type { EarningsRange } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -83,13 +84,14 @@ function EarningsPage() {
   const cycle = useMemo(() => payoutCycle(), []);
   const transfers = useMemo(() => listHubTransfers(), []);
   const transfersTotal = useMemo(() => hubTransfersTotal(), []);
-  const salaryMode = useMemo(() => isSalaryMode(), []);
-  const salary = useMemo(() => salaryBreakdown(), []);
+  const { compensation, salary } = useDriverConfig();
+  const salaryMode = hasSalary(compensation.model);
+  const orderMode = hasOrderEarnings(compensation.model);
   const bonusToday = dailyBonus(today.data?.deliveries ?? 0);
 
 
   const lifetime =
-    (month.data?.total ?? 0) > 0 ? month.data!.total : (week.data?.total ?? 0);
+    (month.data?.total ?? 0) > 0 ? (month.data?.total ?? 0) : (week.data?.total ?? 0);
 
   return (
     <AppShell title={t("earnings.title")}>
@@ -292,7 +294,6 @@ function EarningsPage() {
                           #{row.orderCode}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {row.hubName ? `هاب ${row.hubName} · ` : ""}
                           {row.released
                             ? "تم رفع الإثباتين — مُفرج عنه"
                             : `استلام: ${row.pickupProof ? "تم" : "بانتظار"} · تسليم: ${row.deliveryProof ? "تم" : "بانتظار"}`}
@@ -313,7 +314,7 @@ function EarningsPage() {
               ) : null}
             </Section>
 
-            {salaryMode ? null : (
+            {!orderMode ? null : (
             <Section title={bi("الصرف الأسبوعي", "Weekly payout")}>
               <Surface>
                 <InfoRow
@@ -340,9 +341,7 @@ function EarningsPage() {
                   {bi("تحويل المستحق إلى حسابي", "Transfer to my account")}
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="mt-2 h-11 w-full">
-                <Link to="/hub-dues">{bi("مستحقات الهاب", "Hub dues")}</Link>
-              </Button>
+
             </Section>
             )}
 
@@ -359,9 +358,7 @@ function EarningsPage() {
                     strong
                   />
                 </Surface>
-                <Button asChild variant="outline" className="mt-3 h-11 w-full">
-                  <Link to="/hub-dues">{bi("توريد النقدية للهاب", "Cash due to hub")}</Link>
-                </Button>
+
               </Section>
             ) : null}
 
@@ -382,7 +379,7 @@ function EarningsPage() {
                           #{tr.orderCode}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          هاب {tr.hubName} · {tr.method} ·{" "}
+                          {tr.method} ·{" "}
                           {new Date(tr.createdAt).toLocaleDateString("ar-EG")}
                         </p>
                       </div>
@@ -395,17 +392,12 @@ function EarningsPage() {
               ) : (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {bi(
-                    "لم يصل أي مبلغ بعد — أكّد استلام الهاب ليُحوَّل مستحقك.",
+                    "لم يصل أي مبلغ بعد.",
                     "Nothing received yet.",
                   )}
                 </p>
               )}
-              <Button asChild variant="outline" className="mt-3 h-11 w-full">
-                <Link to="/rider-summary">{bi("تفاصيل المندوب لكل هاب", "Rider per hub")}</Link>
-              </Button>
-              <Button asChild variant="outline" className="mt-2 h-11 w-full">
-                <Link to="/hubs">{bi("تفاصيل الهابات", "Hub details")}</Link>
-              </Button>
+
             </Section>
 
 

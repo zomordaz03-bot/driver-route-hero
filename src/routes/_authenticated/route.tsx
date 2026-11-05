@@ -27,7 +27,11 @@ function AuthenticatedLayout() {
 
   // الهابات/المناطق ونموذج الأجر مملوكين للباك اند — نزامنهم مرة بعد الدخول.
   useEffect(() => {
-    void syncRemoteConfig();
+    const sync = () => { void syncRemoteConfig(true).catch(() => undefined); };
+    sync();
+    const timer = window.setInterval(sync, 60_000);
+    window.addEventListener("online", sync);
+    return () => { window.clearInterval(timer); window.removeEventListener("online", sync); };
   }, []);
 
   // A notification tapped while signed out parks its target; resume it now.
