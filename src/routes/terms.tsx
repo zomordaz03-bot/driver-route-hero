@@ -1,5 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { DRIVER_TERMS_URL } from "@/lib/legal-links";
+import { LegalPage } from "@/components/common/legal-page";
+import { useBi } from "@/i18n/bilingual";
 
 // The driver terms of service live on the AHO website. This in-app path keeps
 // in-app links, store listings and older cached builds pointing at the
@@ -23,7 +25,6 @@ export const Route = createFileRoute("/terms")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  beforeLoad: () => {
-    throw redirect({ href: DRIVER_TERMS_URL, statusCode: 302 });
-  },
+  component: TermsPage,
 });
+function TermsPage() { const bi = useBi(); return <LegalPage url={DRIVER_TERMS_URL} title={bi("شروط الاستخدام", "Terms of service")} />; }

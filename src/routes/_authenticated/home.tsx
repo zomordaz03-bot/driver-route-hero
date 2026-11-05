@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   History,
   ShieldAlert,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -23,7 +24,9 @@ import { OrderCard } from "@/features/orders/order-card";
 import { Section, Surface } from "@/components/common/section";
 import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 import { CampaignGallery } from "@/features/campaigns/campaign-gallery";
-import { DRIVER_REVIEW_NOTICE, isDriverActivated } from "@/features/session/driver-review-policy";
+import { DRIVER_REVIEW_NOTICE, DRIVER_REVIEW_NOTICE_EN, isDriverActivated } from "@/features/session/driver-review-policy";
+import { AhoLogo } from "@/components/common/aho-logo";
+import { DRIVER_SUPPORT_TEL } from "@/lib/support-contact";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -40,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/home")({
 });
 
 function HomePage() {
-  const { t, formatMoney } = useI18n();
+  const { t, formatMoney, locale } = useI18n();
   const { driver, setAvailability } = useSession();
   const earnings = useEarnings("today");
   const active = useActiveOrder();
@@ -51,6 +54,7 @@ function HomePage() {
 
   return (
     <AppShell title={`${t("home.greeting")} ${driver?.fullName ?? ""}`}>
+      <div className="mb-4 flex items-center justify-between border-b border-primary/20 pb-4"><AhoLogo className="h-14" /><Button asChild variant="outline" className="h-11"><a href={DRIVER_SUPPORT_TEL}><Phone className="size-4" />{t("support.call")}</a></Button></div>
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -85,7 +89,7 @@ function HomePage() {
         </div>
         {locked ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            لا يمكن تغيير حالتك أثناء تنفيذ طلب جارٍ.
+            {locale === "ar" ? "لا يمكن تغيير حالتك أثناء تنفيذ طلب جارٍ." : "Availability cannot change during an active delivery."}
           </p>
         ) : null}
       </section>
@@ -98,7 +102,7 @@ function HomePage() {
           <ShieldAlert className="size-5 shrink-0 text-warning" />
           <span className="flex-1 text-xs">
             <span className="block text-sm font-bold">{t("verify.pending")}</span>
-            <span className="block leading-6 text-muted-foreground">{DRIVER_REVIEW_NOTICE}</span>
+            <span className="block leading-6 text-muted-foreground">{locale === "ar" ? DRIVER_REVIEW_NOTICE : DRIVER_REVIEW_NOTICE_EN}</span>
           </span>
         </Link>
       ) : null}

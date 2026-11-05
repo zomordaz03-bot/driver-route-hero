@@ -1,0 +1,2 @@
+export const DRIVER_SUPPORT_PHONE = "+201286600608";
+export const DRIVER_SUPPORT_TEL = `tel:${DRIVER_SUPPORT_PHONE}`;
