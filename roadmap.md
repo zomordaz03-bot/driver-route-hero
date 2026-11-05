@@ -1,4 +1,10 @@
 # Mobile app experience
+- [ ] Link Resend after the November 5 workspace move (previous connections do not apply).
+- [ ] Consolidate profile document entries into one menu; keep privacy, terms and support chat inside the app; activate home contact.
+- [ ] Make home artwork editable from the dashboard; remove hub details from earnings; retain only Gamaliya and Manzala operational hubs in app and dashboard.
+- [ ] Translate home review notice and side menu into English; correct account city; improve driver icon, main logo and brand colors.
+- [ ] Support dashboard-managed compensation: fixed salary, per-order earnings, or both; verify live dashboard contract.
+- [ ] Review available software-engineering skill instructions and apply relevant guidance.
 - [x] Build signed test APK v1.0.5 (versionCode 6) with driver Firebase config; Gradle release succeeds, signature matches v1.0.3 test APK, archive/published URL/native push plugin verified and 3 Firebase tests pass. Actual phone execution and push receipt remain unverified.
 - [x] Connect Resend fresh after the October 31 workspace move; a test send from noreply@aho-eg.com returned HTTP 200.
 - [x] Link Resend fresh after the 20:41 UTC workspace move; reconnect corrected the account mismatch and sending from aho-eg.com to delivered@resend.dev returned HTTP 200.
