@@ -179,9 +179,9 @@ function SupportPage() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-sm font-bold">{String(ticket["subject"] ?? "")}</p>
                   <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
-                    {ticket.status === "open"
+                    {ticket["status"] === "open"
                       ? bi("مفتوح", "Open")
-                      : ticket.status === "in_review"
+                      : ticket["status"] === "in_review"
                         ? bi("قيد المراجعة", "In review")
                         : bi("تم الحل", "Resolved")}
                   </span>

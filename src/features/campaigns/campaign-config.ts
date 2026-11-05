@@ -1,6 +1,6 @@
 import { localStore } from "@/lib/storage";
 import { campaignArtwork } from "./campaign-artwork";
-export type Campaign = { id: string; url: string; title: string; alt: string; titleEn?: string; altEn?: string };
+export type Campaign = { id: string; url: string; title: string; alt: string; titleEn?: string | undefined; altEn?: string | undefined };
 const KEY = "driver.remote.campaigns";
 export function applyCampaigns(raw: unknown) {
   if (!Array.isArray(raw)) return;

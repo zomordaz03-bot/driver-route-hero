@@ -170,24 +170,6 @@ function Tile({
   );
 }
 
-function ExternalListRow({
-  href,
-  label,
-  icon,
-}: {
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-4">
-      <span className="text-primary">{icon}</span>
-      <span className="flex-1 text-base font-bold">{label}</span>
-      <ChevronLeft className="size-5 text-muted-foreground" />
-    </a>
-  );
-}
-
 function ListRow({
   to,
   label,
