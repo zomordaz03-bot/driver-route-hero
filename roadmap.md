@@ -1,10 +1,13 @@
 # Mobile app experience
-- [ ] Link Resend after the November 5 workspace move (previous connections do not apply).
-- [ ] Consolidate profile document entries into one menu; keep privacy, terms and support chat inside the app; activate home contact.
-- [ ] Make home artwork editable from the dashboard; remove hub details from earnings; retain only Gamaliya and Manzala operational hubs in app and dashboard.
-- [ ] Translate home review notice and side menu into English; correct account city; improve driver icon, main logo and brand colors.
-- [ ] Support dashboard-managed compensation: fixed salary, per-order earnings, or both; verify live dashboard contract.
-- [ ] Review available software-engineering skill instructions and apply relevant guidance.
+- [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
+- [x] Consolidate document menu, local legal screens, in-app support ticket conversation and confirmed home/support telephone link; 28 tests pass, intercepted UI verifies send/read-back and local privacy navigation with no runtime errors.
+- [x] Remove hub details from earnings, limit local/remote operational catalogues to Gamaliya and Manzala, and consume dashboard campaign configuration; external work specified in MD handoff.
+- [x] Translate home review notice and sidebar, show confirmed operational city or unassigned state, add main AHO logo and strengthen shared brand tokens.
+- [x] Support salary, per-order and combined compensation in client configuration and reactive screens; supply MD contract and external dashboard acceptance checks.
+- [x] Activate aho-driver-engineering skill for future relevant requests.
+- [ ] Implement and verify external dashboard campaigns/hubs/compensation and persisted support reply flow — blocked: external programmer must implement supplied MD contract; no live authenticated test session.
+- [ ] Match native driver icon to customer icon — blocked: user will send original customer artwork later.
+- [ ] Verify current changes with a live driver and real Android Back/call behavior — blocked: no authorized live session/device in this sandbox; browser checks used clearly intercepted responses, not production data.
 - [x] Build signed test APK v1.0.5 (versionCode 6) with driver Firebase config; Gradle release succeeds, signature matches v1.0.3 test APK, archive/published URL/native push plugin verified and 3 Firebase tests pass. Actual phone execution and push receipt remain unverified.
 - [x] Connect Resend fresh after the October 31 workspace move; a test send from noreply@aho-eg.com returned HTTP 200.
 - [x] Link Resend fresh after the 20:41 UTC workspace move; reconnect corrected the account mismatch and sending from aho-eg.com to delivered@resend.dev returned HTTP 200.
