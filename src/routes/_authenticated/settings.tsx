@@ -14,7 +14,7 @@ import { notificationService } from "@/features/notifications/notification-servi
 import { useNotificationPreferences } from "@/features/notifications/preferences";
 import type { NotificationPreferences } from "@/features/notifications/preferences";
 import { Link } from "@tanstack/react-router";
-import { salaryBreakdown, getCompensation } from "@/data/compensation-mode";
+import { useDriverConfig } from "@/features/config/use-driver-config";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -36,8 +36,7 @@ function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { prefs, setPreference } = useNotificationPreferences();
   const { formatMoney } = useI18n();
-  const comp = getCompensation();
-  const salary = salaryBreakdown();
+  const { compensation: comp, salary } = useDriverConfig();
 
   const rows: { key: keyof NotificationPreferences; label: string; icon: React.ReactNode }[] = [
     { key: "order_new", label: bi("طلب توصيل جديد", "New delivery request"), icon: <Package className="size-4" /> },
@@ -93,7 +92,7 @@ function SettingsPage() {
           <Row
             label={bi("نظام الأجر", "Model")}
             value={
-              comp.model === "launch"
+              comp.model === "both" ? bi("مرتب ثابت + أرباح الطلبات", "Salary + order earnings") : comp.model === "launch"
                 ? bi("مرتب شهري ثابت", "Fixed monthly salary")
                 : bi("عائد لكل طلب", "Per-order payout")
             }

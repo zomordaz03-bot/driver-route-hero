@@ -12,7 +12,12 @@ import { localStore } from "@/lib/storage";
 const KEY = "driver.compensation.settings";
 const EVENT = "driver:compensation-changed";
 
-export type CompensationModel = "launch" | "perOrder";
+export type CompensationModel = "launch" | "perOrder" | "both";
+export function compensationModel(value: unknown): CompensationModel {
+  return value === "both" || value === "perOrder" ? value : "launch";
+}
+export function hasSalary(model: CompensationModel) { return model === "launch" || model === "both"; }
+export function hasOrderEarnings(model: CompensationModel) { return model === "perOrder" || model === "both"; }
 
 export type CompensationSettings = {
   model: CompensationModel;
@@ -50,7 +55,7 @@ export function getCompensation(): CompensationSettings {
   const saved = localStore.get<Partial<CompensationSettings>>(KEY);
   if (!saved) return DEFAULT_COMPENSATION;
   return {
-    model: saved.model === "perOrder" ? "perOrder" : "launch",
+    model: compensationModel(saved.model),
     monthlySalaryEgp: num(saved.monthlySalaryEgp, DEFAULT_COMPENSATION.monthlySalaryEgp),
     workingDaysPerMonth: num(saved.workingDaysPerMonth, DEFAULT_COMPENSATION.workingDaysPerMonth),
     shiftHours: num(saved.shiftHours, DEFAULT_COMPENSATION.shiftHours),
@@ -132,7 +137,7 @@ export function salaryBreakdown(now: Date = new Date()): SalaryBreakdown {
 /** حافز اليوم بناءً على عدد الطلبات المنفَّذة */
 export function dailyBonus(deliveredToday: number): number {
   const c = getCompensation();
-  if (c.model !== "launch") return 0;
+  if (!hasSalary(c.model)) return 0;
   const extra = Math.max(0, deliveredToday - c.dailyOrdersTarget);
   return round2(extra * c.bonusPerExtraOrderEgp);
 }

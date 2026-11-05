@@ -25,7 +25,8 @@ import { settleOrders } from "@/data/dispatch-settlement";
 import { readLedger } from "@/data/earnings-ledger";
 import { payoutCycle } from "@/data/payout-cycle";
 import { listHubTransfers, hubTransfersTotal } from "@/data/hub-transfers";
-import { salaryBreakdown, isSalaryMode, dailyBonus } from "@/data/compensation-mode";
+import { hasSalary, hasOrderEarnings, dailyBonus } from "@/data/compensation-mode";
+import { useDriverConfig } from "@/features/config/use-driver-config";
 import type { EarningsRange } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -83,8 +84,9 @@ function EarningsPage() {
   const cycle = useMemo(() => payoutCycle(), []);
   const transfers = useMemo(() => listHubTransfers(), []);
   const transfersTotal = useMemo(() => hubTransfersTotal(), []);
-  const salaryMode = useMemo(() => isSalaryMode(), []);
-  const salary = useMemo(() => salaryBreakdown(), []);
+  const { compensation, salary } = useDriverConfig();
+  const salaryMode = hasSalary(compensation.model);
+  const orderMode = hasOrderEarnings(compensation.model);
   const bonusToday = dailyBonus(today.data?.deliveries ?? 0);
 
 
@@ -312,7 +314,7 @@ function EarningsPage() {
               ) : null}
             </Section>
 
-            {salaryMode ? null : (
+            {!orderMode ? null : (
             <Section title={bi("الصرف الأسبوعي", "Weekly payout")}>
               <Surface>
                 <InfoRow

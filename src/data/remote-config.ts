@@ -9,7 +9,9 @@
 import { api, isMissingEndpoint } from "./api/http";
 import { fromPiasters } from "./api/mappers";
 import { localStore } from "@/lib/storage";
-import { setCompensation, type CompensationModel } from "./compensation-mode";
+import { setCompensation, compensationModel, type CompensationModel } from "./compensation-mode";
+import { isOperationalHub } from "./operational-hubs";
+import { applyCampaigns } from "@/features/campaigns/campaign-config";
 
 const HUBS_KEY = "driver.remote.hubs";
 const EVENT = "driver:remote-config-changed";
@@ -74,7 +76,7 @@ export function subscribeRemoteConfig(listener: () => void) {
 
 /** الهابات المزامَنة من الباك اند (فارغة لو لسه ما اتزامنتش) */
 export function getRemoteHubs(): RemoteHub[] {
-  return localStore.get<RemoteHub[]>(HUBS_KEY) ?? [];
+  return (localStore.get<RemoteHub[]>(HUBS_KEY) ?? []).filter(isOperationalHub);
 }
 
 /** بيانات نقطة التوريد لهاب معيّن كما ضبطتها الإدارة على السيرفر */
@@ -162,8 +164,8 @@ export async function fetchHubs(): Promise<RemoteHub[] | null> {
   try {
     const raw = await api<unknown>("/hubs");
     const items = Array.isArray(raw) ? raw : (raw as { items?: unknown[] })?.items;
-    if (!Array.isArray(items) || items.length === 0) return null;
-    const hubs = (items as Record<string, unknown>[]).map(mapHub).filter((h) => h.code);
+    if (!Array.isArray(items)) return null;
+    const hubs = (items as Record<string, unknown>[]).map(mapHub).filter((h) => h.code && isOperationalHub(h));
     localStore.set(HUBS_KEY, hubs);
     notify();
     return hubs;
@@ -178,7 +180,7 @@ export async function fetchCompensation(): Promise<CompensationModel | null> {
   try {
     const raw = await api<Record<string, unknown>>("/rider/compensation");
     if (!raw) return null;
-    const model: CompensationModel = raw["model"] === "perOrder" ? "perOrder" : "launch";
+    const model = compensationModel(raw["model"]);
     const salary = raw["monthlySalaryPiasters"] ?? raw["monthlySalary"];
     const bonus = raw["bonusPerExtraOrderPiasters"] ?? raw["bonusPerExtraOrder"];
     setCompensation({
@@ -215,9 +217,9 @@ async function fetchRiderConfig(): Promise<boolean> {
     const raw = await api<Record<string, unknown>>("/config/rider");
     if (!raw) return false;
     const hubs = Array.isArray(raw["hubs"])
-      ? (raw["hubs"] as Record<string, unknown>[]).map(mapHub).filter((h) => h.code)
+      ? (raw["hubs"] as Record<string, unknown>[]).map(mapHub).filter((h) => h.code && isOperationalHub(h))
       : null;
-    if (hubs && hubs.length > 0) {
+    if (hubs) {
       localStore.set(HUBS_KEY, hubs);
     }
     const tracking = (raw["tracking"] ?? raw) as Record<string, unknown>;
@@ -229,11 +231,17 @@ async function fetchRiderConfig(): Promise<boolean> {
       const salary = compensation["monthlySalaryPiasters"] ?? compensation["monthlySalary"];
       const bonus = compensation["bonusPerExtraOrderPiasters"] ?? compensation["bonusPerExtraOrder"];
       setCompensation({
-        model: compensation["model"] === "perOrder" ? "perOrder" : "launch",
+        model: compensationModel(compensation["model"]),
         ...(salary !== undefined ? { monthlySalaryEgp: fromPiasters(salary) } : {}),
         ...(bonus !== undefined ? { bonusPerExtraOrderEgp: fromPiasters(bonus) } : {}),
+        ...(compensation["workingDaysPerMonth"] !== undefined ? { workingDaysPerMonth: num(compensation["workingDaysPerMonth"], 26) } : {}),
+        ...(compensation["shiftHours"] !== undefined ? { shiftHours: num(compensation["shiftHours"], 9) } : {}),
+        ...(compensation["dailyOrdersTarget"] !== undefined ? { dailyOrdersTarget: num(compensation["dailyOrdersTarget"], 18) } : {}),
+        ...(typeof compensation["freeDeliveryForCustomer"] === "boolean" ? { freeDeliveryForCustomer: compensation["freeDeliveryForCustomer"] } : {}),
+        ...(typeof compensation["offerEndsAt"] === "string" ? { offerEndsAt: compensation["offerEndsAt"] } : {}),
       });
     }
+    applyCampaigns(raw["campaigns"]);
     notify();
     return true;
   } catch (error) {
