@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { localStore, secureStorage, sessionStore } from "@/lib/storage";
 import { clearPendingRegistration } from "@/features/verification/pending-documents";
 
 /**
- * Session hygiene for the driver app: idle expiry, re-auth gating and a
+ * Session hygiene for the driver app: activity tracking, re-auth gating and a
  * single place to wipe sensitive local data on logout/deletion.
  */
 const LAST_ACTIVE_KEY = "driver.security.lastActive";
@@ -11,7 +11,6 @@ const REAUTH_KEY = "driver.security.reauthAt";
 const SENSITIVE_KEY = "driver.security.maskSensitive";
 const DEVICE_KEY = "driver.security.device";
 
-export const IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000; // 12h
 export const REAUTH_WINDOW_MS = 15 * 60 * 1000;
 
 export function touchSession() {
@@ -23,10 +22,8 @@ export function lastActiveAt(): number | null {
 }
 
 export function isSessionExpired(): boolean {
-  const last = lastActiveAt();
-  if (!secureStorage.getToken()) return false;
-  if (last === null) return false;
-  return Date.now() - last > IDLE_TIMEOUT_MS;
+  // Inactivity never revokes sign-in. Only the live auth server can revoke it.
+  return false;
 }
 
 export function markReauthenticated() {
@@ -87,22 +84,15 @@ export function wipeLocalData() {
 
 /** Keeps the idle timestamp fresh while the app is in use. */
 export function useSessionActivity() {
-  const [expired, setExpired] = useState(false);
-
-  const check = useCallback(() => {
-    if (isSessionExpired()) setExpired(true);
-    else touchSession();
-  }, []);
-
   useEffect(() => {
-    check();
-    const timer = window.setInterval(check, 60_000);
-    window.addEventListener("focus", check);
+    touchSession();
+    const timer = window.setInterval(touchSession, 60_000);
+    window.addEventListener("focus", touchSession);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("focus", check);
+      window.removeEventListener("focus", touchSession);
     };
-  }, [check]);
+  }, []);
 
-  return expired;
+  return false;
 }

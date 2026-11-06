@@ -116,9 +116,11 @@ async function doRefresh(): Promise<boolean> {
     if (res.status === 401 || res.status === 403) clearTokens();
     return false;
   }
-  const body = (await res.json().catch(() => null)) as Envelope<AuthTokens> | null;
-  if (body?.data?.accessToken) {
-    setTokens({ ...body.data, refreshToken: body.data.refreshToken ?? refreshToken });
+  const body = (await res.json().catch(() => null)) as (Envelope<AuthTokens & { tokens?: AuthTokens }> & AuthTokens & { tokens?: AuthTokens }) | null;
+  const data = body?.data ?? body;
+  const tokens = { ...data, ...data?.tokens };
+  if (tokens.accessToken) {
+    setTokens({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken ?? refreshToken });
     return true;
   }
   return false;
@@ -204,7 +206,8 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
   if (!res.ok) {
     const nested = (body as { error?: { code?: string; message?: string } } | null)?.error;
     const code = body?.code ?? nested?.code ?? null;
-    if (code === "SESSION_EXPIRED") clearTokens();
+    // An expired access token is not a revoked refresh token. Retain the
+    // session for a later renewal if the network or auth service is unavailable.
     if (code === "REAUTH_REQUIRED") clearReauthToken();
     throw new ApiError(
       INTEGRATION_MESSAGES[code ?? ""] ||
