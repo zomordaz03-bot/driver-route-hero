@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Connect Resend fresh after the November 6 workspace move; previous workspace links are not assumed valid.
 - [ ] Preserve sign-in across days/reopen, clarify registration failures, remove broad Dakahlia operation claims and enforce dashboard-open green delivery areas with closed areas red; verify tests/UI and document external server requirements.
 - [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
 - [x] Consolidate document menu, local legal screens, in-app support ticket conversation and confirmed home/support telephone link; 28 tests pass, intercepted UI verifies send/read-back and local privacy navigation with no runtime errors.
