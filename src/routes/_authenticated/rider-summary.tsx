@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/rider-summary")({
       { title: "تفاصيل المندوب لكل هاب — مندوب أهو" },
       {
         name: "description",
-        content: "عدد الطلبات والمسافة والسعر والربح والمستحق لكل هاب في الدقهلية.",
+        content: "عدد الطلبات والمسافة والسعر والربح والمستحق في الجمالية والمنزلة.",
       },
       { property: "og:title", content: "تفاصيل المندوب لكل هاب — مندوب أهو" },
       { property: "og:description", content: "ملخص أداء المندوب وأرباحه لكل هاب." },

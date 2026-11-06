@@ -18,6 +18,8 @@ import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
 import { allowedUnderCashBlock } from "@/features/wallet/cash-limit";
 import { useCashBlock } from "@/features/wallet/use-cash-block";
 import { DRIVER_REVIEW_NOTICE, isDriverActivated } from "@/features/session/driver-review-policy";
+import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
+import { orderIsDeliverable } from "@/data/delivery-coverage";
 
 export const Route = createFileRoute("/_authenticated/orders/available")({
   head: () => ({
@@ -42,8 +44,9 @@ function AvailableOrdersPage() {
   const { accept, reject } = useOrderActions();
 
   const cash = useCashBlock();
+  const coverage = useDeliveryCoverage();
   const orders = query.data?.pages.flatMap((p) => p.items)
-    .filter((order) => isOpenOffer(order) && allowedUnderCashBlock(order, cash.blocked)) ?? [];
+    .filter((order) => isOpenOffer(order) && orderIsDeliverable(order, coverage) && allowedUnderCashBlock(order, cash.blocked)) ?? [];
   const [request, setRequest] = useState<Order | null>(null);
   const busy = accept.isPending || reject.isPending;
 

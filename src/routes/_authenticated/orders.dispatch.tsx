@@ -37,6 +37,8 @@ import {
   type FaceVerification,
 } from "@/features/verification/face-verification";
 import { attachOrderVerification } from "@/data/api/rider-api";
+import { orderIsDeliverable } from "@/data/delivery-coverage";
+import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
 
 export const Route = createFileRoute("/_authenticated/orders/dispatch")({
   head: () => ({
@@ -44,7 +46,7 @@ export const Route = createFileRoute("/_authenticated/orders/dispatch")({
       { title: "التوزيع التلقائي للطلبات — مندوب أهو" },
       {
         name: "description",
-        content: "توزيع الطلبات المتاحة على هابات الدقهلية حسب النطاق والمسافة والسعر.",
+        content: "طلبات المناطق المفتوحة من الإدارة في الجمالية والمنزلة فقط.",
       },
       { property: "og:title", content: "التوزيع التلقائي للطلبات — مندوب أهو" },
       { property: "og:description", content: "طلبات كل هاب مرتبة حسب النطاق A/B/C/D." },
@@ -83,7 +85,8 @@ function useFaceVerification(): FaceVerification | null {
 function DispatchPage() {
   const { formatMoney } = useI18n();
   const query = useAvailableOrders();
-  const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const coverage = useDeliveryCoverage();
+  const orders = query.data?.pages.flatMap((p) => p.items).filter(o => orderIsDeliverable(o, coverage)) ?? [];
   const groups = groupOrdersByHub(orders);
   const assignments = useAssignments();
   const face = useFaceVerification();
@@ -178,6 +181,10 @@ function DispatchRow({
   const pricing = priceForHub(order, hub);
 
   const confirm = () => {
+    if (!orderIsDeliverable(order)) {
+      toast.error("الطلب خارج المناطق المفتوحة للتوصيل من الإدارة");
+      return;
+    }
     if (!driver) {
       toast.error("لا يوجد مندوب محجوز لهذا الطلب");
       return;
