@@ -6,6 +6,8 @@ import { fetchRoute, type RoutePath } from "@/features/navigation/geo";
 import { getMapToken } from "@/features/navigation/map-token.functions";
 import { api } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
+import { coverageGeoJSON } from "@/data/delivery-coverage";
+import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
 
 /**
  * Browser-only interactive delivery map (Mapbox GL).
@@ -89,6 +91,7 @@ export default function DeliveryMap({
   onRoute,
 }: DeliveryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const coverage = useDeliveryCoverage();
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
   const fittedRef = useRef(false);
@@ -120,6 +123,22 @@ export default function DeliveryMap({
     });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
     map.on("load", () => {
+      const css = getComputedStyle(document.documentElement);
+      const color = (name: string) => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return css.getPropertyValue(name).trim();
+        ctx.fillStyle = css.getPropertyValue(name).trim();
+        return ctx.fillStyle;
+      };
+      const closed = color("--destructive");
+      const open = color("--success");
+      map.addSource("closed-territory", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]] } } });
+      map.addLayer({ id: "closed-territory", type: "fill", source: "closed-territory", paint: { "fill-color": closed, "fill-opacity": 0.16 } });
+      map.addSource("delivery-coverage", { type: "geojson", data: coverageGeoJSON() });
+      map.addLayer({ id: "open-coverage", type: "fill", source: "delivery-coverage", filter: ["==", ["get", "open"], true], paint: { "fill-color": open, "fill-opacity": 0.45 } });
+      map.addLayer({ id: "closed-coverage", type: "fill", source: "delivery-coverage", filter: ["==", ["get", "open"], false], paint: { "fill-color": closed, "fill-opacity": 0.45 } });
+      map.addLayer({ id: "coverage-outline", type: "line", source: "delivery-coverage", paint: { "line-color": ["case", ["get", "open"], open, closed], "line-width": 2 } });
       map.addSource("route", {
         type: "geojson",
         data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
@@ -149,6 +168,13 @@ export default function DeliveryMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const source = map.getSource("delivery-coverage") as mapboxgl.GeoJSONSource | undefined;
+    source?.setData(coverageGeoJSON(coverage));
+  }, [ready, coverage]);
 
   const waypoints = useMemo(() => {
     const points: GeoPoint[] = [];
@@ -221,5 +247,5 @@ export default function DeliveryMap({
     map.easeTo({ center: [driver.lng, driver.lat], duration: 800 });
   }, [ready, followDriver, driver]);
 
-  return <div ref={containerRef} className="h-full w-full" />;
+  return <div className="relative h-full w-full"><div ref={containerRef} className="h-full w-full" /><div className="absolute bottom-3 start-3 flex flex-wrap gap-3 rounded-md border border-border bg-background/95 px-3 py-2 text-xs text-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />مفتوح للتوصيل</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />خارج الخدمة</span></div></div>;
 }

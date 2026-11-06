@@ -38,9 +38,9 @@ export const Route = createFileRoute("/register")({
     typeof search["phone"] === "string" && search["phone"] ? { phone: search["phone"] } : {},
   head: () => ({
     meta: [
-      { title: "الدخول إلى حسابك — مندوب أهو" },
+      { title: "إنشاء حساب مندوب — أهو" },
       { name: "description", content: "انضم كمندوب توصيل وابدأ استقبال الطلبات في مدينتك." },
-      { property: "og:title", content: "الدخول إلى حسابك — مندوب أهو" },
+      { property: "og:title", content: "إنشاء حساب مندوب — أهو" },
       { property: "og:description", content: "سجّل بياناتك وابدأ العمل كمندوب توصيل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -127,7 +127,8 @@ function RegisterPage() {
       const next = registrationServerErrors(error);
       if (Object.keys(next).length) setOtp(null);
       showErrors(next);
-      setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : toAppError(error).code === "validation" ? "خدمة التسجيل رفضت الطلب من غير ما تحدد الخانة أو السبب. بياناتك محفوظة هنا؛ جرّب تاني، ولو تكرر الرفض تواصل مع الدعم." : toAppError(error).message);
+      const appError = toAppError(error);
+      setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : `${appError.message} — بياناتك لسه موجودة هنا؛ جرّب تاني، ولو المشكلة اتكررت تواصل مع الدعم.`);
     },
   });
 

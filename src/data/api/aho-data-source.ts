@@ -1,4 +1,6 @@
 import { AppError } from "./client";
+import { orderIsDeliverable } from "../delivery-coverage";
+import { syncRemoteConfig } from "../remote-config";
 import { requireDriverActivation } from "@/features/session/driver-review-policy";
 import { resolveRegistrationZone, type ServiceZone } from "@/features/session/registration-zone";
 import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
@@ -484,13 +486,13 @@ export const ahoDataSource: DataSource = {
     async listAvailable(cursor = 0) {
       if ((await currentUser()).documentsVerified !== true) return { items: [], nextCursor: null };
       const canonical = await listCanonical("available", cursor);
-      if (canonical) return canonical;
+      if (canonical) return { ...canonical, items: canonical.items.filter(order => orderIsDeliverable(order)) };
       const page = await listOrders("pending", cursor);
-      if (page) return page;
+      if (page) return { ...page, items: page.items.filter(order => orderIsDeliverable(order)) };
       if (getAvailability() === "offline") return { items: [], nextCursor: null };
       const orders = await fetchOrders();
       return paginate(
-        orders.filter((order) => order.status === "pending" || order.status === "offered"),
+        orders.filter((order) => (order.status === "pending" || order.status === "offered") && orderIsDeliverable(order)),
         cursor,
       );
     },
@@ -521,6 +523,9 @@ export const ahoDataSource: DataSource = {
     },
     async accept(id: string) {
       requireDriverActivation(await currentUser());
+      await syncRemoteConfig(true);
+      const offered = await ahoDataSource.orders.getById(id);
+      if (!orderIsDeliverable(offered)) throw new AppError("الاستلام أو التسليم خارج المناطق المفتوحة من الإدارة في الجمالية والمنزلة", "validation");
       try {
         const raw = await api<RawOrder>(`/rider/orders/${id}/accept`, {
           method: "POST",

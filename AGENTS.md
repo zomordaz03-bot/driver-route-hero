@@ -30,3 +30,5 @@
 - Keep legal navigation in local routes with sandboxed approved-document frames, preventing policy links from launching external browser windows.
 - Consume dashboard-owned campaigns and compensation through the existing rider config, with shared reactive subscriptions; never give drivers administrative editing controls or fake server confirmations.
 - Separate operational-hub filtering from nationwide registration geography; preserve live server identifiers and do not infer a rider assignment from an unrelated address.
+- Keep activity tracking separate from sign-in expiry; preserve credentials on transient renewal failure and honor explicit server revocation.
+- Use one dashboard coverage policy for map layers and new-order eligibility; only explicit fresh hub/zone permissions with server GeoJSON boundaries authorize both pickup and drop-off, because local radii are not administrative permission.
