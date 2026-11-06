@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Preserve sign-in across days/reopen, clarify registration failures, remove broad Dakahlia operation claims and enforce dashboard-open green delivery areas with closed areas red; verify tests/UI and document external server requirements.
 - [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
 - [x] Consolidate document menu, local legal screens, in-app support ticket conversation and confirmed home/support telephone link; 28 tests pass, intercepted UI verifies send/read-back and local privacy navigation with no runtime errors.
 - [x] Remove hub details from earnings, limit local/remote operational catalogues to Gamaliya and Manzala, and consume dashboard campaign configuration; external work specified in MD handoff.
