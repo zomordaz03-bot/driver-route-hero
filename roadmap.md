@@ -1,6 +1,6 @@
 # Mobile app experience
-- [ ] Connect Resend fresh after the November 6 workspace move; previous workspace links are not assumed valid.
-- [ ] Preserve sign-in across days/reopen, clarify registration failures, remove broad Dakahlia operation claims and enforce dashboard-open green delivery areas with closed areas red; verify tests/UI and document external server requirements.
+- [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
+- [x] Preserve sign-in across days/reopen (removed 12h idle logout; refresh keeps tokens on 5xx/network), clarify registration failures, remove broad Dakahlia claims, enforce dashboard-open green/red coverage; 40 tests pass, intercepted browser run confirms 7-day reopen stays on home and Mansoura stays closed. External server must support long refresh sessions and zone geometry contract (handoff MD v2).
 - [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
 - [x] Consolidate document menu, local legal screens, in-app support ticket conversation and confirmed home/support telephone link; 28 tests pass, intercepted UI verifies send/read-back and local privacy navigation with no runtime errors.
 - [x] Remove hub details from earnings, limit local/remote operational catalogues to Gamaliya and Manzala, and consume dashboard campaign configuration; external work specified in MD handoff.
