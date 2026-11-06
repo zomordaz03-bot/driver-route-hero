@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
         content: "تقرير الطلبات المُسلَّمة حسب الهاب والنطاق مع زمن التسليم وسعر الطلب.",
       },
       { property: "og:title", content: "تقارير التوصيل — مندوب أهو" },
-      { property: "og:description", content: "أداء التوصيل لكل هاب ونطاق في الدقهلية." },
+      { property: "og:description", content: "أداء التوصيل في مناطق الجمالية والمنزلة المفتوحة من الإدارة." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

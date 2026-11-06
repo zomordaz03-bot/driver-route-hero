@@ -12,6 +12,7 @@ import { localStore } from "@/lib/storage";
 import { setCompensation, compensationModel, type CompensationModel } from "./compensation-mode";
 import { isOperationalHub } from "./operational-hubs";
 import { applyCampaigns } from "@/features/campaigns/campaign-config";
+import { applyDeliveryCoverage } from "./delivery-coverage";
 
 const HUBS_KEY = "driver.remote.hubs";
 const EVENT = "driver:remote-config-changed";
@@ -165,6 +166,7 @@ export async function fetchHubs(): Promise<RemoteHub[] | null> {
     const raw = await api<unknown>("/hubs");
     const items = Array.isArray(raw) ? raw : (raw as { items?: unknown[] })?.items;
     if (!Array.isArray(items)) return null;
+    applyDeliveryCoverage(items);
     const hubs = (items as Record<string, unknown>[]).map(mapHub).filter((h) => h.code && isOperationalHub(h));
     localStore.set(HUBS_KEY, hubs);
     notify();
@@ -216,6 +218,7 @@ async function fetchRiderConfig(): Promise<boolean> {
   try {
     const raw = await api<Record<string, unknown>>("/config/rider");
     if (!raw) return false;
+    applyDeliveryCoverage(raw["hubs"]);
     const hubs = Array.isArray(raw["hubs"])
       ? (raw["hubs"] as Record<string, unknown>[]).map(mapHub).filter((h) => h.code && isOperationalHub(h))
       : null;

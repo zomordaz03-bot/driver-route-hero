@@ -5,6 +5,8 @@ import { useSession } from "@/features/session/session-context";
 import { canReceiveOffers, isOpenOffer } from "./offer-policy";
 import { allowedUnderCashBlock } from "@/features/wallet/cash-limit";
 import { useCashBlock } from "@/features/wallet/use-cash-block";
+import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
+import { orderIsDeliverable } from "@/data/delivery-coverage";
 
 /**
  * Non-blocking alert across every signed-in screen: tells the driver how many
@@ -16,10 +18,11 @@ export function IncomingOrderOffer() {
   const active = useActiveOrder();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const cash = useCashBlock();
+  const coverage = useDeliveryCoverage();
   const eligible = canReceiveOffers(driver?.availability, Boolean(active.data), driver?.documentsVerified);
   const count = eligible && active.isSuccess
     ? (available.data?.pages.flatMap((p) => p.items)
-        .filter((o) => isOpenOffer(o) && allowedUnderCashBlock(o, cash.blocked)).length ?? 0)
+        .filter((o) => isOpenOffer(o) && orderIsDeliverable(o, coverage) && allowedUnderCashBlock(o, cash.blocked)).length ?? 0)
     : 0;
 
   if (count === 0 || pathname.startsWith("/orders/available")) return null;

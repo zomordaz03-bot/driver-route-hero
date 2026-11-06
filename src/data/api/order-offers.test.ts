@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./http";
+vi.mock("../remote-config", () => ({ syncRemoteConfig: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../delivery-coverage", () => ({ orderIsDeliverable: () => true }));
 
 const transport = vi.hoisted(() => ({
   calls: [] as [string, Record<string, unknown> | undefined][],
@@ -14,6 +16,7 @@ vi.mock("./http", async (importOriginal) => {
     transport.calls.push([path, options]);
     if (path === "/rider/me") return transport.profile;
     if (path === "/rider/register" && transport.riderError) throw transport.riderError;
+    if (path === "/rider/orders/customer-order-690f5a") return { _id: "customer-order-690f5a", riderStatus: "offered" };
     if (transport.error) throw transport.error;
     return transport.response;
   } };
@@ -38,21 +41,21 @@ describe("real customer offers contract", () => {
   it("accepts through the single-owner endpoint with an idempotency key", async () => {
     transport.response = { _id: "customer-order-690f5a", riderStatus: "accepted" };
     expect((await ahoDataSource.orders.accept("customer-order-690f5a")).status).toBe("accepted");
-    expect(transport.calls).toEqual([["/rider/me", undefined], ["/rider/orders/customer-order-690f5a/accept", expect.objectContaining({ method: "POST", idempotencyKey: expect.any(String) })]]);
+    expect(transport.calls).toEqual([["/rider/me", undefined], ["/rider/orders/customer-order-690f5a", undefined], ["/rider/orders/customer-order-690f5a/accept", expect.objectContaining({ method: "POST", idempotencyKey: expect.any(String) })]]);
   });
   it("does not bypass server assignment after a competing driver wins", async () => {
     transport.error = new ApiError("already taken", "validation", 409, "ORDER_TAKEN");
     let failure: unknown;
     try { await ahoDataSource.orders.accept("customer-order-690f5a"); } catch (error) { failure = error; }
     expect(failure).toMatchObject({ serverCode: "ORDER_TAKEN" });
-    expect(transport.calls).toHaveLength(2);
+    expect(transport.calls).toHaveLength(3);
   });
   it("does not fall back to a generic status patch when atomic acceptance is absent", async () => {
     transport.error = new ApiError("missing", "validation", 404, null);
     let failure: unknown;
     try { await ahoDataSource.orders.accept("customer-order-690f5a"); } catch (error) { failure = error; }
     expect(failure).toMatchObject({ code: "validation" });
-    expect(transport.calls).toHaveLength(2);
+    expect(transport.calls).toHaveLength(3);
   });
   it("declines only this driver's offer, never cancels the customer order", async () => {
     transport.response = {};

@@ -24,7 +24,6 @@ import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import {
   currentDevice,
-  IDLE_TIMEOUT_MS,
   isRecentlyReauthenticated,
   lastActiveAt,
   markReauthenticated,
@@ -92,7 +91,7 @@ function SecurityPage() {
         />
         <InfoRow
           label={bi("انتهاء الجلسة تلقائيًا", "Auto session expiry")}
-          value={`${IDLE_TIMEOUT_MS / 3_600_000} ${bi("ساعة خمول", "h idle")}`}
+          value={bi("لا تنتهي بسبب الخمول", "No inactivity expiry")}
         />
         <InfoRow
           label={bi("تخزين آمن للتوكن", "Secure token storage")}

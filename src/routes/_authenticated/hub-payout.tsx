@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/hub-payout")({
       { title: "عائد المندوب لكل هاب — مندوب أهو" },
       {
         name: "description",
-        content: "عدد الطلبات والمسافة والسعر لكل هاب في الدقهلية مقارنة بالمعدل المخطط.",
+        content: "عدد الطلبات والمسافة والسعر في الجمالية والمنزلة مقارنة بالمعدل المخطط.",
       },
       { property: "og:title", content: "عائد المندوب لكل هاب — مندوب أهو" },
       { property: "og:description", content: "مقارنة العائد الفعلي بالمعدل المخطط لكل هاب." },
