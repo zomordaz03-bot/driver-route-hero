@@ -1,0 +1,28 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api, getTokens, refresh, setTokens } from "./http";
+import { secureStorage } from "@/lib/storage";
+const values = new Map<string, string>();
+beforeEach(() => {
+  vi.stubGlobal("window", { localStorage: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) } });
+  setTokens({ accessToken: "old", refreshToken: "renew" });
+});
+afterEach(() => { values.clear(); vi.unstubAllGlobals(); });
+describe("live session renewal", () => {
+  it.each([{ accessToken: "new" }, { data: { accessToken: "new" } }, { data: { tokens: { accessToken: "new" } } }, { tokens: { accessToken: "new" } }])("accepts supported mobile renewal response %j", async (body) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body)));
+    expect(await refresh()).toBe(true);
+    expect(getTokens()).toEqual({ accessToken: "new", refreshToken: "renew" });
+  });
+  it("retains login when expired access and temporary renewal failure coincide", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ code: "SESSION_EXPIRED" }, { status: 401 })).mockResolvedValueOnce(Response.json({}, { status: 503 })));
+    await expect(api("/rider/me")).rejects.toMatchObject({ status: 401 });
+    expect(getTokens()?.refreshToken).toBe("renew");
+    expect(secureStorage.getToken()).toBe("old");
+  });
+  it("honors the server explicitly rejecting renewal", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 401 })));
+    expect(await refresh()).toBe(false);
+    expect(getTokens()).toBeNull();
+    expect(secureStorage.getToken()).toBeNull();
+  });
+});

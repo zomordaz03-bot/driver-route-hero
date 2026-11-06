@@ -42,9 +42,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     renew();
     const timer = window.setInterval(renew, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", renew);
+    window.addEventListener("online", renew);
+    window.addEventListener("focus", renew);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", renew);
+      window.removeEventListener("online", renew);
+      window.removeEventListener("focus", renew);
     };
   }, [driver?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
