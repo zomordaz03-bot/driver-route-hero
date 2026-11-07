@@ -21,3 +21,15 @@ describe("meter tariff", () => {
     expect(r.fare).toBe(40);
   });
 });
+
+import { localStore } from "@/lib/storage";
+import { SERVER_RATES_KEY } from "./meter-tariff";
+describe("dashboard rates", () => {
+  it("uses server base fee and per-km rate", () => {
+    const mem = new Map<string, string>();
+    (globalThis as { window?: unknown }).window = { localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) } };
+    localStore.set(SERVER_RATES_KEY, { baseFee: 20, perKm: 5 });
+    expect(meterFare(4, null).fare).toBe(30);
+    localStore.remove?.(SERVER_RATES_KEY);
+  });
+});
