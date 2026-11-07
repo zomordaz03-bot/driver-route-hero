@@ -18,7 +18,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
 import type { TicketCategory } from "@/data/support-tickets";
 import { createSupportTicket, listSupportTickets } from "@/data/api/rider-api";
-import { DRIVER_SUPPORT_TEL } from "@/lib/support-contact";
+import { supportTel } from "@/lib/support-contact";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const faqs = [
@@ -89,7 +89,7 @@ function SupportPage() {
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button asChild className="h-11">
-          <a href={DRIVER_SUPPORT_TEL}>
+          <a href={supportTel()}>
             <Phone className="size-4" />
             {t("support.call")}
           </a>

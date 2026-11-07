@@ -13,6 +13,8 @@ import { setCompensation, compensationModel, type CompensationModel } from "./co
 import { isOperationalHub } from "./operational-hubs";
 import { applyCampaigns } from "@/features/campaigns/campaign-config";
 import { applyDeliveryCoverage } from "./delivery-coverage";
+import { SERVER_RATES_KEY } from "./meter-tariff";
+import { setSupportPhone } from "@/lib/support-contact";
 
 const HUBS_KEY = "driver.remote.hubs";
 const EVENT = "driver:remote-config-changed";
@@ -244,6 +246,17 @@ async function fetchRiderConfig(): Promise<boolean> {
         ...(typeof compensation["offerEndsAt"] === "string" ? { offerEndsAt: compensation["offerEndsAt"] } : {}),
       });
     }
+    if (compensation) {
+      const base = compensation["baseFeePiasters"];
+      const perKm = compensation["perKmRatePiasters"];
+      if (base !== undefined || perKm !== undefined) {
+        localStore.set(SERVER_RATES_KEY, {
+          ...(base !== undefined ? { baseFee: fromPiasters(base) } : {}),
+          ...(perKm !== undefined ? { perKm: fromPiasters(perKm) } : {}),
+        });
+      }
+    }
+    setSupportPhone(raw["supportPhone"]);
     applyCampaigns(raw["campaigns"]);
     notify();
     return true;

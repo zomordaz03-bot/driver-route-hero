@@ -54,10 +54,27 @@ export type MeterFare = {
 
 const roundHalf = (n: number) => Math.round(n * 2) / 2;
 
+import { localStore } from "@/lib/storage";
+
+export const SERVER_RATES_KEY = "driver.pricing.serverRates";
+type ServerRates = { baseFee?: number; perKm?: number };
+
+/** أسعار الإدارة (فاتحة العداد وسعر الكيلو) تغلب الافتراضي لو وصلت من السيرفر */
+export function standardTariff(): MeterTariff {
+  const r = localStore.get<ServerRates>(SERVER_RATES_KEY) ?? {};
+  const base = Number(r.baseFee) > 0 ? Number(r.baseFee) : null;
+  const perKm = Number(r.perKm) >= 0 && r.perKm !== undefined ? Number(r.perKm) : null;
+  return {
+    ...STANDARD_TARIFF,
+    ...(base !== null ? { openingFare: base, minimumFare: base } : {}),
+    ...(perKm !== null ? { perKm } : {}),
+  };
+}
+
 export function tariffFor(distanceKm: number, zoneName: string | null): MeterTariff {
   if (distanceKm >= REMOTE_FROM_KM) return REMOTE_TARIFF;
   if (zoneName && REMOTE_ZONES.includes(zoneName)) return REMOTE_TARIFF;
-  return STANDARD_TARIFF;
+  return standardTariff();
 }
 
 export function meterFare(distanceKm: number, zoneName: string | null): MeterFare {

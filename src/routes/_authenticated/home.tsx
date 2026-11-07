@@ -26,7 +26,7 @@ import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 import { CampaignGallery } from "@/features/campaigns/campaign-gallery";
 import { DRIVER_REVIEW_NOTICE, DRIVER_REVIEW_NOTICE_EN, isDriverActivated } from "@/features/session/driver-review-policy";
 import { AhoLogo } from "@/components/common/aho-logo";
-import { DRIVER_SUPPORT_TEL } from "@/lib/support-contact";
+import { supportTel } from "@/lib/support-contact";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -54,7 +54,7 @@ function HomePage() {
 
   return (
     <AppShell title={`${t("home.greeting")} ${driver?.fullName ?? ""}`}>
-      <div className="mb-4 flex items-center justify-between border-b border-primary/20 pb-4"><AhoLogo className="h-14" /><Button asChild variant="outline" className="h-11"><a href={DRIVER_SUPPORT_TEL}><Phone className="size-4" />{t("support.call")}</a></Button></div>
+      <div className="mb-4 flex items-center justify-between border-b border-primary/20 pb-4"><AhoLogo className="h-14" /><Button asChild variant="outline" className="h-11"><a href={supportTel()}><Phone className="size-4" />{t("support.call")}</a></Button></div>
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

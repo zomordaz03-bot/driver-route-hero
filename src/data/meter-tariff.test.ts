@@ -21,3 +21,13 @@ describe("meter tariff", () => {
     expect(r.fare).toBe(40);
   });
 });
+
+import { localStore } from "@/lib/storage";
+import { SERVER_RATES_KEY } from "./meter-tariff";
+describe("dashboard rates", () => {
+  it("uses server base fee and per-km rate", () => {
+    localStore.set(SERVER_RATES_KEY, { baseFee: 20, perKm: 5 });
+    expect(meterFare(4, null).fare).toBe(30);
+    localStore.remove?.(SERVER_RATES_KEY);
+  });
+});
