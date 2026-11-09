@@ -1,5 +1,5 @@
 # Mobile app experience
-- [ ] Restore OTP sending from the verified AHO domain with the existing email template and verify the real app send path.
+- [x] Restore OTP sending from the verified AHO domain with the existing email template; app credential read and real reset send accepted (HTTP 200), 6 OTP tests pass and harness build OK; inbox receipt still needs recipient confirmation.
 - [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
 - [x] Preserve sign-in across days/reopen (removed 12h idle logout; refresh keeps tokens on 5xx/network), clarify registration failures, remove broad Dakahlia claims, enforce dashboard-open green/red coverage; 40 tests pass, intercepted browser run confirms 7-day reopen stays on home and Mansoura stays closed. External server must support long refresh sessions and zone geometry contract (handoff MD v2).
 - [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
@@ -48,7 +48,7 @@
 - [x] Link Resend again after the 19:43 workspace move.
 - [x] Correct the Resend account mismatch after the workspace move: the former connection listed milestone-tc.com only; reconnect completed and a send from noreply@aho-eg.com to delivered@resend.dev returned HTTP 200. Full app OTP receipt and password-reset verification still require a real test mailbox.
 - [x] Talabat-style side menu, wallet, payments and profile screens
-- [ ] Connect Resend in the new workspace — linked, but the account lacks aho-eg.com; creator must reconnect with the right key
+- [x] Verify current Resend connection includes aho-eg.com with verified status and sending enabled.
 - [x] Connect Resend in new workspace
 
 - [x] Expo mobile app scaffold (mobile/)
