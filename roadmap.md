@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Restore OTP sending from the verified AHO domain with the existing email template and verify the real app send path.
 - [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
 - [x] Preserve sign-in across days/reopen (removed 12h idle logout; refresh keeps tokens on 5xx/network), clarify registration failures, remove broad Dakahlia claims, enforce dashboard-open green/red coverage; 40 tests pass, intercepted browser run confirms 7-day reopen stays on home and Mansoura stays closed. External server must support long refresh sessions and zone geometry contract (handoff MD v2).
 - [x] Link Resend after the November 5 workspace move; fresh gateway-backed connection linked, email delivery not retested.
