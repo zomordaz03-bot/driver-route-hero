@@ -79,7 +79,7 @@ export async function sendOtpEmail(to: string, code: string) {
   const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
   const resendKey = process.env["RESEND_API_KEY"];
   if (!gatewayAuthKey || !resendKey) throw new Error("Resend is not configured");
-  const from = process.env["RESEND_FROM"] || "AHO Driver <noreply@milestone-tc.com>";
+  const from = "AHO Driver <noreply@aho-eg.com>";
   const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
     method: "POST",
     headers: {
