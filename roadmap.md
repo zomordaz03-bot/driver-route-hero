@@ -1,7 +1,7 @@
 # Mobile app experience
-- [ ] Connect GitHub API fresh after the November 15 workspace move — linked account abdelsalamusama7-design cannot reach zomordaz03-bot/CST-driver-app; needs the repository owner's connection.
+- [x] Connect GitHub API fresh after the November 15 workspace move — linked connection now reaches zomordaz03-bot/CST-driver-app with repo and workflow access.
 - [ ] Connect Resend fresh after the November 15 workspace move — linked account lists only milestone-tc.com; OTP sends from aho-eg.com need the account where aho-eg.com is verified.
-- [ ] Upload a clean iOS source handoff to CST-driver-app with programmer build/signing instructions — verified archive and import task prepared; first import failed and needs repository-owner GitHub access to diagnose/retry. Apple signing and device testing remain external.
+- [x] Upload a clean iOS source handoff to CST-driver-app: 26 source files and programmer guide on main, temporary import workflow removed. Apple signing, Xcode build and iPhone tests remain external.
 - [x] Restore OTP sending from the verified AHO domain with the existing email template; app credential read and real reset send accepted (HTTP 200), 6 OTP tests pass and harness build OK; inbox receipt still needs recipient confirmation.
 - [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
 - [x] Preserve sign-in across days/reopen (removed 12h idle logout; refresh keeps tokens on 5xx/network), clarify registration failures, remove broad Dakahlia claims, enforce dashboard-open green/red coverage; 40 tests pass, intercepted browser run confirms 7-day reopen stays on home and Mansoura stays closed. External server must support long refresh sessions and zone geometry contract (handoff MD v2).
