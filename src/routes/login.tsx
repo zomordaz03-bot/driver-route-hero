@@ -137,6 +137,10 @@ function LoginPage() {
           <Link to="/terms" className="hover:underline">
             شروط الاستخدام
           </Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/delete-account" className="hover:underline">
+            حذف الحساب
+          </Link>
         </div>
       </div>
     </AuthShell>

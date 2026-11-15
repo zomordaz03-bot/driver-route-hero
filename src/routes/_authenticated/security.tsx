@@ -8,16 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Surface, InfoRow } from "@/components/common/section";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
@@ -33,7 +23,7 @@ import {
   wipeLocalData,
 } from "@/features/session/security";
 import { useLocationPermission, requestLocationPermission } from "@/features/navigation/geo";
-import { createTicket } from "@/data/support-tickets";
+import { AccountDeletionPanel } from "@/features/session/account-deletion-panel";
 
 export const Route = createFileRoute("/_authenticated/security")({
   head: () => ({
@@ -58,25 +48,8 @@ function SecurityPage() {
   const [masked, setMasked] = useState(maskSensitive());
   const [code, setCode] = useState("");
   const [reauthed, setReauthed] = useState(isRecentlyReauthenticated());
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const device = currentDevice();
   const last = lastActiveAt();
-
-  const deleteAccount = async () => {
-    setConfirmDelete(false);
-    createTicket({
-      category: "other",
-      subject: bi("طلب حذف حساب", "Account deletion request"),
-      message: bi(
-        `طلب حذف حساب المندوب ${driver?.fullName ?? ""} (${driver?.phone ?? ""})`,
-        `Deletion request for ${driver?.fullName ?? ""} (${driver?.phone ?? ""})`,
-      ),
-    });
-    wipeLocalData();
-    await signOut();
-    toast.success(bi("تم إرسال طلب الحذف وتسجيل خروجك", "Deletion request sent — signed out"));
-    navigate({ to: "/login", replace: true });
-  };
 
   return (
     <AppShell title={bi("الأمان والخصوصية", "Safety & security")} showBack>
@@ -202,40 +175,13 @@ function SecurityPage() {
         </p>
       </Surface>
 
-      <Surface className="mt-4 space-y-2 border-destructive/40">
-        <p className="flex items-center gap-2 text-sm font-bold text-destructive">
+      <Surface className="mt-4 border-destructive/40">
+        <p className="mb-4 flex items-center gap-2 text-sm font-bold text-destructive">
           <ShieldAlert className="size-4" />
           {bi("منطقة الخطر", "Danger zone")}
         </p>
-        <p className="text-xs text-muted-foreground">
-          {bi(
-            "طلب حذف الحساب يُراجع خلال 14 يوم عمل، وتُسوّى مستحقاتك أولاً.",
-            "Deletion is reviewed within 14 business days after settling your balance.",
-          )}
-        </p>
-        <Button variant="outline" className="h-11 w-full text-destructive" onClick={() => setConfirmDelete(true)}>
-          <Trash2 className="size-4" />
-          {bi("طلب حذف الحساب", "Request account deletion")}
-        </Button>
+        <AccountDeletionPanel onRequested={() => navigate({ to: "/login", replace: true })} />
       </Surface>
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{bi("تأكيد حذف الحساب", "Confirm account deletion")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {bi(
-                "سيتم إرسال الطلب للدعم ومسح بياناتك من هذا الجهاز فورًا.",
-                "The request goes to support and local data is wiped immediately.",
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={deleteAccount}>{t("common.confirm")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </AppShell>
   );
 }
