@@ -37,9 +37,17 @@ const OSM_STYLE: mapboxgl.StyleSpecification = {
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
 
+function mapColor(name: string) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return value;
+  ctx.fillStyle = value;
+  return ctx.fillStyle;
+}
+
 function pinElement(background: string, glyph: string) {
   const el = document.createElement("div");
-  el.style.cssText = `display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:${background};color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28);border:2px solid #fff`;
+  el.style.cssText = `display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:var(${background});color:var(--brand-foreground);box-shadow:var(--shadow-map-pin);border:2px solid var(--brand-foreground)`;
   el.innerHTML = glyph;
   return el;
 }
@@ -123,16 +131,9 @@ export default function DeliveryMap({
     });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
     map.on("load", () => {
-      const css = getComputedStyle(document.documentElement);
-      const color = (name: string) => {
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return css.getPropertyValue(name).trim();
-        ctx.fillStyle = css.getPropertyValue(name).trim();
-        return ctx.fillStyle;
-      };
-      const closed = color("--destructive");
-      const open = color("--success");
+      const closed = mapColor("--destructive");
+      const open = mapColor("--success");
+      const primary = mapColor("--brand");
       map.addSource("closed-territory", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]] } } });
       map.addLayer({ id: "closed-territory", type: "fill", source: "closed-territory", paint: { "fill-color": closed, "fill-opacity": 0.16 } });
       map.addSource("delivery-coverage", { type: "geojson", data: coverageGeoJSON() });
@@ -148,14 +149,14 @@ export default function DeliveryMap({
         type: "line",
         source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#1D4ED8", "line-width": 10, "line-opacity": 0.25 },
+        paint: { "line-color": primary, "line-width": 10, "line-opacity": 0.25 },
       });
       map.addLayer({
         id: "route-line",
         type: "line",
         source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#1D4ED8", "line-width": 5 },
+        paint: { "line-color": primary, "line-width": 5 },
       });
       setReady(true);
     });
@@ -200,9 +201,9 @@ export default function DeliveryMap({
     const map = mapRef.current;
     if (!map || !ready) return;
     const spec: [string, GeoPoint | null, string, string][] = [
-      ["store", toStore ? store : store, "#F59E0B", SVG.store],
-      ["customer", customer, "#1D4ED8", SVG.home],
-      ["driver", driver, "#16a34a", SVG.driver],
+      ["store", store, "--brand-accent", SVG.store],
+      ["customer", customer, "--brand", SVG.home],
+      ["driver", driver, "--success", SVG.driver],
     ];
     for (const [key, point, color, glyph] of spec) {
       const existing = markersRef.current[key];

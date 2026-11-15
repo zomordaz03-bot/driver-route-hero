@@ -125,18 +125,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 // Retry message appears only when the device is offline or after a long 45s stall,
 // and the app reloads by itself as soon as the connection comes back.
 const BOOT_WATCHDOG = `(function(){
-var BG='position:fixed;inset:0;z-index:99999;background:#fff;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Cairo,sans-serif';
+var BG='position:fixed;inset:0;z-index:99999;background:var(--background,#fff);color:var(--foreground,#0f172a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Cairo,sans-serif';
 function ready(){return !!window.__AHO_READY;}
 function el(){var d=document.getElementById('aho-boot-fail');if(!d){d=document.createElement('div');d.id='aho-boot-fail';d.setAttribute('style',BG);document.body.appendChild(d);}return d;}
 function splash(){if(ready())return;var d=el();if(d.getAttribute('data-s')==='splash')return;d.setAttribute('data-s','splash');
 d.innerHTML='<style>@keyframes ahospin{to{transform:rotate(360deg)}}</style><img src="/favicon.png" alt="AHO" style="width:96px;height:96px;border-radius:22px"/>'+
-'<div style="width:34px;height:34px;border:4px solid #dbeafe;border-top-color:#1D4ED8;border-radius:50%;animation:ahospin 0.9s linear infinite"></div>'+
-'<div style="font-size:15px;color:#475569">جاري تجهيز التطبيق...</div>';}
+'<div style="width:34px;height:34px;border:4px solid var(--brand-accent,#F59E0B);border-top-color:var(--brand,#1D4ED8);border-radius:50%;animation:ahospin 0.9s linear infinite"></div>'+
+'<div style="font-size:15px;color:var(--muted-foreground,#475569)">جاري تجهيز التطبيق...</div>';}
 function offline(){if(ready())return;var d=el();d.setAttribute('data-s','offline');
 d.innerHTML='<img src="/favicon.png" alt="AHO" style="width:80px;height:80px;border-radius:20px"/>'+
 '<div style="font-size:20px;font-weight:800">مفيش اتصال بالإنترنت</div>'+
-'<div style="font-size:15px;color:#475569;max-width:300px;line-height:1.7">اتأكد إن النت شغال، والتطبيق هيفتح لوحده أول ما الاتصال يرجع.</div>'+
-'<button id="aho-retry" style="background:#1D4ED8;color:#fff;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">إعادة المحاولة</button>';
+'<div style="font-size:15px;color:var(--muted-foreground,#475569);max-width:300px;line-height:1.7">اتأكد إن النت شغال، والتطبيق هيفتح لوحده أول ما الاتصال يرجع.</div>'+
+'<button id="aho-retry" style="background:var(--brand,#1D4ED8);color:var(--brand-foreground,#fff);border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">إعادة المحاولة</button>';
 document.getElementById('aho-retry').onclick=function(){location.reload();};}
 setTimeout(function(){if(navigator.onLine===false)offline();else splash();},1500);
 setTimeout(function(){if(!ready())offline();},45000);
