@@ -1,6 +1,7 @@
 # Mobile app experience
-- [x] Connect GitHub API fresh after the November 15 workspace move — linked connection now reaches zomordaz03-bot/CST-driver-app with repo and workflow access.
-- [ ] Connect Resend fresh after the November 15 workspace move — linked account lists only milestone-tc.com; OTP sends from aho-eg.com need the account where aho-eg.com is verified.
+- [ ] Link account deletion to the authenticated AHO rider account and provide a public web deletion page; verify success and failure behavior.
+- [ ] Connect GitHub API fresh after the latest workspace move and verify repository access.
+- [ ] Connect Resend fresh after the latest workspace move and verify the account can send from the verified aho-eg.com domain.
 - [x] Upload a clean iOS source handoff to CST-driver-app: 26 source files and programmer guide on main, temporary import workflow removed. Apple signing, Xcode build and iPhone tests remain external.
 - [x] Restore OTP sending from the verified AHO domain with the existing email template; app credential read and real reset send accepted (HTTP 200), 6 OTP tests pass and harness build OK; inbox receipt still needs recipient confirmation.
 - [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
