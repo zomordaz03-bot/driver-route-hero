@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // Same-origin proxy to the AHO backend (shared with the customer app "aho5").
-const UPSTREAM = "https://aho-psi.vercel.app/api";
+const UPSTREAM = "https://www.aho-eg.com/api";
 
 async function handle({ request, params }: { request: Request; params: { _splat?: string } }) {
   const rest = params._splat ?? "";
