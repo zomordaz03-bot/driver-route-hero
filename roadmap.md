@@ -1,5 +1,5 @@
 # Mobile app experience
-- [ ] Link account deletion to the authenticated AHO rider account and provide a public web deletion page; verify success and failure behavior.
+- [x] Link account deletion to the authenticated AHO rider account and provide a public web deletion page — 120 tests pass; intercepted browser flow verifies rejected OTP preserves the session and accepted OTP sends the authorized deletion request. Live AHO acceptance still requires an authorized rider and real OTP.
 - [x] Connect GitHub API fresh after the latest workspace move — Ali's GitHub API reads the private CST-driver-app repository successfully.
 - [ ] Connect Resend fresh after the latest workspace move and verify the account can send from the verified aho-eg.com domain — blocked: the user declined the new-connection card.
 - [x] Upload a clean iOS source handoff to CST-driver-app: 26 source files and programmer guide on main, temporary import workflow removed. Apple signing, Xcode build and iPhone tests remain external.
