@@ -1,4 +1,6 @@
 # Mobile app experience
+- [ ] Connect GitHub API fresh after the November 15 workspace move.
+- [ ] Connect Resend fresh after the November 15 workspace move.
 - [ ] Upload a clean iOS source handoff to CST-driver-app with programmer build/signing instructions; Apple signing and device testing remain external.
 - [x] Restore OTP sending from the verified AHO domain with the existing email template; app credential read and real reset send accepted (HTTP 200), 6 OTP tests pass and harness build OK; inbox receipt still needs recipient confirmation.
 - [x] Connect Resend fresh after the November 6 workspace move — Ali's Resend linked gateway-backed (RESEND_API_KEY available).
