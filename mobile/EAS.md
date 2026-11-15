@@ -24,5 +24,5 @@ eas init                         # يربط المشروع ويحط projectId ف
 
 ## ملاحظات
 - المعرف `com.aho.driver` نفس نسخة جوجل بلاي الحالية. لو هترفعوا AAB من Expo على نفس التطبيق لازم يتوقّع بنفس مفتاح الرفع `aho-driver-upload.jks` (`eas credentials` → Android → Upload Keystore)، والـ versionCode يكون أكبر من 4.
-- السيرفر: `https://aho-psi.vercel.app/api` (في `app.json` → `extra.apiBase`).
+- السيرفر: `https://www.aho-eg.com/api` (في `app.json` → `extra.apiBase`).
 - حساب المراجعة: driver-review@aho-eg.com.

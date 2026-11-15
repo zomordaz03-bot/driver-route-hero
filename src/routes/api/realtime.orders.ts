@@ -8,7 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * payload actually changes. The client keeps one open stream instead of every
  * screen polling on its own timer.
  */
-const UPSTREAM = "https://aho-psi.vercel.app/api";
+const UPSTREAM = "https://www.aho-eg.com/api";
 const TICK_MS = 4000;
 const HEARTBEAT_MS = 25_000;
 const MAX_STREAM_MS = 10 * 60 * 1000; // recycle the connection so edge runtimes stay happy

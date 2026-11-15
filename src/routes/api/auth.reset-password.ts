@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/auth/reset-password")({
           return json({ ok: false, error: "انتهت صلاحية التحقق، اطلب كود جديد" }, 400);
         const key = process.env["AHO_INTERNAL_KEY"];
         if (!key) return json({ ok: false, error: "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية" }, 503);
-        const res = await fetch("https://aho-psi.vercel.app/api/auth/password/reset-verified", {
+        const res = await fetch("https://www.aho-eg.com/api/auth/password/reset-verified", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Internal-Key": key },
           body: JSON.stringify({ email, newPassword: parsed.data.newPassword, role: "rider" }),

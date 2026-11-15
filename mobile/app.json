@@ -49,7 +49,7 @@
       ]
     ],
     "extra": {
-      "apiBase": "https://aho-psi.vercel.app/api",
+      "apiBase": "https://www.aho-eg.com/api",
       "eas": {
         "projectId": "f867fd11-5232-4e44-95d4-8516cd9ae28e"
       }
