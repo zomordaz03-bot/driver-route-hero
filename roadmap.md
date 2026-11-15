@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Match shared driver colors to customer aho5 and verify phone/tablet appearance, keeping operational status colors unchanged.
 - [x] Link account deletion to the authenticated AHO rider account and provide a public web deletion page — 120 tests pass; intercepted browser flow verifies rejected OTP preserves the session and accepted OTP sends the authorized deletion request. Live AHO acceptance still requires an authorized rider and real OTP.
 - [x] Connect GitHub API fresh after the latest workspace move — Ali's GitHub API reads the private CST-driver-app repository successfully.
 - [x] Connect Resend fresh after the latest workspace move and verify the account can send from the verified aho-eg.com domain — gateway-backed connection linked (RESEND_API_KEY available), credential probe returned verified, aho-eg.com status verified with sending enabled, and a real send from AHO Driver <noreply@aho-eg.com> returned HTTP 200 with an email id.
