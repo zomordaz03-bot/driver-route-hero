@@ -23,6 +23,7 @@ export function BrowserGate({ children }: { children: ReactNode }) {
       inFrame,
       capacitorNative: !!w.Capacitor?.isNativePlatform?.(),
       reactNativeWebView: !!w.ReactNativeWebView,
+      pathname: window.location.pathname,
     });
     setState(ok ? "allowed" : "blocked");
   }, []);
