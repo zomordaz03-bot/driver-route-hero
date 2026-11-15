@@ -19,4 +19,11 @@ describe("browser gate", () => {
   it("allows editor preview iframe", () => {
     expect(isAllowedClient({ ...base, userAgent: "Mozilla/5.0 Chrome/120 Safari/537.36", inFrame: true })).toBe(true);
   });
+  it("opens the public AHO account deletion page in a desktop browser", () => {
+    expect(isAllowedClient({ ...base, pathname: "/delete-account", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36" })).toBe(true);
+  });
+  it("does not expose private app screens through the public deletion exception", () => {
+    expect(isAllowedClient({ ...base, pathname: "/home", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36" })).toBe(false);
+    expect(isAllowedClient({ ...base, pathname: "/delete-account-anything", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36" })).toBe(false);
+  });
 });

@@ -4,10 +4,20 @@ export interface ClientInfo {
   inFrame: boolean;
   capacitorNative: boolean;
   reactNativeWebView: boolean;
+  pathname?: string;
 }
 
-/** True for the native app shells (including older installs) and the editor preview. */
+const PUBLIC_WEB_PATHS = new Set(["/delete-account", "/privacy", "/terms"]);
+
+export function isPublicWebPath(pathname: string | undefined): boolean {
+  if (!pathname) return false;
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return PUBLIC_WEB_PATHS.has(normalized);
+}
+
+/** True for public store-required pages, native shells and the editor preview. */
 export function isAllowedClient(c: ClientInfo): boolean {
+  if (isPublicWebPath(c.pathname)) return true;
   if (c.capacitorNative || c.reactNativeWebView) return true;
   const ua = c.userAgent;
   if (/AHODriverApp/.test(ua)) return true;
