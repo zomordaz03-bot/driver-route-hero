@@ -32,3 +32,4 @@
 - Separate operational-hub filtering from nationwide registration geography; preserve live server identifiers and do not infer a rider assignment from an unrelated address.
 - Keep activity tracking separate from sign-in expiry; preserve credentials on transient renewal failure and honor explicit server revocation.
 - Use one dashboard coverage policy for map layers and new-order eligibility; only explicit fresh hub/zone permissions with server GeoJSON boundaries authorize both pickup and drop-off, because local radii are not administrative permission.
+- Export iOS store handoffs as standalone Capacitor shells without web server credentials; the existing hosted app remains the screen source.
