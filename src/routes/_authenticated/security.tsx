@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Fingerprint, KeyRound, MapPin, ShieldAlert, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { Fingerprint, KeyRound, MapPin, ShieldAlert, ShieldCheck, Smartphone } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
