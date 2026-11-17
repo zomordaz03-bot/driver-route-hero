@@ -23,6 +23,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Android App Links: verified via /.well-known/assetlinks.json on each host -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="server-driver.aho-server.online" />
+                <data android:host="driver-route-hero.lovable.app" />
+            </intent-filter>
+
+            <!-- Custom scheme used by notifications: aho-driver://orders/123 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="aho-driver" />
+            </intent-filter>
+
         </activity>
 
         <provider
