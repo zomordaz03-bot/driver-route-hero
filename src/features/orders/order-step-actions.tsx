@@ -72,7 +72,20 @@ export function OrderStepActions({
 
   if (!step) return null;
 
+  const farMessage = t("flow.farFromTarget").replace(
+    "{distance}",
+    (distanceToTarget ?? 0).toFixed(1),
+  );
+
   const onPrimary = () => {
+    if (tooFar) {
+      toast.warning(farMessage, { duration: 6000 });
+      try {
+        navigator.vibrate?.([200, 100, 200]);
+      } catch {
+        /* vibration unsupported */
+      }
+    }
     if (proofKind && !hasProof) {
       setProofOpen(true);
       return;
@@ -221,6 +234,12 @@ export function OrderStepActions({
               <AlertDialogDescription>
                 {t(step.confirmBodyKey as TranslationKey)}
               </AlertDialogDescription>
+              {tooFar ? (
+                <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  {farMessage}
+                </p>
+              ) : null}
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
