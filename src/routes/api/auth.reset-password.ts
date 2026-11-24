@@ -19,7 +19,8 @@ export const Route = createFileRoute("/api/auth/reset-password")({
         const parsed = schema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return json({ ok: false, error: "بيانات غير صحيحة" }, 400);
         const email = parsed.data.email.toLowerCase();
-        const { checkProof } = await import("@/features/session/email-otp.server");
+        const { checkProof, REVIEW_EMAIL } = await import("@/features/session/email-otp.server");
+        if (email === REVIEW_EMAIL) return json({ ok: false, error: "تغيير كلمة المرور غير متاح لهذا الحساب" }, 403);
         if (!(await checkProof(email, "reset", parsed.data.proof)))
           return json({ ok: false, error: "انتهت صلاحية التحقق، اطلب كود جديد" }, 400);
         const key = process.env["AHO_INTERNAL_KEY"];

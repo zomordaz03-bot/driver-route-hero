@@ -18,11 +18,10 @@ export const Route = createFileRoute("/api/auth/otp")({
         if (!parsed.success) return json({ ok: false, error: "البريد الإلكتروني غير صحيح" }, 400);
         const to = parsed.data.email.toLowerCase();
         const otp = await import("@/features/session/email-otp.server");
-        // Google Play review account: fixed code, auto-filled in the app, no email sent (reset only).
-        const isReview = parsed.data.purpose === "reset" && to === otp.REVIEW_EMAIL;
-        const code = isReview ? otp.REVIEW_OTP : otp.generateCode();
+        // The store review account has fixed credentials; its password can never be reset publicly.
+        if (to === otp.REVIEW_EMAIL) return json({ ok: false, error: "تغيير كلمة المرور غير متاح لهذا الحساب" }, 403);
+        const code = otp.generateCode();
         const token = await otp.issueOtpToken(to, parsed.data.purpose, code);
-        if (isReview) return json({ ok: true, data: { token, expiresInMinutes: otp.OTP_TTL_MINUTES, autofillCode: code } });
         try {
           await otp.sendOtpEmail(to, code);
         } catch (e) {

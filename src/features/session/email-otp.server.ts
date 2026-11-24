@@ -2,7 +2,6 @@
 // OTP_SECRET into a token the client returns on verify, so no database is needed.
 export const OTP_TTL_MINUTES = 10;
 export const REVIEW_EMAIL = "driver-review@aho-eg.com";
-export const REVIEW_OTP = "857706";
 export type OtpPurpose = "register" | "reset";
 
 const enc = new TextEncoder();
