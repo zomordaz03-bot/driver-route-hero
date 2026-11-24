@@ -39,8 +39,10 @@ public class MainActivity extends BridgeActivity {
             String host = url.getHost();
             if (host == null) return false;
             host = host.toLowerCase();
-            return host.equals("aho-server.online") || host.endsWith(".aho-server.online")
-                || host.endsWith(".lovable.app") || host.equals("challenges.cloudflare.com");
+            // Exact official hosts only: a wildcard would let any look-alike subdomain open inside the app.
+            return host.equals("server-driver.aho-server.online") || host.equals("driver-route-hero.lovable.app")
+                || host.equals("id-preview--413c2fc6-de98-4f74-aa99-a595d2b6a4fe.lovable.app")
+                || host.equals("challenges.cloudflare.com");
         }
 
         @Override

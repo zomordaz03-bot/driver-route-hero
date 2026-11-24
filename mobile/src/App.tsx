@@ -9,7 +9,7 @@ import { WebView, type WebViewNavigation } from "react-native-webview";
 
 export const APP_URL = "https://server-driver.aho-server.online";
 // Hosts that load inside the app; anything else (WhatsApp, maps, legal pages) opens externally.
-const INTERNAL_HOSTS = ["aho-server.online", "challenges.cloudflare.com", "lovable.app"];
+const INTERNAL_HOSTS = ["server-driver.aho-server.online", "driver-route-hero.lovable.app", "challenges.cloudflare.com"];
 const APP_HOST = new URL(APP_URL).host;
 
 export default function App() {
@@ -60,7 +60,7 @@ export default function App() {
             if ((req as { isTopFrame?: boolean }).isTopFrame === false) return true;
             if (
               host === APP_HOST ||
-              INTERNAL_HOSTS.some((h) => host === h || host.endsWith("." + h)) ||
+              INTERNAL_HOSTS.includes(host) ||
               /^(about|data|blob):/.test(req.url)
             ) return true;
             Linking.openURL(req.url).catch(() => undefined);
