@@ -3,8 +3,28 @@ import { createFileRoute } from "@tanstack/react-router";
 // Same-origin proxy to the AHO backend (shared with the customer app "aho5").
 const UPSTREAM = "https://www.aho-eg.com/api";
 
+// Only the backend areas the driver app actually uses can be reached through this proxy.
+const ALLOWED_PREFIXES = [
+  "auth/", "rider/", "rider-summary", "orders", "config/rider", "config/map-token",
+  "zones", "hubs", "earnings", "notifications", "support", "wallet",
+] as const;
+
+export function isAllowedProxyPath(rest: string): boolean {
+  if (!rest || rest.length > 300) return false;
+  let decoded: string;
+  try { decoded = decodeURIComponent(rest); } catch { return false; }
+  if (!/^[A-Za-z0-9/_\-.]+$/.test(decoded)) return false;
+  if (decoded.split("/").some((seg) => seg === "." || seg === ".." || seg === "")) return false;
+  return ALLOWED_PREFIXES.some((p) =>
+    p.endsWith("/") ? decoded.startsWith(p) : decoded === p || decoded.startsWith(`${p}/`),
+  );
+}
+
 async function handle({ request, params }: { request: Request; params: { _splat?: string } }) {
   const rest = params._splat ?? "";
+  if (!isAllowedProxyPath(rest)) {
+    return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
+  }
   const url = new URL(request.url);
   const target = `${UPSTREAM}/${rest}${url.search}`;
 

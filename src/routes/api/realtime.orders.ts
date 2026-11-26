@@ -31,6 +31,12 @@ async function fetchJson(path: string, headers: Headers, signal: AbortSignal) {
 
 async function handle({ request }: { request: Request }) {
   const headers = forwardHeaders(request);
+  // Only signed-in riders may open the stream: verify the credential upstream first.
+  if (!headers.has("authorization") && !headers.has("cookie")) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const me = await fetch(`${UPSTREAM}/rider/me`, { headers, redirect: "manual" }).catch(() => null);
+  if (!me || !me.ok) return new Response("Unauthorized", { status: 401 });
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
