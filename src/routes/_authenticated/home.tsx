@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
+import { DemandNudgeCard } from "@/features/demand/demand-nudge-card";
 import { AvailabilityBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { StatsSkeleton, ListSkeleton } from "@/components/common/skeletons";
@@ -94,6 +95,7 @@ function HomePage() {
         ) : null}
       </section>
 
+      <DemandNudgeCard />
       {driver && !driver.documentsVerified ? (
         <Link
           to="/verification"

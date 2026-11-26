@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
+import { DemandNudgeCard } from "@/features/demand/demand-nudge-card";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
@@ -72,6 +73,7 @@ function AvailableOrdersPage() {
 
   return (
     <AppShell title={t("orders.available")}>
+      <DemandNudgeCard />
       {!isDriverActivated(driver) ? (
         <EmptyState title="حسابك تحت المراجعة" description={DRIVER_REVIEW_NOTICE} action={<Button asChild size="sm" variant="outline"><Link to="/verification">متابعة مراجعة البيانات</Link></Button>} />
       ) : offline ? (
