@@ -80,9 +80,9 @@ function LoginPage() {
         <div className="auth-tech-logo-ring">
           <AhoLogo className="h-12" />
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wider text-primary" dir="ltr">
+        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wide text-primary" dir="rtl">
           <span className="auth-tech-pulse" />
-          AHO CORE · SECURE GATEWAY
+          دايما جمبك .. دايما في خدمتك
         </span>
         <h1 className="text-3xl font-black tracking-tight">{t("auth.login")}</h1>
         <p className="text-sm text-muted-foreground">{t("auth.loginDesc")}</p>
