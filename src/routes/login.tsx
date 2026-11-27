@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ArrowLeft, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { AhoLogo } from "@/components/common/aho-logo";
 import { AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -69,78 +70,95 @@ function LoginPage() {
 
   return (
     <AuthShell>
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <AhoLogo className="h-14" />
+      <div className="auth-tech-bg" aria-hidden="true">
+        <div className="auth-tech-grid" />
+        <div className="auth-tech-orb auth-tech-orb-a" />
+        <div className="auth-tech-orb auth-tech-orb-b" />
+      </div>
 
-        <h1 className="text-2xl font-extrabold">{t("auth.login")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("auth.loginDesc")}
+      <div className="relative mb-6 flex flex-col items-center gap-3 text-center">
+        <div className="auth-tech-logo-ring">
+          <AhoLogo className="h-12" />
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wider text-primary" dir="ltr">
+          <span className="auth-tech-pulse" />
+          AHO CORE · SECURE GATEWAY
+        </span>
+        <h1 className="text-3xl font-black tracking-tight">{t("auth.login")}</h1>
+        <p className="text-sm text-muted-foreground">{t("auth.loginDesc")}</p>
+      </div>
+
+      <div className="auth-tech-card relative">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            mutation.mutate();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="flex items-center gap-1.5">
+              <Mail className="size-3.5 text-primary" aria-hidden="true" />
+              {t("auth.email")}
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              dir="ltr"
+              className="auth-tech-input h-12"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="password" className="flex items-center gap-1.5">
+              <KeyRound className="size-3.5 text-primary" aria-hidden="true" />
+              {t("auth.password")}
+            </Label>
+            <Input
+              id="password"
+              type="password"
+              dir="ltr"
+              className="auth-tech-input h-12"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              required
+            />
+          </div>
+          <div className="text-left">
+            <Link to="/forgot-password" className="text-xs font-medium text-muted-foreground hover:text-primary">
+              {t("auth.forgot")}
+            </Link>
+          </div>
+          <Button type="submit" className="auth-tech-button h-12 w-full text-base font-bold" disabled={mutation.isPending}>
+            {mutation.isPending ? t("common.loading") : t("auth.login")}
+            {mutation.isPending ? null : <ArrowLeft className="size-4" aria-hidden="true" />}
+          </Button>
+        </form>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+          <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+          اتصال مشفّر ومحمي بالكامل
         </p>
       </div>
 
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          mutation.mutate();
-        }}
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="email">{t("auth.email")}</Label>
-          <Input
-            id="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            dir="ltr"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@example.com"
-            required
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">{t("auth.password")}</Label>
-          <Input
-            id="password"
-            type="password"
-            dir="ltr"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            required
-          />
-        </div>
-        <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending}>
-          {mutation.isPending ? t("common.loading") : t("auth.login")}
-        </Button>
-      </form>
-
-      <div className="mt-2 text-left">
-        <Link to="/forgot-password" className="text-sm text-muted-foreground hover:underline">
-          {t("auth.forgot")}
-        </Link>
-      </div>
-
-      <div className="mt-4 flex flex-col items-center gap-3 text-sm">
+      <div className="relative mt-6 flex flex-col items-center gap-3 text-sm">
         <p className="text-muted-foreground">
           {t("auth.noAccount")}{" "}
-          <Link to="/register" className="font-semibold text-primary hover:underline">
+          <Link to="/register" className="font-bold text-primary hover:underline">
             {t("auth.registerNow")}
           </Link>
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Link to="/privacy" className="hover:underline">
-            سياسة الخصوصية
-          </Link>
+          <Link to="/privacy" className="hover:underline">سياسة الخصوصية</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/terms" className="hover:underline">
-            شروط الاستخدام
-          </Link>
+          <Link to="/terms" className="hover:underline">شروط الاستخدام</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/delete-account" className="hover:underline">
-            حذف الحساب
-          </Link>
+          <Link to="/delete-account" className="hover:underline">حذف الحساب</Link>
         </div>
       </div>
     </AuthShell>
