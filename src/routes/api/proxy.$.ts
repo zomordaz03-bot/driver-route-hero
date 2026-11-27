@@ -25,6 +25,16 @@ async function handle({ request, params }: { request: Request; params: { _splat?
   if (!isAllowedProxyPath(rest)) {
     return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
   }
+  const method0 = request.method.toUpperCase();
+  // Anything that changes data (outside sign-in itself) needs the caller's own credentials.
+  if (method0 !== "GET" && method0 !== "HEAD" && !rest.startsWith("auth/")) {
+    const auth = request.headers.get("authorization") ?? "";
+    const hasBearer = /^Bearer\s+\S{16,}$/i.test(auth);
+    const hasCookie = (request.headers.get("cookie") ?? "").length > 0;
+    if (!hasBearer && !hasCookie) {
+      return new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401, headers: { "content-type": "application/json" } });
+    }
+  }
   const url = new URL(request.url);
   const target = `${UPSTREAM}/${rest}${url.search}`;
 
