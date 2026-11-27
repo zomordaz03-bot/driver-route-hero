@@ -58,5 +58,5 @@
 
 - [x] Expo mobile app scaffold (mobile/)
 - [x] Reconnect Resend in new workspace
-- [ ] Build test APK 1.1.2
+- [x] Build test APK 1.1.2
 - [ ] Connect Resend in new workspace
