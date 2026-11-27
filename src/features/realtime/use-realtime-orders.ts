@@ -15,7 +15,7 @@ import { isOrderPoolSignal } from "./stream-protocol";
 import { useSession } from "@/features/session/session-context";
 
 function useMockMode() {
-  if (typeof window === "undefined") return false;
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
   return window.localStorage.getItem("driver.useMockData") === "true";
 }
 

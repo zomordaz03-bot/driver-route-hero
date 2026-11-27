@@ -14,8 +14,6 @@ const config: CapacitorConfig = {
     // Keep our own pages and security checks inside the app so Chrome never opens on launch.
     allowNavigation: [
       "server-driver.aho-server.online",
-      "driver-route-hero.lovable.app",
-      "id-preview--413c2fc6-de98-4f74-aa99-a595d2b6a4fe.lovable.app",
       "challenges.cloudflare.com",
     ],
   },

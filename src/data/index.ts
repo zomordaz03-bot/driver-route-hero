@@ -8,6 +8,8 @@ import type { DataSource } from "./repositories/contracts";
  * Set VITE_USE_MOCK_DATA=true to run the UI against local fixtures.
  */
 function useMockData() {
+  // Production builds always use live AHO data; mock mode exists only in local development.
+  if (!import.meta.env.DEV) return false;
   if (import.meta.env["VITE_USE_MOCK_DATA"] === "true") return true;
   if (typeof window === "undefined") return false;
   // Runtime escape hatch for QA/demo without a rider account on the live backend.

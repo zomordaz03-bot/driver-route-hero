@@ -40,8 +40,7 @@ public class MainActivity extends BridgeActivity {
             if (host == null) return false;
             host = host.toLowerCase();
             // Exact official hosts only: a wildcard would let any look-alike subdomain open inside the app.
-            return host.equals("server-driver.aho-server.online") || host.equals("driver-route-hero.lovable.app")
-                || host.equals("id-preview--413c2fc6-de98-4f74-aa99-a595d2b6a4fe.lovable.app")
+            return host.equals("server-driver.aho-server.online")
                 || host.equals("challenges.cloudflare.com");
         }
 

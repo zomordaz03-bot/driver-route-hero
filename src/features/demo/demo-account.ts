@@ -133,6 +133,7 @@ function seedNotifications() {
 
 /** Enables demo mode and creates a signed-in demo session payload. */
 export function enterDemoMode(): Session {
+  if (!import.meta.env.DEV) throw new Error("Demo mode is disabled in production.");
   localStore.set("driver.useMockData", true);
   localStore.set("driver.onboarded", true);
 
@@ -156,6 +157,6 @@ export function enterDemoMode(): Session {
 }
 
 export function isDemoMode() {
-  if (typeof window === "undefined") return false;
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
   return window.localStorage.getItem("driver.useMockData") === "true";
 }

@@ -45,13 +45,39 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// Preview hosts are framed by the editor, so frame blocking applies only to real app hosts.
+function isEditorPreviewHost(host: string): boolean {
+  return host.startsWith("id-preview--") || host.endsWith(".lovableproject.com") || host === "localhost";
+}
+
+const CSP = [
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+function withSecurityHeaders(request: Request, response: Response): Response {
+  const host = new URL(request.url).hostname;
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()");
+  if (!isEditorPreviewHost(host)) {
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Content-Security-Policy", CSP);
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     if (new URL(request.url).pathname === ASSETLINKS_PATH) return assetlinksResponse();
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withSecurityHeaders(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

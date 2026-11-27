@@ -9,7 +9,7 @@ import { WebView, type WebViewNavigation } from "react-native-webview";
 
 export const APP_URL = "https://server-driver.aho-server.online";
 // Hosts that load inside the app; anything else (WhatsApp, maps, legal pages) opens externally.
-const INTERNAL_HOSTS = ["server-driver.aho-server.online", "driver-route-hero.lovable.app", "challenges.cloudflare.com"];
+const INTERNAL_HOSTS = ["server-driver.aho-server.online", "challenges.cloudflare.com"];
 const APP_HOST = new URL(APP_URL).host;
 
 export default function App() {
