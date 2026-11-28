@@ -10,6 +10,14 @@ const purpose = z.enum(["register", "reset"]);
 const sendSchema = z.object({ email, purpose });
 const verifySchema = z.object({ email, purpose, code: z.string().trim().regex(/^\d{6}$/), token: z.string().min(10).max(300) });
 
+// Wrong guesses per issued code; after the limit the code is dead and a new one must be requested.
+const MAX_ATTEMPTS = 5;
+const attempts = new Map<string, { count: number; exp: number }>();
+function tokenKey(token: string) {
+  const [, exp, sig] = token.split(".");
+  return { key: sig ?? token, exp: Number(exp) || Date.now() + 600_000 };
+}
+
 export const Route = createFileRoute("/api/auth/otp")({
   server: {
     handlers: {
@@ -36,8 +44,21 @@ export const Route = createFileRoute("/api/auth/otp")({
         const { code, token } = parsed.data;
         const to = parsed.data.email.toLowerCase();
         const otp = await import("@/features/session/email-otp.server");
+        const now = Date.now();
+        for (const [k, v] of attempts) if (v.exp < now) attempts.delete(k);
+        const { key, exp } = tokenKey(token);
+        const entry = attempts.get(key) ?? { count: 0, exp };
+        if (entry.count >= MAX_ATTEMPTS) {
+          return json({ ok: false, error: "محاولات كتير غلط، اطلب كود جديد" }, 429);
+        }
         const result = await otp.checkOtpToken(to, parsed.data.purpose, code, token);
-        if (!result.ok) return json({ ok: false, error: result.error }, 400);
+        if (!result.ok) {
+          entry.count += 1;
+          attempts.set(key, entry);
+          return json({ ok: false, error: result.error }, 400);
+        }
+        // A correct code can be used only once.
+        attempts.set(key, { count: MAX_ATTEMPTS, exp });
         return json({ ok: true, data: { verified: true, proof: await otp.issueProof(to, parsed.data.purpose) } });
       },
     },

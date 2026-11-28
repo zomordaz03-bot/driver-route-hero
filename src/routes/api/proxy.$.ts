@@ -20,18 +20,56 @@ export function isAllowedProxyPath(rest: string): boolean {
   );
 }
 
+const PUBLIC_GET_PREFIXES = ["zones", "hubs", "config/rider", "config/map-token"] as const;
+
+export function isPublicProxyRequest(method: string, rest: string): boolean {
+  if (rest.startsWith("auth/")) return true;
+  if (method !== "GET" && method !== "HEAD") return false;
+  return PUBLIC_GET_PREFIXES.some((p) => rest === p || rest.startsWith(`${p}/`));
+}
+
+// Short-lived cache of credentials the backend confirmed as a real rider session.
+const verified = new Map<string, number>();
+const VERIFY_TTL_MS = 60_000;
+
+async function credentialKey(auth: string, cookie: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${auth}\n${cookie}`));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyRiderSession(request: Request): Promise<boolean> {
+  const auth = request.headers.get("authorization") ?? "";
+  const cookie = request.headers.get("cookie") ?? "";
+  const hasBearer = /^Bearer\s+\S{16,}$/i.test(auth);
+  if (!hasBearer && !cookie) return false;
+  const key = await credentialKey(hasBearer ? auth : "", cookie);
+  const now = Date.now();
+  const until = verified.get(key);
+  if (until && until > now) return true;
+  const headers = new Headers({ accept: "application/json" });
+  if (hasBearer) headers.set("authorization", auth);
+  if (cookie) headers.set("cookie", cookie);
+  try {
+    const res = await fetch(`${UPSTREAM}/rider/me`, { headers, redirect: "manual" });
+    if (!res.ok) return false;
+    if (verified.size > 5000) verified.clear();
+    verified.set(key, now + VERIFY_TTL_MS);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function handle({ request, params }: { request: Request; params: { _splat?: string } }) {
   const rest = params._splat ?? "";
   if (!isAllowedProxyPath(rest)) {
     return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
   }
   const method0 = request.method.toUpperCase();
-  // Anything that changes data (outside sign-in itself) needs the caller's own credentials.
-  if (method0 !== "GET" && method0 !== "HEAD" && !rest.startsWith("auth/")) {
-    const auth = request.headers.get("authorization") ?? "";
-    const hasBearer = /^Bearer\s+\S{16,}$/i.test(auth);
-    const hasCookie = (request.headers.get("cookie") ?? "").length > 0;
-    if (!hasBearer && !hasCookie) {
+  // Sign-in/registration and public reference lists stay open; everything else needs a verified rider session.
+  if (!isPublicProxyRequest(method0, rest)) {
+    const session = await verifyRiderSession(request);
+    if (!session) {
       return new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401, headers: { "content-type": "application/json" } });
     }
   }
