@@ -7,6 +7,7 @@ const UPSTREAM = "https://www.aho-eg.com/api";
 const ALLOWED_PREFIXES = [
   "auth/", "rider/", "rider-summary", "orders", "config/rider", "config/map-token",
   "zones", "hubs", "earnings", "notifications", "support", "wallet",
+  "admin/riders", "push/public-key",
 ] as const;
 
 export function isAllowedProxyPath(rest: string): boolean {
