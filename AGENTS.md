@@ -39,3 +39,5 @@
 - Keep pending proof images in memory only, persist server confirmation metadata without image bytes, and wipe both on logout; this avoids unencrypted customer photos in browser storage.
 - Use explicit compatible CSP sources in the shared security-header policy; SSR inline scripts/styles remain permitted until nonce integration is verified with the hosted runtime.
 - Resolve mock repositories through a DEV-only dynamic import so production uses the live source without a static mock dependency.
+- Run scheduled Android static analysis in private GitHub runners using loopback MobSF and unsigned analysis artifacts; retain only count summaries because raw scanner reports may expose sensitive content.
+- Periodic auto-repair may propose only explicitly unsafe Android application flags in a review PR; never auto-merge, publish, change permissions or modify account/financial logic.
