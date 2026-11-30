@@ -25,7 +25,7 @@ import { sendEmailOtp } from "@/features/session/email-otp";
 import { EmailOtpStep } from "@/features/session/email-otp-step";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
-import { EGYPT_GOVERNORATES, areasForGovernorate } from "@/data/egypt-governorates";
+import { REGISTRATION_AREAS, registrationAreaFields } from "@/features/session/registration-area";
 import { ApiError } from "@/data/api/http";
 import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
@@ -190,6 +190,10 @@ function RegisterPage() {
         className="mt-6 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!registrationAreaFields(form.center)) {
+            showErrors({ center: "اختر منطقة العمل من المناطق المتاحة" });
+            return;
+          }
           const parsed = registrationSchema.safeParse(form);
           if (!parsed.success) {
             showErrors(validationErrors(parsed.error));
@@ -277,17 +281,23 @@ function RegisterPage() {
           {fieldHint("nationalId")}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="city">المحافظة</Label>
-          <Input id="city" aria-label="المحافظة" list="governorates" value={form.city} onChange={(e) => set("city")(e.target.value)} {...errorProps("city")} />
-          <datalist id="governorates">{EGYPT_GOVERNORATES.map((g) => <option key={g.name} value={g.name} />)}</datalist>
-          {fieldHint("city")}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="center">المركز أو المنطقة</Label>
-          <Input id="center" aria-label="المركز أو المنطقة" list="registration-areas" value={form.center} onChange={(e) => set("center")(e.target.value)} {...errorProps("center")} />
-          <datalist id="registration-areas">{areasForGovernorate(form.city).map((area) => <option key={area} value={area} />)}</datalist>
+          <Label htmlFor="center">منطقة العمل</Label>
+          <Select dir="rtl" value={form.center} onValueChange={(area) => {
+            const fields = registrationAreaFields(area);
+            if (!fields) return;
+            setForm((prev) => ({ ...prev, ...fields }));
+            setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
+            setSubmitError("");
+          }}>
+            <SelectTrigger id="center" aria-label="منطقة العمل" {...errorProps("center")}>
+              <SelectValue placeholder="اختر منطقة العمل" />
+            </SelectTrigger>
+            <SelectContent>
+              {REGISTRATION_AREAS.map((area) => <SelectItem key={area} value={area}>{area}</SelectItem>)}
+            </SelectContent>
+          </Select>
           {fieldHint("center")}
+          {fieldHint("city")}
         </div>
 
         <div className="space-y-1.5">
