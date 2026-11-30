@@ -124,7 +124,7 @@ export async function uploadOrderProof(input: {
     const raw = await api<Record<string, unknown>>(`/rider/orders/${input.orderId}/proof`, {
       method: "POST",
       body: form,
-      idempotencyKey: record.idempotencyKey,
+      idempotencyKey: record.idempotencyKey ?? newIdempotencyKey(),
     });
     const photoId = typeof raw?.["photoId"] === "string" ? (raw["photoId"] as string) : undefined;
     const url = typeof raw?.["url"] === "string" ? (raw["url"] as string) : undefined;

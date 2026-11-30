@@ -3,6 +3,7 @@ import { Camera, CheckCircle2, CloudOff, RefreshCw, XCircle } from "lucide-react
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
+import { confirmCashCollection, pendingCashConfirmation } from "./cash-confirmation";
 import {
   getProof,
   uploadOrderProof,
@@ -26,6 +27,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
   const { t, locale } = useI18n();
   const [, setTick] = useState(0);
   const [retrying, setRetrying] = useState<ProofKind | null>(null);
+  const [confirmingCash, setConfirmingCash] = useState(false);
   const refresh = () => setTick((v) => v + 1);
 
   async function retry(kind: ProofKind) {
@@ -52,6 +54,23 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-sm font-bold">{t("proof.sectionTitle")}</h2>
+      {pendingCashConfirmation(orderId) ? (
+        <div role="alert" className="space-y-2 border-b border-border pb-3">
+          <p className="text-sm text-destructive">التسليم اتسجل، لكن تأكيد تحصيل الكاش لم يكتمل</p>
+          <Button variant="outline" disabled={confirmingCash} onClick={async () => {
+            setConfirmingCash(true);
+            try {
+              await confirmCashCollection(orderId);
+              toast.success("تم تأكيد تحصيل الكاش");
+            } catch {
+              toast.error("تعذّر تأكيد تحصيل الكاش؛ أعد المحاولة أو تواصل مع الدعم");
+            } finally {
+              setConfirmingCash(false);
+              refresh();
+            }
+          }}><RefreshCw className="size-4" />تأكيد تحصيل الكاش</Button>
+        </div>
+      ) : null}
       {rows.map(({ kind, label }) => {
         const record = getProof(orderId, kind);
         const state = stateOf(record);

@@ -38,3 +38,4 @@
 - Delivery settlement failures must stay visible and retry only cash confirmation with its stable key; terminal delivery never falls back to a coarse local transition because it can hide financial errors.
 - Keep pending proof images in memory only, persist server confirmation metadata without image bytes, and wipe both on logout; this avoids unencrypted customer photos in browser storage.
 - Use explicit compatible CSP sources in the shared security-header policy; SSR inline scripts/styles remain permitted until nonce integration is verified with the hosted runtime.
+- Resolve mock repositories through a DEV-only dynamic import so production uses the live source without a static mock dependency.

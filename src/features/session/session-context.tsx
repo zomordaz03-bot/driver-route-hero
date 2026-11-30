@@ -7,6 +7,7 @@ import { localStore, secureStorage } from "@/lib/storage";
 import { clearPendingRegistration } from "@/features/verification/pending-documents";
 import { requireDriverActivation } from "./driver-review-policy";
 import { refresh } from "@/data/api/http";
+import { clearOrderProofs } from "@/features/orders/proof-photo";
 
 type SessionValue = {
   hydrated: boolean;
@@ -54,7 +55,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback((session: Session) => {
     const previous = localStore.get<Driver>(DRIVER_KEY);
-    if (previous && previous.id !== session.driver.id) clearPendingRegistration();
+    if (previous && previous.id !== session.driver.id) {
+      clearPendingRegistration();
+      clearOrderProofs();
+      localStore.remove("driver.pendingCashConfirmation");
+    }
     secureStorage.setToken(session.token);
     localStore.set(DRIVER_KEY, session.driver);
     setDriver(session.driver);

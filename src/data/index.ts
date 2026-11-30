@@ -1,5 +1,4 @@
 import { ahoDataSource } from "./api/aho-data-source";
-import { mockDataSource } from "./mock/mock-data-source";
 import type { DataSource } from "./repositories/contracts";
 
 /**
@@ -17,7 +16,19 @@ function useMockData() {
 }
 
 export const dataSource: DataSource = new Proxy({} as DataSource, {
-  get: (_target, key: keyof DataSource) => (useMockData() ? mockDataSource : ahoDataSource)[key],
+  get: (_target, key: keyof DataSource) => {
+    if (!import.meta.env.DEV || !useMockData()) return ahoDataSource[key];
+    // Build-time DEV guard excludes the mock module from production's graph.
+    return new Proxy(ahoDataSource[key], {
+      get: (_repository, method: string) => async (...args: unknown[]) => {
+        const { mockDataSource } = await import("./mock/mock-data-source");
+        const repository = mockDataSource[key];
+        const action: unknown = Reflect.get(repository, method);
+        if (typeof action !== "function") throw new Error("Unknown repository action");
+        return Reflect.apply(action, repository, args);
+      },
+    });
+  },
 });
 
 export const queryKeys = {
