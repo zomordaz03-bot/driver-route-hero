@@ -113,15 +113,18 @@ export type LocationPing = {
  * remote `throttleSeconds` the client should respect.
  */
 const THROTTLE_KEY = "driver.location.throttleSeconds";
+const recordedTimes = new WeakMap<LocationPing, string>();
 
 function toV4Point(ping: LocationPing) {
+  const recordedAt = ping.at ?? recordedTimes.get(ping) ?? new Date().toISOString();
+  recordedTimes.set(ping, recordedAt);
   return {
     lat: ping.lat,
     lng: ping.lng,
     ...(typeof ping.accuracy === "number" ? { accuracy: ping.accuracy } : {}),
     ...(typeof ping.heading === "number" ? { heading: ping.heading } : {}),
     ...(typeof ping.speed === "number" ? { speed: ping.speed } : {}),
-    recordedAt: ping.at ?? new Date().toISOString(),
+    recordedAt,
   };
 }
 
@@ -172,10 +175,14 @@ export async function sendLocation(ping: LocationPing): Promise<boolean> {
 /** Buffered pings flushed after an offline window. */
 export async function sendLocationBatch(points: LocationPing[]): Promise<boolean> {
   if (points.length === 0) return true;
+  const body = JSON.stringify(toV4Body(points));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  const idempotencyKey = `loc-batch-${Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("")}`;
   try {
     const raw = await api<unknown>("/rider/location", {
       method: "POST",
-      body: JSON.stringify(toV4Body(points)),
+      body,
+      idempotencyKey,
     });
     storeThrottle(raw);
     return true;
@@ -184,7 +191,7 @@ export async function sendLocationBatch(points: LocationPing[]): Promise<boolean
   }
   // Legacy fallback for older deployments.
   try {
-    await api("/rider/location/batch", { method: "POST", body: JSON.stringify({ points }) });
+    await api("/rider/location/batch", { method: "POST", body: JSON.stringify({ points }), idempotencyKey });
     return true;
   } catch (error) {
     return isMissingEndpoint(error);

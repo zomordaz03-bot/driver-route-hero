@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Review v1.1.3 audit: fix confirmed cash-confirmation, proof retention/retry, location replay and device-version defects; strengthen compatible CSP; document exaggerated/old claims and external checks.
 - [ ] Connect Resend fresh after the latest workspace move — blocked: connection approval declined; fresh connection listing confirms it remains unlinked.
 - [x] Unify shared app/auth headers with the customer-app blue/amber treatment; header screenshots and menu/back navigation verified at 320/390/768/1280px, internal screens used intercepted visual fixtures only, 7 browser-gate tests pass and harness build OK. Not published; real-device verification remains external.
 - [x] Replace registration governorate/area datalists with a mobile-safe selector for Gamaliya/Manzala; both selections verified at 390/768/1280px, direct-entry Back reaches login, 15 registration tests pass. No new account created; website change still needs publishing.

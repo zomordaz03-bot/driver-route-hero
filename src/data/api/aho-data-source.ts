@@ -44,6 +44,7 @@ import {
 } from "@/features/orders/order-flow";
 import { clearLocalProgress, mergeLocalStatus, setLocalProgress } from "@/data/order-progress";
 import { getProofPhotoId } from "@/features/orders/proof-photo";
+import { confirmCashCollection, pendingCashConfirmation } from "@/features/orders/cash-confirmation";
 import {
   clearPendingRiderProfile,
   getPendingRiderProfile,
@@ -553,6 +554,14 @@ export const ahoDataSource: DataSource = {
       }
     },
     async setStatus(id: string, status: OrderStatus, location?: { lat: number; lng: number }) {
+      // Retry settlement without replaying a terminal delivery transition.
+      if (status === "delivered" && pendingCashConfirmation(id)) {
+        await confirmCashCollection(id);
+        const order = await ahoDataSource.orders.getById(id);
+        clearLocalProgress(id);
+        localStore.set(AVAILABILITY_KEY, availabilityForStatus(order.status));
+        return order;
+      }
       // v4: picked_up/delivered must reference a previously uploaded proof.
       const proofKind =
         status === "picked_up" ? ("pickup" as const) : status === "delivered" ? ("delivery" as const) : null;
@@ -569,6 +578,9 @@ export const ahoDataSource: DataSource = {
           }),
         });
         const order = mapOrder(raw ?? {});
+        if (status === "delivered" && order.paymentMethod === "cash") {
+          await confirmCashCollection(id);
+        }
         clearLocalProgress(id);
         localStore.set(
           AVAILABILITY_KEY,
@@ -576,18 +588,15 @@ export const ahoDataSource: DataSource = {
             ? "online"
             : availabilityForStatus(status),
         );
-        // COD settlement is a separate idempotent endpoint in the new contract.
-        if (status === "delivered" && order.paymentMethod === "cash") {
-          await api(`/rider/orders/${id}/cash-collected`, {
-            method: "POST",
-            idempotencyKey: `cash-${id}`,
-          }).catch(() => undefined);
-        }
         return order;
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
       }
 
+      // Terminal delivery must use the authoritative proof/settlement endpoint.
+      if (status === "delivered") {
+        throw new AppError("تأكيد التسليم غير متاح على الخادم؛ تواصل مع الدعم", "validation");
+      }
       // v1 fallback: validate locally, map to the coarse backend status.
       const orders = await fetchOrders();
       const current = orders.find((order) => order.id === id);
@@ -609,7 +618,7 @@ export const ahoDataSource: DataSource = {
       const result = appendStatusEvent({ ...updated, status }, status);
       recordStatusEarnings(result, status);
 
-      if (status === "delivered" || status === "cancelled") {
+      if (status === "cancelled") {
         clearLocalProgress(id);
         localStore.set(AVAILABILITY_KEY, "online");
       } else {

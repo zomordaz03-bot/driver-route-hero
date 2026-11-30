@@ -60,9 +60,9 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
             key={kind}
             className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 p-3"
           >
-            {record ? (
+            {record && (record.dataUrl || record.url) ? (
               <img
-                src={record.dataUrl}
+                src={record.dataUrl || record.url}
                 alt={label}
                 className="size-12 shrink-0 rounded-lg object-cover"
                 loading="lazy"

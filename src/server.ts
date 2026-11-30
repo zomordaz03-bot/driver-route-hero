@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { ASSETLINKS_PATH, assetlinksResponse } from "./lib/assetlinks";
+import { APP_CSP } from "./lib/security-headers";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -50,14 +51,6 @@ function isEditorPreviewHost(host: string): boolean {
   return host.startsWith("id-preview--") || host.endsWith(".lovableproject.com") || host === "localhost";
 }
 
-const CSP = [
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
-
 function withSecurityHeaders(request: Request, response: Response): Response {
   const host = new URL(request.url).hostname;
   const headers = new Headers(response.headers);
@@ -66,7 +59,7 @@ function withSecurityHeaders(request: Request, response: Response): Response {
   headers.set("Permissions-Policy", "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()");
   if (!isEditorPreviewHost(host)) {
     headers.set("X-Frame-Options", "DENY");
-    headers.set("Content-Security-Policy", CSP);
+    headers.set("Content-Security-Policy", APP_CSP);
   }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

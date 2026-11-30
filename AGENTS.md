@@ -35,3 +35,6 @@
 - Export iOS store handoffs as standalone Capacitor shells without web server credentials; the existing hosted app remains the screen source.
 - Keep canonical brand colors in global CSS semantic tokens; map rendering and startup UI consume those tokens so page colors cannot drift independently.
 - Shared AppHeader/AuthShell own header surfaces and use the Button header variant for readable controls; keep status badges on neutral surfaces to preserve operational meanings.
+- Delivery settlement failures must stay visible and retry only cash confirmation with its stable key; terminal delivery never falls back to a coarse local transition because it can hide financial errors.
+- Keep pending proof images in memory only, persist server confirmation metadata without image bytes, and wipe both on logout; this avoids unencrypted customer photos in browser storage.
+- Use explicit compatible CSP sources in the shared security-header policy; SSR inline scripts/styles remain permitted until nonce integration is verified with the hosted runtime.

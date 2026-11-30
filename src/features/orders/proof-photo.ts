@@ -1,4 +1,4 @@
-import { api, isMissingEndpoint, newIdempotencyKey } from "@/data/api/http";
+import { api, newIdempotencyKey } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
 import { isDemoMode } from "@/features/demo/demo-account";
 
@@ -13,7 +13,7 @@ export type ProofKind = "pickup" | "delivery";
 export type ProofRecord = {
   orderId: string;
   kind: ProofKind;
-  /** data URL kept locally so the driver can review it offline / in demo mode */
+  /** Pending image exists in memory only; never persisted in browser storage. */
   dataUrl: string;
   at: string;
   uploaded: boolean;
@@ -21,13 +21,27 @@ export type ProofRecord = {
   photoId?: string | undefined;
   /** CDN URL of the stored proof, when the server returns one. */
   url?: string | undefined;
+  idempotencyKey?: string | undefined;
+  lat?: number | undefined;
+  lng?: number | undefined;
+  note?: string | undefined;
 };
 
 const KEY = "driver.orderProofs";
 const MAX_RECORDS = 40;
+const pendingImages = new Map<string, ProofRecord>();
+
+export function clearOrderProofs() {
+  pendingImages.clear();
+  localStore.remove(KEY);
+}
 
 export function listProofs(): ProofRecord[] {
-  return localStore.get<ProofRecord[]>(KEY) ?? [];
+  const records = localStore.get<ProofRecord[]>(KEY) ?? [];
+  // Remove legacy persisted images, retaining only server confirmation metadata.
+  const confirmed = records.filter((p) => p.uploaded).map((p) => ({ ...p, dataUrl: "" }));
+  localStore.set(KEY, confirmed);
+  return [...pendingImages.values(), ...confirmed];
 }
 
 export function getProof(orderId: string, kind: ProofKind): ProofRecord | null {
@@ -36,7 +50,10 @@ export function getProof(orderId: string, kind: ProofKind): ProofRecord | null {
 
 function saveProof(record: ProofRecord) {
   const rest = listProofs().filter((p) => !(p.orderId === record.orderId && p.kind === record.kind));
-  localStore.set(KEY, [record, ...rest].slice(0, MAX_RECORDS));
+  const key = `${record.orderId}:${record.kind}`;
+  if (record.uploaded) pendingImages.delete(key);
+  else pendingImages.set(key, record);
+  localStore.set(KEY, [record, ...rest].filter((p) => p.uploaded).map((p) => ({ ...p, dataUrl: "" })).slice(0, MAX_RECORDS));
 }
 
 /** Compresses the capture to a reasonable JPEG for mobile networks. */
@@ -70,14 +87,23 @@ export async function uploadOrderProof(input: {
   lng?: number | undefined;
   note?: string | undefined;
 }): Promise<boolean> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(input.blob.type) || input.blob.size > 2 * 1024 * 1024) {
+    throw new Error("الصورة لازم تكون JPEG أو PNG أو WebP وحجمها لا يزيد عن 2 ميجابايت");
+  }
   const dataUrl = await blobToDataUrl(input.blob);
-  const capturedAt = new Date().toISOString();
+  const previous = getProof(input.orderId, input.kind);
+  const retry = previous?.dataUrl === dataUrl && !previous.uploaded ? previous : null;
+  const capturedAt = retry?.at ?? new Date().toISOString();
   const record: ProofRecord = {
     orderId: input.orderId,
     kind: input.kind,
     dataUrl,
     at: capturedAt,
     uploaded: false,
+    idempotencyKey: retry?.idempotencyKey ?? newIdempotencyKey(),
+    lat: retry?.lat ?? input.lat,
+    lng: retry?.lng ?? input.lng,
+    note: retry?.note ?? input.note,
   };
 
   if (isDemoMode()) {
@@ -90,24 +116,27 @@ export async function uploadOrderProof(input: {
     form.append("type", input.kind);
     form.append("photo", input.blob, `${input.kind}-${input.orderId}.jpg`);
     form.append("capturedAt", capturedAt);
-    if (typeof input.lat === "number" && typeof input.lng === "number") {
-      form.append("lat", String(input.lat));
-      form.append("lng", String(input.lng));
+    if (typeof record.lat === "number" && typeof record.lng === "number") {
+      form.append("lat", String(record.lat));
+      form.append("lng", String(record.lng));
     }
-    if (input.note) form.append("note", input.note);
+    if (record.note) form.append("note", record.note);
     const raw = await api<Record<string, unknown>>(`/rider/orders/${input.orderId}/proof`, {
       method: "POST",
       body: form,
-      idempotencyKey: newIdempotencyKey(),
+      idempotencyKey: record.idempotencyKey,
     });
     const photoId = typeof raw?.["photoId"] === "string" ? (raw["photoId"] as string) : undefined;
     const url = typeof raw?.["url"] === "string" ? (raw["url"] as string) : undefined;
-    saveProof({ ...record, uploaded: true, photoId, url });
+    if (!photoId) {
+      saveProof(record);
+      return false;
+    }
+    saveProof({ ...record, dataUrl: "", uploaded: true, photoId, url });
     return true;
   } catch (error) {
     saveProof(record);
-    // A backend without the endpoint is not an error for the driver.
-    return isMissingEndpoint(error);
+    return false;
   }
 }
 

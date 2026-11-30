@@ -96,6 +96,12 @@ export async function registerDeviceToken(
   platform: "web" | "ios" | "android",
 ): Promise<boolean> {
   try {
+    const { Capacitor } = await import("@capacitor/core");
+    let appVersion = "web";
+    if (Capacitor.isNativePlatform()) {
+      const { App } = await import("@capacitor/app");
+      appVersion = (await App.getInfo()).version;
+    }
     await api("/rider/devices", {
       method: "POST",
       body: JSON.stringify({
@@ -103,7 +109,7 @@ export async function registerDeviceToken(
         platform,
         provider: platform === "ios" ? "apns" : "fcm",
         deviceId: stableDeviceId(),
-        appVersion: "1.0.0",
+        appVersion,
         locale: "ar",
         ...(platform === "ios"
           ? { apnsEnvironment: import.meta.env.DEV ? "sandbox" : "production" }
