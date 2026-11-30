@@ -1,19 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-import { computeGoogleRoute, computeMapboxRoute, type ServerRouteResult } from "./route.server";
-
-const pointSchema = z.object({ lat: z.number(), lng: z.number() });
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
+import { computeAuthenticatedRoute, type ServerRouteResult } from "./route.server";
+import { routeInputSchema } from "./route-input";
 
 /**
  * Computes a driving route: Mapbox Directions first (traffic aware), then
- * Google Routes. Never throws: with no provider configured it returns
- * `{ available: false }` so the client falls back to the open router.
+ * Google Routes, only after verifying the live rider session. Invalid input
+ * is rejected; provider/auth unavailability lets the client use the open router.
  */
 export const computeRoute = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ waypoints: z.array(pointSchema).min(2) }).parse(data))
+  .inputValidator((data: unknown) => routeInputSchema.parse(data))
   .handler(async ({ data }): Promise<ServerRouteResult> => {
-    const mapbox = await computeMapboxRoute(data.waypoints);
-    if (mapbox.available) return mapbox;
-    return computeGoogleRoute(data.waypoints);
+    setResponseHeader("Cache-Control", "no-store");
+    const result = await computeAuthenticatedRoute(getRequest(), data);
+    if (!result.available && result.reason === "unauthorized") setResponseStatus(401);
+    return result;
   });
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GeoPoint } from "@/data/types";
 import { computeRoute } from "./route.functions";
-import { api } from "@/data/api/http";
+import { api, getTokens } from "@/data/api/http";
 
 /** Browser-safe geo helpers shared by the route page and the lazy map component. */
 
@@ -115,7 +115,10 @@ export async function fetchRoute(waypoints: GeoPoint[], signal?: AbortSignal): P
 
   // 2) Google Routes (server-side, only when a key/connection exists).
   try {
-    const google = await computeRoute({ data: { waypoints } });
+    const token = getTokens()?.accessToken;
+    const headers = new Headers();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const google = await computeRoute({ data: { waypoints }, headers });
     if (google.available) {
       return {
         points: google.points,

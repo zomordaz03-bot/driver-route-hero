@@ -1,8 +1,42 @@
 import type { GeoPoint } from "@/data/types";
+import { routeInputSchema } from "./route-input";
 
 export type ServerRouteResult =
-  | { available: false; reason: "no_key" | "error" }
+  | { available: false; reason: "no_key" | "error" | "unauthorized" }
   | { available: true; points: GeoPoint[]; distanceKm: number; durationMinutes: number };
+
+/** Verify the live AHO rider session before either metered provider is called. */
+export async function computeAuthenticatedRoute(request: Request, input: unknown): Promise<ServerRouteResult> {
+  const { waypoints } = routeInputSchema.parse(input);
+  const authorization = request.headers.get("authorization") ?? "";
+  const cookie = request.headers.get("cookie") ?? "";
+  const hasBearer = /^Bearer\s+\S{16,}$/i.test(authorization);
+  if (!hasBearer && !cookie) return { available: false, reason: "unauthorized" };
+
+  const headers = new Headers({ accept: "application/json" });
+  if (hasBearer) headers.set("authorization", authorization);
+  if (cookie) headers.set("cookie", cookie);
+  try {
+    const session = await fetch("https://www.aho-eg.com/api/rider/me", {
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+    });
+    // /rider/me is the upstream's rider-only authentication boundary.
+    if (!session.ok) return { available: false, reason: "unauthorized" };
+    const profile: unknown = await session.json();
+    if (!profile || typeof profile !== "object" || ("ok" in profile && profile.ok === false)) {
+      return { available: false, reason: "unauthorized" };
+    }
+  } catch {
+    // Fail closed on an unavailable session service; never delete local credentials.
+    return { available: false, reason: "unauthorized" };
+  }
+
+  const mapbox = await computeMapboxRoute(waypoints);
+  if (mapbox.available) return mapbox;
+  return computeGoogleRoute(waypoints);
+}
 
 /** Decodes a Google encoded polyline into lat/lng points. */
 export function decodePolyline(encoded: string): GeoPoint[] {
