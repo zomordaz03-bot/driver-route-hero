@@ -6,6 +6,7 @@ import { BackButton } from "./back-button";
 import { isDemoMode } from "@/features/demo/demo-account";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@/features/session/session-context";
+import { AhoLogo } from "@/components/common/aho-logo";
 
 export function AppShell({
   title,
@@ -41,7 +42,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-screen auth-screen mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background px-5 pb-10 pt-4">
       <OfflineBanner />
-      <div className="mb-3 -ms-2"><BackButton /></div>
+      <header className="app-header auth-header mb-4 border-b-[3px] border-brand-accent bg-brand text-brand-foreground">
+        <div className="flex min-h-16 items-center gap-3 px-3 py-2">
+          <BackButton header />
+          <span className="flex-1 text-base font-bold">AHO Driver</span>
+          <span className="shrink-0 rounded-md bg-card p-1.5"><AhoLogo className="h-8" /></span>
+        </div>
+      </header>
       {children}
     </div>
   );

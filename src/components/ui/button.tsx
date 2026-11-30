@@ -15,6 +15,7 @@ const buttonVariants = cva(
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        header: "text-brand-foreground hover:bg-brand-foreground/15 hover:text-brand-foreground focus-visible:ring-brand-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

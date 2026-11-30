@@ -1,4 +1,5 @@
 # Mobile app experience
+- [ ] Unify shared app/auth headers with the customer-app blue/amber treatment and verify readable controls, navigation and small-screen layout.
 - [x] Replace registration governorate/area datalists with a mobile-safe selector for Gamaliya/Manzala; both selections verified at 390/768/1280px, direct-entry Back reaches login, 15 registration tests pass. No new account created; website change still needs publishing.
 - [x] Match shared driver colors verbatim to customer aho5; primary/navigation/charts/sidebar/startup/map use shared blue and amber tokens in both themes. Browser checks at 390/607/1280px confirm no overflow, onboarding-to-login navigation and no runtime errors; 7 gate-policy tests pass and harness build OK. Existing artwork and operational green/red status meanings preserved; not published.
 - [x] Link account deletion to the authenticated AHO rider account and provide a public web deletion page — 120 tests pass; intercepted browser flow verifies rejected OTP preserves the session and accepted OTP sends the authorized deletion request. Live AHO acceptance still requires an authorized rider and real OTP.

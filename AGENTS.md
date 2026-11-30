@@ -34,3 +34,4 @@
 - Use one dashboard coverage policy for map layers and new-order eligibility; only explicit fresh hub/zone permissions with server GeoJSON boundaries authorize both pickup and drop-off, because local radii are not administrative permission.
 - Export iOS store handoffs as standalone Capacitor shells without web server credentials; the existing hosted app remains the screen source.
 - Keep canonical brand colors in global CSS semantic tokens; map rendering and startup UI consume those tokens so page colors cannot drift independently.
+- Shared AppHeader/AuthShell own header surfaces and use the Button header variant for readable controls; keep status badges on neutral surfaces to preserve operational meanings.

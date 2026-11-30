@@ -13,13 +13,13 @@ export function AppHeader({ title, showBack = false }: { title: string; showBack
   const { driver } = useSession();
 
   return (
-    <header className="app-header sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+    <header className="app-header sticky top-0 z-30 border-b-[3px] border-brand-accent bg-brand text-brand-foreground">
       <div className="flex items-center gap-1 px-2 py-2 sm:gap-2 sm:px-4">
-        <BackButton />
-        {showBack ? null : <AhoLogo className="hidden h-7 sm:block" />}
-        <h1 className="min-w-0 flex-1 text-sm font-bold text-foreground sm:text-base">{title}</h1>
-        {driver ? <AvailabilityBadge status={driver.availability} /> : null}
-        <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+        <BackButton header />
+        {showBack ? null : <span className="hidden shrink-0 rounded-md bg-card p-1.5 sm:block"><AhoLogo className="h-7" /></span>}
+        <h1 className="min-w-0 flex-1 text-sm font-bold text-brand-foreground sm:text-base">{title}</h1>
+        {driver ? <AvailabilityBadge status={driver.availability} className="bg-card" /> : null}
+        <Button asChild variant="header" size="icon" className="size-11 shrink-0">
           <Link to="/support" aria-label={locale === "ar" ? "الدعم" : "Support"}>
             <LifeBuoy className="size-5" />
           </Link>

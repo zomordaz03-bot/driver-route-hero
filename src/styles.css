@@ -185,7 +185,8 @@ html, body { width: 100%; margin: 0; }
 .app-screen { padding-left: var(--safe-left); padding-right: var(--safe-right); }
 .campaign-screen { padding-top: calc(0.5rem + var(--safe-top)); padding-bottom: var(--safe-bottom); }
 .app-header { padding-top: var(--safe-top); }
-.auth-screen { padding-top: calc(1rem + var(--safe-top)); padding-bottom: calc(2.5rem + var(--safe-bottom)); padding-left: max(1.25rem, var(--safe-left)); padding-right: max(1.25rem, var(--safe-right)); }
+.auth-screen { padding-top: 0; padding-bottom: calc(2.5rem + var(--safe-bottom)); padding-left: max(1.25rem, var(--safe-left)); padding-right: max(1.25rem, var(--safe-right)); }
+.auth-header { margin-left: calc(-1 * max(1.25rem, var(--safe-left))); margin-right: calc(-1 * max(1.25rem, var(--safe-right))); padding-left: var(--safe-left); padding-right: var(--safe-right); }
 .app-content { padding-bottom: calc(7rem + var(--safe-bottom)); }
 .app-bottom-nav { padding-bottom: var(--safe-bottom); padding-left: var(--safe-left); padding-right: var(--safe-right); }
 input, textarea, select { scroll-margin-block: 6rem; }
