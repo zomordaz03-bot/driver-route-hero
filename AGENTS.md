@@ -33,6 +33,7 @@
 - Keep activity tracking separate from sign-in expiry; preserve credentials on transient renewal failure and honor explicit server revocation.
 - Use one dashboard coverage policy for map layers and new-order eligibility; only explicit fresh hub/zone permissions with server GeoJSON boundaries authorize both pickup and drop-off, because local radii are not administrative permission.
 - Export iOS store handoffs as standalone Capacitor shells without web server credentials; the existing hosted app remains the screen source.
+- Maintain the standalone iOS repository README source in docs/IOS_REPOSITORY_README.md and keep its version and handoff aligned with Xcode settings; this prevents shell documentation from drifting without replacing the web project's README or package manifest.
 - Keep canonical brand colors in global CSS semantic tokens; map rendering and startup UI consume those tokens so page colors cannot drift independently.
 - Shared AppHeader/AuthShell own header surfaces and use the Button header variant for readable controls; keep status badges on neutral surfaces to preserve operational meanings.
 - Delivery settlement failures must stay visible and retry only cash confirmation with its stable key; terminal delivery never falls back to a coarse local transition because it can hide financial errors.
