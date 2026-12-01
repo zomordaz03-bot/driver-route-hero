@@ -1,5 +1,5 @@
 # Mobile app experience
-- [ ] Connect GitHub API fresh after the December 1 workspace move.
+- [x] Connect GitHub API fresh after the December 1 workspace move — linked, but this connection gets 404 on private CST-driver-app (account lacks repo access or org approval).
 - [x] Update CST-driver-app iOS repo to 1.1.4 (build 15): capacitor config (production-only hosts), Info.plist, entitlements and Xcode project uploaded to main. Apple signing/build remain external.
 - [x] Run periodic scan/repair trial on request: all 7 pipeline tests pass, isolated repair CLI turns unsafe backup/debug flags off without changing permissions, repeat run is idempotent, and current manifest needs no repairs. Real MobSF remains unrun: Docker unavailable locally; GitHub API confirms private CST-driver-app has Actions enabled but zero workflows, so this pipeline is not synced there and cannot be dispatched.
 - [x] Fix only the two selected paid-routing findings: verify live AHO rider sessions before Mapbox/Google, forward bearer headers and bound valid coordinates to 2–25 points; 22 targeted tests pass and real browser RPC rejects anonymous/invalid tokens with 401. Provider success verified with test responses only; no authorized live rider credential available. Harness build OK; not published.
