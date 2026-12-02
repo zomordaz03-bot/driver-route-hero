@@ -160,7 +160,7 @@ export async function flushPendingProofs(): Promise<void> {
   for (const record of pending) {
     try {
       const blob = await (await fetch(record.dataUrl)).blob();
-      await uploadOrderProof({ orderId: record.orderId, kind: record.kind, blob });
+      await uploadOrderProof({ orderId: record.orderId, kind: record.kind, blob, capturedAt: record.at, lat: record.lat, lng: record.lng, accuracy: record.accuracy, captureSource: record.captureSource, note: record.note });
     } catch {
       /* keep it queued */
     }

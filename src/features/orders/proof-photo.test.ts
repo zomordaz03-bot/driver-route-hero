@@ -7,7 +7,7 @@ vi.mock("@/lib/storage", () => ({ localStore: {
   set: (key: string, value: unknown) => values.set(key, value),
   remove: (key: string) => values.delete(key),
 } }));
-import { clearOrderProofs, getProof, uploadOrderProof } from "./proof-photo";
+import { clearOrderProofs, flushPendingProofs, getProof, uploadOrderProof } from "./proof-photo";
 const capture = { capturedAt: "2026-12-02T06:30:00Z", lat: 31, lng: 32, accuracy: 10, captureSource: "live_camera" as const };
 beforeEach(() => {
   values.clear(); clearOrderProofs(); call.mockReset();
@@ -53,4 +53,23 @@ it("sends live capture time and fresh GPS without using upload time", async () =
 it("rejects new proof lacking live capture metadata", async () => {
   await expect(uploadOrderProof({ orderId: "unknown", kind: "delivery", blob: new Blob(["proof"], { type: "image/jpeg" }) })).rejects.toThrow();
   expect(call).not.toHaveBeenCalled();
+});
+it("retries queued live proof with its original GPS, capture time and stable key", async () => {
+  const blob = new Blob(["proof"], { type: "image/jpeg" });
+  call.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ photoId: "ph_retry" });
+  await uploadOrderProof({ orderId: "retry", kind: "pickup", blob, ...capture });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: async () => blob }));
+  await flushPendingProofs();
+  const first = call.mock.calls[0]?.[1];
+  const second = call.mock.calls[1]?.[1];
+  expect(call).toHaveBeenCalledTimes(2);
+  expect(second?.idempotencyKey).toBe(first?.idempotencyKey);
+  expect(second?.body.get("capturedAt")).toBe("2026-12-02T06:30:00Z");
+  expect(second?.body.get("lat")).toBe("31");
+  expect(second?.body.get("lng")).toBe("32");
+  expect(second?.body.get("accuracy")).toBe("10");
+  expect(second?.body.get("captureSource")).toBe("live_camera");
+  expect(getProof("retry", "pickup")).toMatchObject({ uploaded: true, photoId: "ph_retry", dataUrl: "" });
+  expect(JSON.stringify([...values.values()])).not.toContain("data:");
+  vi.unstubAllGlobals();
 });

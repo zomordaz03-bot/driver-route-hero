@@ -1,6 +1,7 @@
 # Mobile app experience
-- [ ] Reconnect Resend after the December 2 workspace move and verify the fresh connection.
-- [ ] Add kiosk liquidity/operations contact, live-only proof with capture metadata, Mart checklist and server-backed shift finance display; deliver updated backend MD.
+- [ ] Reconnect Resend after the December 2 workspace move — blocked: user declined connection approval; do not assume prior workspace links apply.
+- [x] Add kiosk liquidity/current support operations contact, live-only proof with capture metadata and memory-only retries, Mart checklist and validated server shift finance; deliver Arabic backend MD v2. 31 regression tests pass; intercepted browser flow passes at 390/1280px with synthetic camera/GPS/orders, failed upload cannot advance handover. Approved live review login reaches home; no real order/payment changed.
+- [ ] Verify live kiosk/Mart finance, no-penalty liquidity rejection, customer tracking and store camera — blocked: external AHO must deploy the funding/shift/proof contracts in the v2 handover; real device/camera and authorized test orders still needed.
 - [x] Refresh GitHub API in the new workspace using Ali's GitHub API; compare all 23 native/config files (exact match) and update CST-driver-app Arabic README, repository description, package version and handoff to 1.1.4/build 15 on main. Apple signing, physical iPhone/APNs tests and store upload remain the receiving programmer's work; hosted screens still require publishing to update.
 - [x] Connect GitHub API fresh after the December 1 workspace move — linked, but this connection gets 404 on private CST-driver-app (account lacks repo access or org approval).
 - [x] Update CST-driver-app iOS repo to 1.1.4 (build 15): capacitor config (production-only hosts), Info.plist, entitlements and Xcode project uploaded to main. Apple signing/build remain external.

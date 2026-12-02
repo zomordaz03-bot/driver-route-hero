@@ -22,6 +22,6 @@ export function MartPickingList({ order, picked, onChange, disabled }: {
         <span className="shrink-0 text-sm font-bold">× {item.qty}</span>
       </li>)}
     </ul>
-    <Button asChild variant="outline" className="w-full"><a href={`tel:${order.customer.phone}`}><Phone className="size-4" />{ar ? "صنف ناقص؟ اتصل بالعميل والتشغيل" : "Missing item? Call customer and operations"}</a></Button>
+    <Button asChild variant="outline" className="w-full"><a href={`tel:${order.customer.phone}`}><Phone className="size-4" />{ar ? "صنف ناقص؟ اتصل بالعميل للتنسيق" : "Missing item? Call the customer"}</a></Button>
   </section>;
 }
