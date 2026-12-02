@@ -26,6 +26,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import { maskValue } from "@/features/session/security";
+import { PAYOUT_WALLET_LABELS, readPayoutWallet } from "@/features/wallet/payout-wallet";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -56,6 +57,7 @@ function ProfilePage() {
   const isOperator = Array.isArray(operatorProbe.data);
   const { driver, signOut } = useSession();
   const navigate = useNavigate();
+  const wallet = readPayoutWallet(driver?.id);
   const email = (driver as { email?: string } | null)?.email;
 
   return (
@@ -93,6 +95,11 @@ function ProfilePage() {
 
       <nav className="mt-6 divide-y divide-border">
         <ListRow to="/profile/edit" label={bi("الحساب", "Account")} hint={email || maskValue(driver?.phone ?? "")} />
+        <ListRow
+          to="/profile/edit"
+          label={bi("محفظة استلام الفلوس", "Payout wallet")}
+          hint={wallet ? `${bi(PAYOUT_WALLET_LABELS[wallet.type].ar, PAYOUT_WALLET_LABELS[wallet.type].en)} · ${wallet.account}` : bi("لم تُضف بعد — أضفها لاستلام التحويلات", "Not added — add it to receive transfers")}
+        />
         <ListRow to="/verification" label={bi("المركبة والمستندات", "Vehicle & documents")} hint={driver?.documentsVerified ? t("profile.verified") : t("verify.pending")} />
         <ListRow to="/security" label={bi("الأمان وكلمة المرور", "Security")} />
         <ListRow to="/history" label={t("orders.history")} />

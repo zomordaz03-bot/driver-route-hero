@@ -47,3 +47,4 @@
 - Purchase funding and shift summaries consume validated server piaster fields only; calling operations never creates a transfer or a settlement because financial confirmation belongs to AHO.
 - Order proof uses getUserMedia with fresh GPS/capture-time metadata and no file-input fallback; only server-confirmed proofs unlock handover, because gallery uploads and queued captures are not confirmation.
 - Mart picking is an order-scoped checklist reset when the active order changes; server inventory and fulfillment authorization remain authoritative.
+- Payout wallet lives in src/features/wallet/payout-wallet.ts, keyed per driver id on-device until the AHO profile API stores it; validation is shared so UI and future sync agree.

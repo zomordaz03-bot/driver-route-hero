@@ -11,6 +11,15 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
 import { useSession } from "@/features/session/session-context";
 import { saveProfileOverrides } from "@/data/profile-store";
+import { AlertTriangle } from "lucide-react";
+import {
+  PAYOUT_WALLET_LABELS,
+  PAYOUT_WALLET_TYPES,
+  readPayoutWallet,
+  savePayoutWallet,
+  validatePayoutWallet,
+  type PayoutWalletType,
+} from "@/features/wallet/payout-wallet";
 
 export const Route = createFileRoute("/_authenticated/profile_/edit")({
   head: () => ({
@@ -40,6 +49,10 @@ function ProfileEditPage() {
     avatarUrl: driver?.avatarUrl ?? null,
   });
 
+  const savedWallet = readPayoutWallet(driver?.id);
+  const [walletType, setWalletType] = useState<PayoutWalletType>(savedWallet?.type ?? "vodafone_cash");
+  const [walletAccount, setWalletAccount] = useState(savedWallet?.account ?? "");
+
   const set = (key: keyof typeof form, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -63,7 +76,16 @@ function ProfileEditPage() {
       toast.error(bi("بريد إلكتروني غير صحيح", "Invalid email"));
       return;
     }
+    let walletToSave: string | null = null;
+    if (walletAccount.trim()) {
+      walletToSave = validatePayoutWallet(walletType, walletAccount);
+      if (!walletToSave) {
+        toast.error(bi("رقم المحفظة غير صحيح لنوع المحفظة المختار", "Wallet number doesn't match the selected wallet"));
+        return;
+      }
+    }
     saveProfileOverrides(form);
+    if (driver && walletToSave) savePayoutWallet(driver.id, { type: walletType, account: walletToSave });
     if (driver) updateDriver({ ...driver, ...form } as typeof driver);
     toast.success(bi("تم حفظ بياناتك", "Profile saved"));
     navigate({ to: "/profile" });
@@ -116,6 +138,38 @@ function ProfileEditPage() {
           label={bi("نوع المركبة", "Vehicle type")}
           value={form.vehicle}
           onChange={(v) => set("vehicle", v)}
+        />
+      </Surface>
+
+      <Surface className="mt-4 space-y-3">
+        <p className="text-sm font-bold">{bi("محفظة استلام الفلوس", "Payout wallet")}</p>
+        <div className="flex items-start gap-2 rounded-lg border-s-4 border-warning bg-warning/10 p-3 text-xs font-semibold">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          <span>
+            {bi(
+              "اتأكد إن رقم المحفظة مضبوط وباسمك، لأن فريق التشغيل هيحوّل عليه فلوس مشتريات الكشك ومستحقاتك. أي تحويل لرقم غلط مسؤوليتك.",
+              "Make sure this wallet is correct and in your name: operations sends kiosk purchase funds and your dues to it.",
+            )}
+          </span>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="payout-type" className="text-xs text-muted-foreground">{bi("نوع المحفظة", "Wallet type")}</Label>
+          <select
+            id="payout-type"
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            value={walletType}
+            onChange={(e) => setWalletType(e.target.value as PayoutWalletType)}
+          >
+            {PAYOUT_WALLET_TYPES.map((type) => (
+              <option key={type} value={type}>{bi(PAYOUT_WALLET_LABELS[type].ar, PAYOUT_WALLET_LABELS[type].en)}</option>
+            ))}
+          </select>
+        </div>
+        <Field
+          label={walletType === "instapay" ? bi("رقم أو عنوان إنستاباي (name@instapay)", "InstaPay number or address") : bi("رقم المحفظة", "Wallet number")}
+          value={walletAccount}
+          onChange={setWalletAccount}
+          dir="ltr"
         />
       </Surface>
 
