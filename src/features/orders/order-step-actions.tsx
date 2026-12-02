@@ -21,6 +21,7 @@ import { haversineKm, isValidPoint } from "@/features/navigation/geo";
 import { isPickupPhase, stepAction } from "./order-flow";
 import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
+import { hasFixedPickup } from "./store-kind";
 import { ProofCameraDialog } from "./proof-camera-dialog";
 import { getProof, uploadOrderProof, type ProofKind } from "./proof-photo";
 import type { GeoPoint } from "@/data/types";
@@ -67,7 +68,9 @@ export function OrderStepActions({
   const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
   const distanceToTarget =
     driverPosition && isValidPoint(targetPoint) ? haversineKm(driverPosition, targetPoint) : null;
+  const skipProximity = isPickupPhase(order.status) && !hasFixedPickup(order);
   const tooFar =
+    !skipProximity &&
     !!step?.requiresProximity && distanceToTarget !== null && distanceToTarget > PROXIMITY_KM;
 
   if (!step) return null;

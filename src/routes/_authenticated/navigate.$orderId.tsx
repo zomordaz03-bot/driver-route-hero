@@ -1,3 +1,4 @@
+import { hasFixedPickup } from "@/features/orders/store-kind";
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
@@ -87,7 +88,7 @@ function NavigationPage() {
     );
 
   const order = query.data;
-  const toStore = isPickupPhase(order.status);
+  const toStore = isPickupPhase(order.status) && hasFixedPickup(order);
   const target = toStore && isValidPoint(order.store.location) ? order.store : order.customer;
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;

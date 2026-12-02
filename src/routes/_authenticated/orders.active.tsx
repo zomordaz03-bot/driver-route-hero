@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useActiveOrder } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
 import { OrderTimeline } from "@/features/orders/order-timeline";
+import { StoreKindBadge } from "@/features/orders/store-kind-badge";
 import { OrderStepActions } from "@/features/orders/order-step-actions";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 import { isPickupPhase } from "@/features/orders/order-flow";
@@ -94,6 +95,8 @@ function ActiveOrderPage() {
             <p className="mb-3 text-sm font-bold">{t("orders.timeline")}</p>
             <OrderTimeline order={order} />
           </div>
+
+          <StoreKindBadge order={order} />
 
           <div className="grid grid-cols-2 gap-3">
             <Button asChild variant="outline" className="h-11">

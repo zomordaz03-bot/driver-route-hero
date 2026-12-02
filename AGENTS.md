@@ -43,3 +43,4 @@
 - Run scheduled Android static analysis in private GitHub runners using loopback MobSF and unsigned analysis artifacts; retain only count summaries because raw scanner reports may expose sensitive content.
 - Periodic auto-repair may propose only explicitly unsafe Android application flags in a review PR; never auto-merge, publish, change permissions or modify account/financial logic.
 - Paid route lookups verify the live AHO rider session before either provider and accept only bounded valid coordinates; navigation forwards its bearer in headers to prevent anonymous billing without changing saved sessions.
+- Detect AHO Kiosk/Mart via store-kind.ts (server store.type first, exact name fallback); kiosk orders skip store navigation and pickup proximity because they have no fixed branch.

@@ -77,6 +77,8 @@ export type Order = {
   statusHistory: OrderStatusEvent[];
   /** Per-rider offer deadline (v2); drives the accept countdown. */
   offerExpiresAt?: string | undefined;
+  /** AHO Kiosk / AHO Mart delivery-only stores. */
+  storeKind?: "standard" | "kiosk" | "mart" | undefined;
 };
 
 export type EarningsRange = "today" | "week" | "month";

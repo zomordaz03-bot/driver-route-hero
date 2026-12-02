@@ -1,3 +1,4 @@
+import { resolveStoreKind } from "@/features/orders/store-kind";
 import type {
   Driver,
   DriverAvailability,
@@ -159,6 +160,7 @@ export function mapOrder(raw: RawOrder): Order {
       address: addressText(store["address"]) || str(store["zoneName"]),
       location: geo(store["location"]),
     },
+    storeKind: resolveStoreKind(store),
     customer: {
       name: str(customer["name"], str(raw["customerName"], "عميل")),
       phone: str(customer["phone"], str(raw["customerPhone"])),

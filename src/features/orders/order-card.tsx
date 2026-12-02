@@ -1,3 +1,4 @@
+import { StoreKindBadge } from "./store-kind-badge";
 import { Link } from "@tanstack/react-router";
 import { Bike, MapPin, Store, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,8 @@ export function OrderCard({
         )}
 
       </div>
+
+      <StoreKindBadge order={order} />
 
       <div className="space-y-2 text-sm">
         <div className="flex items-start gap-2">
