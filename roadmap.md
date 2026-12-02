@@ -1,4 +1,6 @@
 # Mobile app experience
+- [ ] Reconnect Resend after the December 2 workspace move and verify the fresh connection.
+- [ ] Add kiosk liquidity/operations contact, live-only proof with capture metadata, Mart checklist and server-backed shift finance display; deliver updated backend MD.
 - [x] Refresh GitHub API in the new workspace using Ali's GitHub API; compare all 23 native/config files (exact match) and update CST-driver-app Arabic README, repository description, package version and handoff to 1.1.4/build 15 on main. Apple signing, physical iPhone/APNs tests and store upload remain the receiving programmer's work; hosted screens still require publishing to update.
 - [x] Connect GitHub API fresh after the December 1 workspace move — linked, but this connection gets 404 on private CST-driver-app (account lacks repo access or org approval).
 - [x] Update CST-driver-app iOS repo to 1.1.4 (build 15): capacitor config (production-only hosts), Info.plist, entitlements and Xcode project uploaded to main. Apple signing/build remain external.
