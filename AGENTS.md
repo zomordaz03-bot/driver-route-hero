@@ -49,3 +49,4 @@
 - Mart picking is an order-scoped checklist reset when the active order changes; server inventory and fulfillment authorization remain authoritative.
 - Payout wallet lives in src/features/wallet/payout-wallet.ts, keyed per driver id on-device until the AHO profile API stores it; validation is shared so UI and future sync agree.
 - Order alerts ring/vibrate max 20s (order-ringtone.ts) and stop on any tap; native pushes use Android channel aho_orders, which the server must target.
+- Server functions use `.validator()` (TanStack Start >=1.170 renamed `inputValidator`).

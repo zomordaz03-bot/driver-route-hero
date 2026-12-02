@@ -9,7 +9,7 @@ import { routeInputSchema } from "./route-input";
  * is rejected; provider/auth unavailability lets the client use the open router.
  */
 export const computeRoute = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => routeInputSchema.parse(data))
+  .validator((data: unknown) => routeInputSchema.parse(data))
   .handler(async ({ data }): Promise<ServerRouteResult> => {
     setResponseHeader("Cache-Control", "no-store");
     const result = await computeAuthenticatedRoute(getRequest(), data);
