@@ -158,11 +158,14 @@ export async function uploadOrderProof(input: {
 export async function flushPendingProofs(): Promise<void> {
   const pending = listProofs().filter((p) => !p.uploaded);
   for (const record of pending) {
-    try {
-      const blob = await (await fetch(record.dataUrl)).blob();
-      await uploadOrderProof({ orderId: record.orderId, kind: record.kind, blob, capturedAt: record.at, lat: record.lat, lng: record.lng, accuracy: record.accuracy, captureSource: record.captureSource, note: record.note });
-    } catch {
-      /* keep it queued */
-    }
+    await retryPendingProof(record.orderId, record.kind).catch(() => false);
   }
+}
+
+/** Re-sends the in-memory live photo with its original time, GPS and key — no re-shoot. */
+export async function retryPendingProof(orderId: string, kind: ProofKind): Promise<boolean> {
+  const record = getProof(orderId, kind);
+  if (!record || record.uploaded || !record.dataUrl) return record?.uploaded === true;
+  const blob = await (await fetch(record.dataUrl)).blob();
+  return uploadOrderProof({ orderId, kind, blob, capturedAt: record.at, lat: record.lat, lng: record.lng, accuracy: record.accuracy, captureSource: record.captureSource, note: record.note });
 }

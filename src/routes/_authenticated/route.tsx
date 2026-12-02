@@ -8,6 +8,8 @@ import { useSessionActivity } from "@/features/session/security";
 import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
 import { syncRemoteConfig } from "@/data/remote-config";
 import { IncomingOrderOffer } from "@/features/orders/incoming-order-offer";
+import { BatteryGuide } from "@/features/device/battery-guide";
+import { flushPendingProofs } from "@/features/orders/proof-photo";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -39,6 +41,13 @@ function AuthenticatedLayout() {
     if (pending) navigate({ to: pending, replace: true });
   }, [navigate]);
 
-  return <><Outlet /><IncomingOrderOffer /></>;
+  // Re-send live proof photos kept in memory as soon as the signal returns.
+  useEffect(() => {
+    const flush = () => { void flushPendingProofs(); };
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, []);
+
+  return <><Outlet /><IncomingOrderOffer /><BatteryGuide /></>;
 }
 

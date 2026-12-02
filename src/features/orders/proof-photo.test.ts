@@ -7,7 +7,7 @@ vi.mock("@/lib/storage", () => ({ localStore: {
   set: (key: string, value: unknown) => values.set(key, value),
   remove: (key: string) => values.delete(key),
 } }));
-import { clearOrderProofs, flushPendingProofs, getProof, uploadOrderProof } from "./proof-photo";
+import { clearOrderProofs, flushPendingProofs, getProof, retryPendingProof, uploadOrderProof } from "./proof-photo";
 const capture = { capturedAt: "2026-12-02T06:30:00Z", lat: 31, lng: 32, accuracy: 10, captureSource: "live_camera" as const };
 beforeEach(() => {
   values.clear(); clearOrderProofs(); call.mockReset();
@@ -71,5 +71,15 @@ it("retries queued live proof with its original GPS, capture time and stable key
   expect(second?.body.get("captureSource")).toBe("live_camera");
   expect(getProof("retry", "pickup")).toMatchObject({ uploaded: true, photoId: "ph_retry", dataUrl: "" });
   expect(JSON.stringify([...values.values()])).not.toContain("data:");
+  vi.unstubAllGlobals();
+});
+it("manual retry re-sends the kept photo without a new capture", async () => {
+  const blob = new Blob(["proof"], { type: "image/jpeg" });
+  call.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ photoId: "ph_manual" });
+  await uploadOrderProof({ orderId: "m", kind: "delivery", blob, ...capture });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: async () => blob }));
+  expect(await retryPendingProof("m", "delivery")).toBe(true);
+  expect(call.mock.calls[1]?.[1]?.body.get("capturedAt")).toBe(capture.capturedAt);
+  expect(getProof("m", "delivery")).toMatchObject({ uploaded: true, photoId: "ph_manual" });
   vi.unstubAllGlobals();
 });

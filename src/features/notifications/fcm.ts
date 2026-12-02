@@ -176,6 +176,14 @@ export function listenForNativePushToken(): () => void {
       // First native launch: ask for POST_NOTIFICATIONS up front; on denial
       // the Arabic explainer dialog appears via the dispatched event.
       if (!(await requestNativeNotificationPermission())) return;
+      // High-importance channel so new-order pushes ring and vibrate with the screen off.
+      // The server must send android.notification.channel_id = "aho_orders".
+      if (platform === "android") {
+        await PushNotifications.createChannel({
+          id: "aho_orders", name: "طلبات جديدة", description: "رنين واهتزاز قوي عند وصول طلب",
+          importance: 5, visibility: 1, vibration: true, lights: true, lightColor: "#FFC107",
+        }).catch(() => undefined);
+      }
       await PushNotifications.addListener("registration", (token) => {
         void registerDeviceToken(token.value, platform);
       });

@@ -5,6 +5,8 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.Intent;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
@@ -86,6 +88,20 @@ public class MainActivity extends BridgeActivity {
             runOnUiThread(() -> {
                 WebView wv = getBridge() != null ? getBridge().getWebView() : null;
                 if (wv != null) wv.loadUrl(APP_URL);
+            });
+        }
+
+        /** Opens the system battery-optimization list (no special permission needed). */
+        @JavascriptInterface
+        public void openBatterySettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (Exception e) {
+                    Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    details.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(details);
+                }
             });
         }
     }

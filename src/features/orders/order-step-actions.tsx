@@ -3,7 +3,7 @@ import { pickingComplete } from "./purchase-policy";
 import type { LiveProofCapture } from "./live-proof-capture";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, Loader2, RefreshCw, XCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +26,7 @@ import { notifyLifecycle } from "@/features/notifications/lifecycle-alerts";
 import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
 import { hasFixedPickup } from "./store-kind";
 import { ProofCameraDialog } from "./proof-camera-dialog";
-import { getProof, uploadOrderProof, type ProofKind } from "./proof-photo";
+import { getProof, retryPendingProof, uploadOrderProof, type ProofKind } from "./proof-photo";
 import type { GeoPoint } from "@/data/types";
 
 const PROXIMITY_KM = 0.4;
@@ -59,6 +59,8 @@ export function OrderStepActions({
   const [proofOpen, setProofOpen] = useState(false);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [, setProofTick] = useState(0);
+  const [failedStep, setFailedStep] = useState<{ note?: string } | null>(null);
   const ar = locale === "ar";
   const needsPicking = order.storeKind === "mart" && isPickupPhase(order.status);
   const allPicked = pickingComplete(order.items, picked);
@@ -70,6 +72,8 @@ export function OrderStepActions({
   const hasProof = proofKind
     ? getProof(order.id, proofKind)?.uploaded === true
     : true;
+  const pendingProof = proofKind ? getProof(order.id, proofKind) : null;
+  const hasPendingProof = !!pendingProof && !pendingProof.uploaded && !!pendingProof.dataUrl;
 
   const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
   const distanceToTarget =
@@ -112,12 +116,25 @@ export function OrderStepActions({
       if (uploaded) { setProofOpen(false); setConfirmStep(true); }
     } catch (error) {
       toast.error(toAppError(error).message);
-    } finally { setUploadingProof(false); }
+    } finally { setUploadingProof(false); setProofTick((n) => n + 1); }
+  };
+
+  const retryProof = async () => {
+    if (!proofKind) return;
+    setUploadingProof(true);
+    try {
+      const uploaded = await retryPendingProof(order.id, proofKind);
+      if (uploaded) { toast.success(t("proof.uploaded")); setConfirmStep(true); }
+      else toast.warning(ar ? "لسه مفيش نت كفاية؛ الصورة محفوظة، جرب تاني بعد شوية." : "Still offline; photo kept, try again shortly.");
+    } catch (error) {
+      toast.error(toAppError(error).message);
+    } finally { setUploadingProof(false); setProofTick((n) => n + 1); }
   };
 
 
   const runStep = (note?: string) => {
     setConfirmStep(false);
+    setFailedStep(null);
     if (proofKind && getProof(order.id, proofKind)?.uploaded !== true) {
       toast.error(ar ? "ارفع صورة الإثبات الأول؛ الطلب لم يتأكد بعد." : "Upload proof first; the handover is not confirmed.");
       return;
@@ -138,7 +155,10 @@ export function OrderStepActions({
           }
           toast.success(t(`orderStatus.${updated.status}` as TranslationKey));
         },
-        onError: (error) => toast.error(toAppError(error).message),
+        onError: (error) => {
+          setFailedStep(note ? { note } : {});
+          toast.error(toAppError(error).message);
+        },
       },
     );
   };
@@ -194,6 +214,20 @@ export function OrderStepActions({
               ? t("proof.pickupBody")
               : t("proof.deliveryBody")}
         </p>
+      ) : null}
+
+      {hasPendingProof ? (
+        <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => void retryProof()}>
+          {uploadingProof ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+          {ar ? "إعادة رفع الصورة (من غير تصوير تاني)" : "Retry photo upload (no re-shoot)"}
+        </Button>
+      ) : null}
+
+      {failedStep && !setStatus.isPending ? (
+        <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => runStep(failedStep.note)}>
+          <RefreshCw className="size-4" />
+          {step.next === "delivered" ? (ar ? "إعادة محاولة تأكيد التسليم" : "Retry delivery confirmation") : (ar ? "إعادة المحاولة" : "Retry")}
+        </Button>
       ) : null}
 
       {proofKind ? (

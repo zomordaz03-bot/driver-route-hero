@@ -48,3 +48,4 @@
 - Order proof uses getUserMedia with fresh GPS/capture-time metadata and no file-input fallback; only server-confirmed proofs unlock handover, because gallery uploads and queued captures are not confirmation.
 - Mart picking is an order-scoped checklist reset when the active order changes; server inventory and fulfillment authorization remain authoritative.
 - Payout wallet lives in src/features/wallet/payout-wallet.ts, keyed per driver id on-device until the AHO profile API stores it; validation is shared so UI and future sync agree.
+- Order alerts ring/vibrate max 20s (order-ringtone.ts) and stop on any tap; native pushes use Android channel aho_orders, which the server must target.

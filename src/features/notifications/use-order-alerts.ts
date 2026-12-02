@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAvailableOrders, useActiveOrder } from "@/features/data-hooks";
 import { notificationService, registerServiceWorker } from "./notification-service";
 import { useSession } from "@/features/session/session-context";
+import { startOrderRingtone, stopOrderRingtone, unlockOrderRingtone } from "./order-ringtone";
 
 const SEEN_ORDERS_KEY = "driver.notifications.seenOrders";
 const LAST_STATUS_KEY = "driver.notifications.lastStatus";
@@ -31,6 +32,13 @@ export function useOrderAlerts() {
     void registerServiceWorker();
   }, []);
 
+  // Any tap unlocks sound for later offers and silences a ringing alert.
+  useEffect(() => {
+    const onTouch = () => { unlockOrderRingtone(); stopOrderRingtone(); };
+    window.addEventListener("pointerdown", onTouch, { capture: true });
+    return () => { window.removeEventListener("pointerdown", onTouch, { capture: true }); stopOrderRingtone(); };
+  }, []);
+
   // New available orders
   useEffect(() => {
     if (driver?.documentsVerified !== true) return;
@@ -43,6 +51,7 @@ export function useOrderAlerts() {
       return;
     }
     const fresh = orders.filter((order) => !seen.has(order.id));
+    if (fresh.length > 0 && !active.data) startOrderRingtone();
     for (const order of fresh.slice(0, 3)) {
       void notificationService.notify(
         {
@@ -58,7 +67,7 @@ export function useOrderAlerts() {
     if (fresh.length > 0) {
       localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
     }
-  }, [available.data, available.isPending, driver?.documentsVerified, navigate]);
+  }, [available.data, available.isPending, active.data, driver?.documentsVerified, navigate]);
 
   // Active order status transitions
   useEffect(() => {
@@ -105,6 +114,7 @@ export function useOrderAlerts() {
       const detail = (event as CustomEvent<{ title: string; body: string; deepLink: string }>).detail;
       if (!detail) return;
       if (driver.documentsVerified !== true && detail.deepLink.startsWith("/orders")) return;
+      if (detail.deepLink.startsWith("/orders/available")) startOrderRingtone();
       void notificationService.notify(
         { title: detail.title, body: detail.body, deepLink: detail.deepLink },
         (path) => void navigate({ to: path }),

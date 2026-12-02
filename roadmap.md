@@ -1,5 +1,5 @@
 # Mobile app experience
-- [ ] Add bounded 20-second order sound/vibration, optional first-run Android battery guide, and visible memory-only proof/delivery retry; verify tests and browser flows. Background native delivery requires rebuilt shell and device/push testing.
+- [x] Add bounded 20-second order sound/vibration, Android first-run battery guide and memory-only proof/delivery retry; 32 order/notification tests pass, typecheck clean. Not checked on a real phone; background ringing needs a rebuilt APK and server pushes on channel aho_orders.
 - [ ] Reconnect Resend after the December 2 workspace move — blocked: user declined connection approval; do not assume prior workspace links apply.
 - [x] Add kiosk liquidity/current support operations contact, live-only proof with capture metadata and memory-only retries, Mart checklist and validated server shift finance; deliver Arabic backend MD v2. 31 regression tests pass; intercepted browser flow passes at 390/1280px with synthetic camera/GPS/orders, failed upload cannot advance handover. Approved live review login reaches home; no real order/payment changed.
 - [ ] Verify live kiosk/Mart finance, no-penalty liquidity rejection, customer tracking and store camera — blocked: external AHO must deploy the funding/shift/proof contracts in the v2 handover; real device/camera and authorized test orders still needed.
