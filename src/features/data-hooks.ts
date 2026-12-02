@@ -92,7 +92,8 @@ export function useOrderActions() {
     onError: () => qc.invalidateQueries({ queryKey: ["orders"] }),
   });
   const reject = useMutation({
-    mutationFn: (id: string) => dataSource.orders.reject(id),
+    mutationFn: (input: string | { id: string; reason: string }) =>
+      typeof input === "string" ? dataSource.orders.reject(input) : dataSource.orders.reject(input.id, input.reason),
     onSuccess: invalidate,
   });
   const advance = useMutation({
@@ -133,9 +134,11 @@ export function useEarnings(range: EarningsRange) {
 }
 
 export function useWallet() {
+  const live = useRealtimeLive();
   return useQuery({
     queryKey: queryKeys.wallet,
     queryFn: () => withRetry(() => dataSource.earnings.getWallet()),
+    refetchInterval: live ? 60_000 : 15_000,
   });
 }
 

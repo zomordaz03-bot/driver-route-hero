@@ -1,3 +1,4 @@
+import { mapShiftFinance } from "@/features/wallet/shift-finance";
 import { AppError } from "./client";
 import { orderIsDeliverable } from "../delivery-coverage";
 import { syncRemoteConfig } from "../remote-config";
@@ -747,6 +748,7 @@ export const ahoDataSource: DataSource = {
             balance: fromPiasters(raw["balance"]),
             cashInHand: fromPiasters(raw["cashInHand"]),
             pendingWithdrawals: fromPiasters(raw["pendingWithdrawals"]),
+            shiftFinance: mapShiftFinance(raw["shiftFinance"]),
             transactions,
           };
         }

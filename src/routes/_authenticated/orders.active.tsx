@@ -11,6 +11,7 @@ import { useActiveOrder } from "@/features/data-hooks";
 import { OrderCard } from "@/features/orders/order-card";
 import { OrderTimeline } from "@/features/orders/order-timeline";
 import { StoreKindBadge } from "@/features/orders/store-kind-badge";
+import { hasFixedPickup } from "@/features/orders/store-kind";
 import { OrderStepActions } from "@/features/orders/order-step-actions";
 import { useOrderStatusChange, useUpdatedAgo } from "@/features/orders/use-live-order";
 import { isPickupPhase } from "@/features/orders/order-flow";
@@ -106,14 +107,15 @@ function ActiveOrderPage() {
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-11">
-              <a href={`tel:${isPickupPhase(order.status) ? order.store.phone : order.customer.phone}`}>
+              <a href={`tel:${isPickupPhase(order.status) && hasFixedPickup(order) ? order.store.phone : order.customer.phone}`}>
                 <Phone className="size-4" />
-                {isPickupPhase(order.status) ? t("orders.callStore") : t("orders.callCustomer")}
+                {isPickupPhase(order.status) && hasFixedPickup(order) ? t("orders.callStore") : t("orders.callCustomer")}
               </a>
             </Button>
           </div>
 
           <OrderStepActions
+            key={order.id}
             order={order}
             driverPosition={location.position}
             locationEnabled={permission !== "denied" && location.error === null}

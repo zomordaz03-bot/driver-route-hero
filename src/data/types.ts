@@ -1,3 +1,5 @@
+import type { PurchaseFunding, ShiftFinance } from "@/features/wallet/shift-finance";
+
 export type DriverAvailability =
   | "offline"
   | "online"
@@ -49,6 +51,7 @@ export type OrderItem = {
   name: string;
   qty: number;
   price: number;
+  imageUrl?: string | undefined;
 };
 
 export type OrderParty = {
@@ -79,6 +82,7 @@ export type Order = {
   offerExpiresAt?: string | undefined;
   /** AHO Kiosk / AHO Mart delivery-only stores. */
   storeKind?: "standard" | "kiosk" | "mart" | undefined;
+  purchaseFunding?: PurchaseFunding | undefined;
 };
 
 export type EarningsRange = "today" | "week" | "month";
@@ -107,6 +111,7 @@ export type Wallet = {
   /** Amount locked by withdrawal requests still awaiting payout (v2). */
   pendingWithdrawals?: number;
   transactions: WalletTransaction[];
+  shiftFinance?: ShiftFinance | undefined;
 };
 
 export type AppNotification = {

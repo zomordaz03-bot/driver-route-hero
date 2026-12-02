@@ -1,3 +1,4 @@
+import { mapPurchaseFunding } from "@/features/wallet/shift-finance";
 import { resolveStoreKind } from "@/features/orders/store-kind";
 import type {
   Driver,
@@ -128,6 +129,7 @@ export function mapOrder(raw: RawOrder): Order {
     name: str(item["name"], "منتج"),
     qty: num(item["quantity"], 1),
     price: fromPiasters(item["price"]),
+    imageUrl: typeof item["imageUrl"] === "string" && /^https:\/\//.test(item["imageUrl"]) ? item["imageUrl"] : undefined,
   }));
 
   const deliveryFee = fromPiasters(raw["deliveryFee"]);
@@ -161,6 +163,7 @@ export function mapOrder(raw: RawOrder): Order {
       location: geo(store["location"]),
     },
     storeKind: resolveStoreKind(store),
+    purchaseFunding: mapPurchaseFunding(raw["purchaseFunding"]),
     customer: {
       name: str(customer["name"], str(raw["customerName"], "عميل")),
       phone: str(customer["phone"], str(raw["customerPhone"])),

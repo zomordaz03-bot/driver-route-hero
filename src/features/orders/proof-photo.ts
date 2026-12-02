@@ -1,3 +1,4 @@
+import { validLiveCapture, type LiveProofCapture } from "./live-proof-capture";
 import { api, newIdempotencyKey } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
 import { isDemoMode } from "@/features/demo/demo-account";
@@ -5,7 +6,7 @@ import { isDemoMode } from "@/features/demo/demo-account";
 /**
  * Proof-of-handover photos: one shot when the driver collects the order from
  * the store and one when the customer receives it. The capture must never
- * block the lifecycle, so a failed upload is queued locally and retried.
+ * be confirmed server-side before handover; failed uploads remain in memory for retry.
  */
 
 export type ProofKind = "pickup" | "delivery";
@@ -16,6 +17,8 @@ export type ProofRecord = {
   /** Pending image exists in memory only; never persisted in browser storage. */
   dataUrl: string;
   at: string;
+  captureSource?: "live_camera" | undefined;
+  accuracy?: number | undefined;
   uploaded: boolean;
   /** Server-issued proof ID (ph_...) — required by v4 status transitions. */
   photoId?: string | undefined;
@@ -86,6 +89,9 @@ export async function uploadOrderProof(input: {
   lat?: number | undefined;
   lng?: number | undefined;
   note?: string | undefined;
+  capturedAt?: string | undefined;
+  captureSource?: "live_camera" | undefined;
+  accuracy?: number | undefined;
 }): Promise<boolean> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(input.blob.type) || input.blob.size > 2 * 1024 * 1024) {
     throw new Error("الصورة لازم تكون JPEG أو PNG أو WebP وحجمها لا يزيد عن 2 ميجابايت");
@@ -93,12 +99,18 @@ export async function uploadOrderProof(input: {
   const dataUrl = await blobToDataUrl(input.blob);
   const previous = getProof(input.orderId, input.kind);
   const retry = previous?.dataUrl === dataUrl && !previous.uploaded ? previous : null;
-  const capturedAt = retry?.at ?? new Date().toISOString();
+  const capturedAt = retry?.at ?? input.capturedAt;
+  const capture = { capturedAt, lat: retry?.lat ?? input.lat, lng: retry?.lng ?? input.lng, accuracy: retry?.accuracy ?? input.accuracy, captureSource: retry?.captureSource ?? input.captureSource };
+  if (typeof capture.capturedAt !== "string" || typeof capture.lat !== "number" || typeof capture.lng !== "number" || typeof capture.accuracy !== "number" || capture.captureSource !== "live_camera" || !validLiveCapture(capture as LiveProofCapture)) {
+    throw new Error("إثبات الطلب يحتاج تصوير حي مع الوقت وموقع GPS؛ افتح الكاميرا وأعد التصوير");
+  }
   const record: ProofRecord = {
     orderId: input.orderId,
     kind: input.kind,
     dataUrl,
-    at: capturedAt,
+    at: capture.capturedAt,
+    captureSource: "live_camera",
+    accuracy: capture.accuracy,
     uploaded: false,
     idempotencyKey: retry?.idempotencyKey ?? newIdempotencyKey(),
     lat: retry?.lat ?? input.lat,
@@ -115,7 +127,9 @@ export async function uploadOrderProof(input: {
     const form = new FormData();
     form.append("type", input.kind);
     form.append("photo", input.blob, `${input.kind}-${input.orderId}.jpg`);
-    form.append("capturedAt", capturedAt);
+    form.append("capturedAt", record.at);
+    form.append("captureSource", "live_camera");
+    form.append("accuracy", String(record.accuracy));
     if (typeof record.lat === "number" && typeof record.lng === "number") {
       form.append("lat", String(record.lat));
       form.append("lng", String(record.lng));

@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { OrderCard } from "@/features/orders/order-card";
 import { useSession } from "@/features/session/session-context";
 import { toAppError } from "@/data/api/client";
+import { NO_LIQUIDITY_REASON } from "@/features/orders/purchase-policy";
 import { OrderRequestModal } from "@/features/orders/order-request-modal";
 import type { Order } from "@/data/types";
 import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
@@ -62,9 +63,9 @@ function AvailableOrdersPage() {
     });
   };
 
-  const rejectOrder = (order: Order) => {
+  const rejectOrder = (order: Order, reason?: string) => {
     setRequest(null);
-    reject.mutate(order.id, { onError: (error) => toast.error(toAppError(error).message) });
+    reject.mutate(reason ? { id: order.id, reason } : order.id, { onError: (error) => toast.error(toAppError(error).message) });
   };
   const offline = driver?.availability === "offline";
   // A driver may only carry one order at a time, and must not be marked busy.
@@ -119,7 +120,8 @@ function AvailableOrdersPage() {
               key={order.id}
               order={order}
               busy={busy}
-              onAccept={() => acceptOrder(order)}
+              onAccept={() => setRequest(order)}
+              onNoFunds={() => rejectOrder(order, NO_LIQUIDITY_REASON)}
               onReject={() => rejectOrder(order)}
             />
           ))}
@@ -141,6 +143,7 @@ function AvailableOrdersPage() {
         busy={busy}
         onAccept={acceptOrder}
         onDecline={rejectOrder}
+        onNoFunds={(order) => rejectOrder(order, NO_LIQUIDITY_REASON)}
         onDismiss={() => setRequest(null)}
       />
     </AppShell>

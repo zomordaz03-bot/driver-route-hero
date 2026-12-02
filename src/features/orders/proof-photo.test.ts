@@ -8,6 +8,7 @@ vi.mock("@/lib/storage", () => ({ localStore: {
   remove: (key: string) => values.delete(key),
 } }));
 import { clearOrderProofs, getProof, uploadOrderProof } from "./proof-photo";
+const capture = { capturedAt: "2026-12-02T06:30:00Z", lat: 31, lng: 32, accuracy: 10, captureSource: "live_camera" as const };
 beforeEach(() => {
   values.clear(); clearOrderProofs(); call.mockReset();
   vi.stubGlobal("FileReader", class {
@@ -19,7 +20,7 @@ beforeEach(() => {
 it("does not persist image bytes and removes the pending image after confirmed upload", async () => {
   call.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ photoId: "ph_1" });
   const blob = new Blob(["proof"], { type: "image/jpeg" });
-  expect(await uploadOrderProof({ orderId: "o1", kind: "delivery", blob, lat: 31, lng: 32 })).toBe(false);
+  expect(await uploadOrderProof({ orderId: "o1", kind: "delivery", blob, ...capture })).toBe(false);
   expect(getProof("o1", "delivery")?.dataUrl).toContain("data:");
   expect(JSON.stringify([...values.values()])).not.toContain("data:");
   expect(await uploadOrderProof({ orderId: "o1", kind: "delivery", blob })).toBe(true);
@@ -34,10 +35,22 @@ it("does not persist image bytes and removes the pending image after confirmed u
 });
 it("does not report a successful proof without a server-issued photo id", async () => {
   call.mockResolvedValue({});
-  expect(await uploadOrderProof({ orderId: "o1", kind: "pickup", blob: new Blob(["proof"], { type: "image/jpeg" }) })).toBe(false);
+  expect(await uploadOrderProof({ orderId: "o1", kind: "pickup", blob: new Blob(["proof"], { type: "image/jpeg" }), ...capture })).toBe(false);
 });
 it("rejects non-images and captures larger than the 2MB upload contract", async () => {
   await expect(uploadOrderProof({ orderId: "o1", kind: "pickup", blob: new Blob(["html"], { type: "text/html" }) })).rejects.toThrow();
   await expect(uploadOrderProof({ orderId: "o1", kind: "pickup", blob: new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: "image/jpeg" }) })).rejects.toThrow();
+  expect(call).not.toHaveBeenCalled();
+});
+it("sends live capture time and fresh GPS without using upload time", async () => {
+  call.mockResolvedValue({ photoId: "ph_live" });
+  await uploadOrderProof({ orderId: "live", kind: "delivery", blob: new Blob(["proof"], { type: "image/jpeg" }), ...capture });
+  const form = call.mock.calls[0]?.[1]?.body;
+  expect(form?.get("capturedAt")).toBe("2026-12-02T06:30:00Z");
+  expect(form?.get("captureSource")).toBe("live_camera");
+  expect(form?.get("accuracy")).toBe("10");
+});
+it("rejects new proof lacking live capture metadata", async () => {
+  await expect(uploadOrderProof({ orderId: "unknown", kind: "delivery", blob: new Blob(["proof"], { type: "image/jpeg" }) })).rejects.toThrow();
   expect(call).not.toHaveBeenCalled();
 });

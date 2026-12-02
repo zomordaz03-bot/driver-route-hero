@@ -63,6 +63,11 @@ describe("real customer offers contract", () => {
     expect(transport.calls).toEqual([["/rider/orders/customer-order-690f5a/reject", expect.objectContaining({ method: "POST", body: JSON.stringify({ reason: "other" }) })]]);
     expect(transport.calls).toHaveLength(1);
   });
+  it("forwards no-liquidity rejection without cancelling the customer order", async () => {
+    transport.response = {};
+    await ahoDataSource.orders.reject("customer-order-690f5a", "insufficient_purchase_funds");
+    expect(transport.calls).toEqual([["/rider/orders/customer-order-690f5a/reject", expect.objectContaining({ body: JSON.stringify({ reason: "insufficient_purchase_funds" }) })]]);
+  });
   it("does not request available orders before admin activation", async () => {
     transport.profile = { id: "pending", documentsVerified: false };
     expect(await ahoDataSource.orders.listAvailable()).toEqual({ items: [], nextCursor: null });

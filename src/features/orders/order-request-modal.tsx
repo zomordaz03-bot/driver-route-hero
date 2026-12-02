@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
 import type { Order } from "@/data/types";
+import { KioskFundingNotice } from "./kiosk-funding-notice";
 import { offerSecondsRemaining } from "./offer-policy";
 
 export function OrderRequestModal({
@@ -12,6 +13,7 @@ export function OrderRequestModal({
   busy,
   onAccept,
   onDecline,
+  onNoFunds,
   onDismiss,
 }: {
   order: Order | null;
@@ -19,6 +21,7 @@ export function OrderRequestModal({
   busy?: boolean;
   onAccept: (order: Order) => void;
   onDecline: (order: Order) => void;
+  onNoFunds: (order: Order) => void;
   onDismiss?: (order: Order) => void;
 }) {
   const { t, formatMoney } = useI18n();
@@ -88,6 +91,8 @@ export function OrderRequestModal({
               {order.paymentMethod === "cash" ? t("orders.cash") : t("orders.card")}
             </span>
           </div>
+
+          <KioskFundingNotice order={order} onNoFunds={() => onNoFunds(order)} busy={busy || seconds === 0} />
 
           <div className="flex gap-2">
             <Button

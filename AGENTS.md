@@ -44,3 +44,6 @@
 - Periodic auto-repair may propose only explicitly unsafe Android application flags in a review PR; never auto-merge, publish, change permissions or modify account/financial logic.
 - Paid route lookups verify the live AHO rider session before either provider and accept only bounded valid coordinates; navigation forwards its bearer in headers to prevent anonymous billing without changing saved sessions.
 - Detect AHO Kiosk/Mart via store-kind.ts (server store.type first, exact name fallback); kiosk orders skip store navigation and pickup proximity because they have no fixed branch.
+- Purchase funding and shift summaries consume validated server piaster fields only; calling operations never creates a transfer or a settlement because financial confirmation belongs to AHO.
+- Order proof uses getUserMedia with fresh GPS/capture-time metadata and no file-input fallback; only server-confirmed proofs unlock handover, because gallery uploads and queued captures are not confirmation.
+- Mart picking is an order-scoped checklist reset when the active order changes; server inventory and fulfillment authorization remain authoritative.

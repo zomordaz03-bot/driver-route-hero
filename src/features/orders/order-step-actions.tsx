@@ -1,3 +1,6 @@
+import { MartPickingList } from "./mart-picking-list";
+import { pickingComplete } from "./purchase-policy";
+import type { LiveProofCapture } from "./live-proof-capture";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Camera, CheckCircle2, ChevronLeft, Loader2, XCircle } from "lucide-react";
@@ -49,20 +52,23 @@ export function OrderStepActions({
   driverPosition: GeoPoint | null;
   locationEnabled: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { setStatus, cancel } = useOrderActions();
   const [confirmStep, setConfirmStep] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
   const [uploadingProof, setUploadingProof] = useState(false);
-  const [proofTaken, setProofTaken] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const ar = locale === "ar";
+  const needsPicking = order.storeKind === "mart" && isPickupPhase(order.status);
+  const allPicked = pickingComplete(order.items, picked);
 
   const step = stepAction(order.status);
-  const busy = setStatus.isPending || cancel.isPending;
+  const busy = setStatus.isPending || cancel.isPending || uploadingProof;
 
   const proofKind = step ? proofKindFor(step.next) : null;
   const hasProof = proofKind
-    ? proofTaken || getProof(order.id, proofKind) !== null
+    ? getProof(order.id, proofKind)?.uploaded === true
     : true;
 
   const targetPoint = isPickupPhase(order.status) ? order.store.location : order.customer.location;
@@ -81,6 +87,7 @@ export function OrderStepActions({
   );
 
   const onPrimary = () => {
+    if (step.next === "picked_up" && needsPicking && !allPicked) return;
     if (tooFar) {
       toast.warning(farMessage, { duration: 6000 });
       try {
@@ -96,25 +103,26 @@ export function OrderStepActions({
     setConfirmStep(true);
   };
 
-  const saveProof = async (blob: Blob) => {
+  const saveProof = async (blob: Blob, capture: LiveProofCapture) => {
     if (!proofKind) return;
     setUploadingProof(true);
-    const uploaded = await uploadOrderProof({
-      orderId: order.id,
-      kind: proofKind,
-      blob,
-      ...(driverPosition ? { lat: driverPosition.lat, lng: driverPosition.lng } : {}),
-    });
-    setUploadingProof(false);
-    setProofTaken(true);
-    setProofOpen(false);
-    toast.success(uploaded ? t("proof.uploaded") : t("proof.queued"));
-    setConfirmStep(true);
+    try {
+      const uploaded = await uploadOrderProof({ orderId: order.id, kind: proofKind, blob, ...capture });
+      toast[uploaded ? "success" : "warning"](uploaded ? t("proof.uploaded") : t("proof.queued"));
+      if (uploaded) { setProofOpen(false); setConfirmStep(true); }
+    } catch (error) {
+      toast.error(toAppError(error).message);
+    } finally { setUploadingProof(false); }
   };
 
 
   const runStep = (note?: string) => {
     setConfirmStep(false);
+    if (proofKind && getProof(order.id, proofKind)?.uploaded !== true) {
+      toast.error(ar ? "ارفع صورة الإثبات الأول؛ الطلب لم يتأكد بعد." : "Upload proof first; the handover is not confirmed.");
+      return;
+    }
+    if (step.next === "picked_up" && needsPicking && !allPicked) return;
     setStatus.mutate(
       { id: order.id, status: step.next },
       {
@@ -156,6 +164,7 @@ export function OrderStepActions({
 
   return (
     <div className="space-y-2">
+      {needsPicking ? <MartPickingList order={order} picked={picked} disabled={busy} onChange={(id, checked) => setPicked((previous) => { const next = new Set(previous); if (checked) next.add(id); else next.delete(id); return next; })} /> : null}
       {!locationEnabled ? (
         <p className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
           <AlertTriangle className="size-3.5 shrink-0" />
@@ -203,9 +212,9 @@ export function OrderStepActions({
         </Button>
       ) : null}
 
-      <Button className="h-12 w-full text-base" disabled={busy} onClick={onPrimary}>
+      <Button className="h-12 w-full text-base" disabled={busy || (step.next === "picked_up" && needsPicking && !allPicked)} onClick={onPrimary}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
-        {t(step.labelKey as TranslationKey)}
+        {step.next === "picked_up" && order.storeKind === "mart" ? (ar ? "تم تجهيز وتعبئة الشحنة" : "Picking and packing complete") : step.next === "picked_up" && order.storeKind === "kiosk" ? (ar ? "تم الشراء والاستلام" : "Purchase and pickup complete") : t(step.labelKey as TranslationKey)}
       </Button>
 
 
@@ -258,7 +267,7 @@ export function OrderStepActions({
           onOpenChange={setProofOpen}
           kind={proofKind}
           pending={uploadingProof}
-          onConfirm={(blob) => void saveProof(blob)}
+          onConfirm={(blob, capture) => void saveProof(blob, capture)}
         />
       ) : null}
 
