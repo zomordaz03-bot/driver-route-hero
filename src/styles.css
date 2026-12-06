@@ -108,6 +108,9 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--brand);
   --shadow-map-pin: 0 6px 16px oklch(0 0 0 / 28%);
+  --shadow-bottom-nav: 0 8px 28px color-mix(in oklch, var(--brand) 24%, transparent);
+  --bottom-nav-surface: color-mix(in oklch, var(--brand) 96%, transparent);
+  --bottom-nav-border: color-mix(in oklch, var(--brand-foreground) 16%, var(--brand));
 }
 
 .dark {
@@ -188,7 +191,16 @@ html, body { width: 100%; margin: 0; }
 .auth-screen { padding-top: 0; padding-bottom: calc(2.5rem + var(--safe-bottom)); padding-left: max(1.25rem, var(--safe-left)); padding-right: max(1.25rem, var(--safe-right)); }
 .auth-header { margin-left: calc(-1 * max(1.25rem, var(--safe-left))); margin-right: calc(-1 * max(1.25rem, var(--safe-right))); padding-left: var(--safe-left); padding-right: var(--safe-right); }
 .app-content { padding-bottom: calc(7rem + var(--safe-bottom)); }
-.app-bottom-nav { padding-bottom: var(--safe-bottom); padding-left: var(--safe-left); padding-right: var(--safe-right); }
+.app-bottom-nav {
+  bottom: calc(0.75rem + var(--safe-bottom));
+  width: calc(100% - 1.5rem - var(--safe-left) - var(--safe-right));
+  max-width: 30.5rem;
+}
+.app-bottom-nav-surface {
+  background: var(--bottom-nav-surface);
+  border-color: var(--bottom-nav-border);
+  box-shadow: var(--shadow-bottom-nav);
+}
 input, textarea, select { scroll-margin-block: 6rem; }
 @media (max-width: 640px) {
   input, textarea, select { font-size: 16px; }
@@ -197,7 +209,7 @@ input, textarea, select { scroll-margin-block: 6rem; }
 .native-app ::-webkit-scrollbar { display: none; }
 .native-app body { -webkit-touch-callout: none; }
 .native-app :not(input):not(textarea):not([contenteditable="true"]) { -webkit-user-select: none; user-select: none; }
-.native-app .app-screen, .native-app .app-bottom-nav { max-width: none; }
+.native-app .app-screen { max-width: none; }
 .native-app .app-content { width: 100%; max-width: 64rem; margin-inline: auto; }
 
 @utility no-scrollbar {
