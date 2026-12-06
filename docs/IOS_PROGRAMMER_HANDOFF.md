@@ -6,7 +6,7 @@ This delivery contains the Capacitor iOS shell, icons, launch assets and native 
 
 - Display name: AHO Driver
 - Bundle identifier: `com.aho.driver` (separate from the customer application)
-- Release version: `1.1.4`; build number: `15`. Increase the build number if already used in App Store Connect.
+- Release version: `1.1.5`; build number: `16`. Increase the build number if already used in App Store Connect.
 - Production URL: `https://server-driver.aho-server.online`
 - Native user-agent marker: `AHODriverApp`. Preserve this marker so the hosted application recognizes the native shell.
 - Keep `server.allowNavigation` limited to the production domain and `challenges.cloudflare.com`; do not add preview hosts or unrelated redirect destinations.
