@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BellRing, ChevronLeft } from "lucide-react";
 import { useActiveOrder, useAvailableOrders } from "@/features/data-hooks";
@@ -13,6 +14,7 @@ import { orderIsDeliverable } from "@/data/delivery-coverage";
  * open offers exist and opens the stacked list so they can pick one.
  */
 export function IncomingOrderOffer() {
+  const { text, template } = useLocalizedText();
   const { driver } = useSession();
   const available = useAvailableOrders();
   const active = useActiveOrder();
@@ -35,8 +37,7 @@ export function IncomingOrderOffer() {
     >
       <BellRing className="h-5 w-5 animate-pulse" />
       <span className="flex-1 font-semibold">
-        {count === 1 ? "طلب جديد متاح" : `${count} طلبات جديدة متاحة`} — اختار اللي يناسبك
-      </span>
+        {count === 1 ? text("طلب جديد متاح") : template("{{0}} طلبات جديدة متاحة", [count])} {text("— اختار اللي يناسبك")}</span>
       <ChevronLeft className="h-5 w-5" />
     </Link>
   );

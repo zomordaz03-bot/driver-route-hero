@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -46,6 +47,7 @@ const DOC_AR: Record<RiderDocumentType, string> = {
 type Tab = "selfie" | "documents" | "log";
 
 function AdminRiderVerification() {
+  const { display } = useLocalizedText();
   const bi = useBi();
   const { riderId } = Route.useParams();
   const qc = useQueryClient();
@@ -120,9 +122,9 @@ function AdminRiderVerification() {
       <Surface className="animate-fade-up">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-base font-extrabold">{data.rider.fullName}</p>
+            <p className="text-base font-extrabold">{display(data.rider.fullName)}</p>
             <p className="text-xs text-muted-foreground" dir="ltr">
-              {data.rider.phone} · {data.rider.city}
+              {display(data.rider.phone)} · {display(data.rider.city)}
             </p>
           </div>
           <span
@@ -204,7 +206,7 @@ function AdminRiderVerification() {
                     </span>
                   </div>
                   <p className="mt-1 text-muted-foreground" dir="ltr">
-                    {entry.reason}
+                    {display(entry.reason)}
                     {entry.flags.length > 0 ? ` · ${entry.flags.join(", ")}` : ""}
                   </p>
                 </div>
@@ -231,7 +233,7 @@ function AdminRiderVerification() {
             <li key={doc.type} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{DOC_AR[doc.type] ?? doc.type}</span>
-                <span className="text-xs text-muted-foreground">{doc.status}</span>
+                <span className="text-xs text-muted-foreground">{display(doc.status)}</span>
               </div>
               {doc.url ? (
                 <a
@@ -248,7 +250,7 @@ function AdminRiderVerification() {
                 </p>
               )}
               {doc.rejectionReason ? (
-                <p className="mt-1 text-xs text-destructive">{doc.rejectionReason}</p>
+                <p className="mt-1 text-xs text-destructive">{display(doc.rejectionReason)}</p>
               ) : null}
               {doc.url ? (
                 <DecisionActions
@@ -274,12 +276,12 @@ function AdminRiderVerification() {
               {data.decisions.map((entry) => (
                 <li key={entry.id} className="border-s-2 border-primary/40 ps-3">
                   <p className="text-sm font-semibold">
-                    {entry.action} · {DOC_AR[entry.target as RiderDocumentType] ?? entry.target}
+                    {display(entry.action)} · {DOC_AR[entry.target as RiderDocumentType] ?? entry.target}
                   </p>
                   <p className="text-xs text-muted-foreground" dir="ltr">
-                    {entry.at.slice(0, 16).replace("T", " ")} · {entry.actor}
+                    {entry.at.slice(0, 16).replace("T", " ")} · {display(entry.actor)}
                   </p>
-                  {entry.reason ? <p className="text-xs text-destructive">{entry.reason}</p> : null}
+                  {entry.reason ? <p className="text-xs text-destructive">{display(entry.reason)}</p> : null}
                 </li>
               ))}
             </ol>

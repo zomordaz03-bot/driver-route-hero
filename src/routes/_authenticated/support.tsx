@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/_authenticated/support")({
 });
 
 function SupportPage() {
+  const { display } = useLocalizedText();
   const { t } = useI18n();
   const bi = useBi();
   const [category, setCategory] = useState<TicketCategory>("technical");
@@ -105,7 +107,7 @@ function SupportPage() {
           <div className="max-h-[45dvh] space-y-3 overflow-y-auto" aria-live="polite">
             {ticketQuery.isError ? <p role="alert">{bi("تعذر تحميل المحادثات", "Unable to load conversations")}</p> : null}
             {ticketQuery.data === null ? <p>{bi("خدمة الرسائل غير متاحة حاليًا. يمكنك الاتصال بالدعم.", "Messaging is currently unavailable. You can call support.")}</p> : null}
-            {tickets.map((ticket, index) => <div key={String(ticket["id"] ?? ticket["_id"] ?? index)} className="border-s-2 border-primary ps-3"><p className="text-sm">{String(ticket["message"] ?? "")}</p>{typeof ticket["reply"] === "string" ? <p className="mt-2 rounded-lg bg-accent p-3 text-sm">{ticket["reply"]}</p> : null}</div>)}
+            {tickets.map((ticket, index) => <div key={String(ticket["id"] ?? ticket["_id"] ?? index)} className="border-s-2 border-primary ps-3"><p className="text-sm">{String(ticket["message"] ?? "")}</p>{typeof ticket["reply"] === "string" ? <p className="mt-2 rounded-lg bg-accent p-3 text-sm">{display(ticket["reply"])}</p> : null}</div>)}
           </div>
           <Textarea value={message} onChange={e => setMessage(e.target.value)} placeholder={t("support.message")} />
           <Button onClick={submit} disabled={!message.trim() || send.isPending}>{send.isPending ? t("common.loading") : t("common.send")}</Button>
@@ -117,8 +119,8 @@ function SupportPage() {
         <Accordion type="single" collapsible className="mt-2">
           {faqs.map((item, i) => (
             <AccordionItem key={i} value={`faq-${i}`}>
-              <AccordionTrigger className="text-start text-sm">{item.q}</AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground">{item.a}</AccordionContent>
+              <AccordionTrigger className="text-start text-sm">{display(item.q)}</AccordionTrigger>
+              <AccordionContent className="text-sm text-muted-foreground">{display(item.a)}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
@@ -137,8 +139,8 @@ function SupportPage() {
                 className="h-11 justify-start"
                 onClick={() => setCategory(item.value)}
               >
-                {item.icon}
-                {item.label}
+                {display(item.icon)}
+                {display(item.label)}
               </Button>
             ))}
           </div>

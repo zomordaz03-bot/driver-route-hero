@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ const METHODS: { value: WithdrawalMethod; label: string; hint: string; icon: typ
 ];
 
 function WithdrawPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const navigate = useNavigate();
   const wallet = useWallet();
@@ -55,43 +57,42 @@ function WithdrawPage() {
     event.preventDefault();
     const value = Number(amount);
     if (!Number.isFinite(value) || value < MIN_WITHDRAWAL) {
-      toast.error(`أقل مبلغ للسحب ${MIN_WITHDRAWAL} ج.م`);
+      toast.error(template("أقل مبلغ للسحب {{0}} ج.م", [MIN_WITHDRAWAL]));
       return;
     }
     if (value > available) {
-      toast.error("المبلغ أكبر من الرصيد المتاح للسحب");
+      toast.error(text("المبلغ أكبر من الرصيد المتاح للسحب"));
       return;
     }
     if (destination.trim().length < 6) {
-      toast.error("أدخل بيانات التحويل بشكل صحيح");
+      toast.error(text("أدخل بيانات التحويل بشكل صحيح"));
       return;
     }
     request.mutate(
       { amount: value, method, destination: destination.trim() },
       {
         onSuccess: () => {
-          toast.success("تم إرسال طلب السحب، سيتم مراجعته خلال 24 ساعة");
+          toast.success(text("تم إرسال طلب السحب، سيتم مراجعته خلال 24 ساعة"));
           setAmount("");
           setDestination("");
           void navigate({ to: "/wallet" });
         },
-        onError: () => toast.error("تعذّر إرسال الطلب، حاول مرة أخرى"),
+        onError: () => toast.error(text("تعذّر إرسال الطلب، حاول مرة أخرى")),
       },
     );
   };
 
   return (
-    <AppShell title="سحب الأرباح" showBack>
+    <AppShell title={text("سحب الأرباح")} showBack>
       {wallet.isPending ? (
         <StatsSkeleton />
       ) : (
         <div className="space-y-5">
           <div className="rounded-3xl border border-border bg-card p-5">
-            <p className="text-xs text-muted-foreground">المتاح للسحب</p>
+            <p className="text-xs text-muted-foreground">{text("المتاح للسحب")}</p>
             <p className="mt-1 text-3xl font-extrabold text-primary">{formatMoney(available)}</p>
             <p className="mt-2 text-xs text-muted-foreground">
-              أقل مبلغ {MIN_WITHDRAWAL} ج.م · التحويل خلال 24–48 ساعة عمل
-            </p>
+              {text("أقل مبلغ")}{display(MIN_WITHDRAWAL)} {text("ج.م · التحويل خلال 24–48 ساعة عمل")}</p>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
@@ -108,13 +109,13 @@ function WithdrawPage() {
                   }`}
                 >
                   <item.icon className="size-5" />
-                  {item.label}
+                  {display(item.label)}
                 </button>
               ))}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="amount">المبلغ</Label>
+              <Label htmlFor="amount">{text("المبلغ")}</Label>
               <Input
                 id="amount"
                 inputMode="decimal"
@@ -131,14 +132,14 @@ function WithdrawPage() {
                     onClick={() => setAmount(String(Math.floor(available * ratio)))}
                     className="rounded-full bg-muted px-3 py-1 text-xs font-semibold"
                   >
-                    {ratio === 1 ? "الكل" : `${ratio * 100}%`}
+                    {ratio === 1 ? text("الكل") : `${ratio * 100}%`}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="destination">{selected.hint}</Label>
+              <Label htmlFor="destination">{display(selected.hint)}</Label>
               <Input
                 id="destination"
                 dir="ltr"
@@ -149,14 +150,14 @@ function WithdrawPage() {
             </div>
 
             <Button type="submit" className="h-12 w-full" disabled={request.isPending}>
-              {request.isPending ? "جاري الإرسال..." : "إرسال طلب السحب"}
+              {request.isPending ? text("جاري الإرسال...") : text("إرسال طلب السحب")}
             </Button>
           </form>
 
           <section>
-            <h2 className="mb-2 text-sm font-bold">سجل طلبات السحب</h2>
+            <h2 className="mb-2 text-sm font-bold">{text("سجل طلبات السحب")}</h2>
             {(withdrawals.data ?? []).length === 0 ? (
-              <EmptyState title="لا توجد طلبات سحب سابقة" />
+              <EmptyState title={text("لا توجد طلبات سحب سابقة")} />
             ) : (
               <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
                 {(withdrawals.data ?? []).map((item) => (
@@ -164,7 +165,7 @@ function WithdrawPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-bold">{formatMoney(item.amount)}</p>
                       <p className="truncate text-xs text-muted-foreground" dir="ltr">
-                        {item.destination}
+                        {display(item.destination)}
                       </p>
                       <p className="text-xs text-muted-foreground" dir="ltr">
                         {new Date(item.createdAt).toLocaleString("ar-EG")}

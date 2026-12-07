@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useEffect, useState } from "react";
 import { BatteryWarning } from "lucide-react";
 import {
@@ -33,6 +34,7 @@ async function openBatterySettings() {
 
 /** First-run Android guide so the system does not kill offers and GPS in the background. */
 export function BatteryGuide() {
+  const { text, display } = useLocalizedText();
   const [open, setOpen] = useState(false);
   const [brand, setBrand] = useState<Brand>("other");
 
@@ -54,17 +56,16 @@ export function BatteryGuide() {
     <AlertDialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2"><BatteryWarning className="size-5 text-warning" />خلّي الطلبات توصلك والشاشة مقفولة</AlertDialogTitle>
+          <AlertDialogTitle className="flex items-center gap-2"><BatteryWarning className="size-5 text-warning" />{text("خلّي الطلبات توصلك والشاشة مقفولة")}</AlertDialogTitle>
           <AlertDialogDescription>
-            بعض الموبايلات بتقفل التطبيق في الخلفية لتوفير البطارية، فممكن يفوتك طلب أو يقف تتبع موقعك. اعمل الخطوات دي مرة واحدة:
-          </AlertDialogDescription>
+            {text("بعض الموبايلات بتقفل التطبيق في الخلفية لتوفير البطارية، فممكن يفوتك طلب أو يقف تتبع موقعك. اعمل الخطوات دي مرة واحدة:")}</AlertDialogDescription>
         </AlertDialogHeader>
         <ol className="list-decimal space-y-1.5 ps-5 text-sm">
-          {STEPS[brand].map((step) => <li key={step}>{step}</li>)}
+          {STEPS[brand].map((step) => <li key={step}>{display(step)}</li>)}
         </ol>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={close}>بعدين</AlertDialogCancel>
-          <AlertDialogAction onClick={() => { void openBatterySettings(); close(); }}>افتح الإعدادات</AlertDialogAction>
+          <AlertDialogCancel onClick={close}>{text("بعدين")}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { void openBatterySettings(); close(); }}>{text("افتح الإعدادات")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

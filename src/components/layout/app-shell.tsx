@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import type { ReactNode } from "react";
 import { AppHeader } from "./app-header";
 import { BottomNav } from "./bottom-nav";
@@ -19,6 +20,7 @@ export function AppShell({
   hideNav?: boolean;
   children: ReactNode;
 }) {
+  const { text } = useLocalizedText();
   const { signOut } = useSession();
   const navigate = useNavigate();
   return (
@@ -27,9 +29,9 @@ export function AppShell({
       <AppHeader title={title} showBack={showBack} />
       {isDemoMode() ? (
         <aside className="border-b border-warning/30 bg-warning/10 px-4 py-3 text-sm" role="status">
-          <p className="font-bold text-foreground">حساب مراجعة جوجل — بيانات تجريبية</p>
-          <p className="mt-1 text-xs text-muted-foreground">الحساب ده مش بيستقبل طلبات العملاء الحقيقية.</p>
-          <Link to="/login" onClick={async (event) => { event.preventDefault(); await signOut(); void navigate({ to: "/login", replace: true }); }} className="mt-2 inline-block font-semibold text-primary underline">دخول بحساب مندوب حقيقي</Link>
+          <p className="font-bold text-foreground">{text("حساب مراجعة جوجل — بيانات تجريبية")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{text("الحساب ده مش بيستقبل طلبات العملاء الحقيقية.")}</p>
+          <Link to="/login" onClick={async (event) => { event.preventDefault(); await signOut(); void navigate({ to: "/login", replace: true }); }} className="mt-2 inline-block font-semibold text-primary underline">{text("دخول بحساب مندوب حقيقي")}</Link>
         </aside>
       ) : null}
       <main className="app-content min-w-0 flex-1 px-4 pb-28 pt-4">{children}</main>

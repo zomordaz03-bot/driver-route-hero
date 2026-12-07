@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const { text } = useLocalizedText();
   const { t } = useI18n();
   const navigate = useNavigate();
   const { signIn } = useSession();
@@ -49,13 +51,13 @@ function LoginPage() {
     onSuccess: (session) => {
       queryClient.clear();
       signIn(session);
-      toast.success("تم تسجيل الدخول بنجاح");
+      toast.success(text("تم تسجيل الدخول بنجاح"));
       // Pending admin review never blocks the app; orders stay locked until activation.
       navigate({ to: "/home", replace: true });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.serverCode === "PASSWORD_NOT_SET") {
-        toast.info("حسابك لسه ملوش كلمة مرور. استخدم نسيت كلمة المرور لتعيين كلمة جديدة.");
+        toast.info(text("حسابك لسه ملوش كلمة مرور. استخدم نسيت كلمة المرور لتعيين كلمة جديدة."));
         void navigate({ to: "/forgot-password" });
         return;
       }
@@ -82,8 +84,7 @@ function LoginPage() {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wide text-primary" dir="rtl">
           <span className="auth-tech-pulse" />
-          دايما جمبك .. دايما في خدمتك
-        </span>
+          {text("دايما جمبك .. دايما في خدمتك")}</span>
         <h1 className="text-3xl font-black tracking-tight">{t("auth.login")}</h1>
         <p className="text-sm text-muted-foreground">{t("auth.loginDesc")}</p>
       </div>
@@ -142,8 +143,7 @@ function LoginPage() {
         </form>
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
-          اتصال مشفّر ومحمي بالكامل
-        </p>
+          {text("اتصال مشفّر ومحمي بالكامل")}</p>
       </div>
 
       <div className="relative mt-6 flex flex-col items-center gap-3 text-sm">
@@ -154,11 +154,11 @@ function LoginPage() {
           </Link>
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Link to="/privacy" className="hover:underline">سياسة الخصوصية</Link>
+          <Link to="/privacy" className="hover:underline">{text("سياسة الخصوصية")}</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/terms" className="hover:underline">شروط الاستخدام</Link>
+          <Link to="/terms" className="hover:underline">{text("شروط الاستخدام")}</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/delete-account" className="hover:underline">حذف الحساب</Link>
+          <Link to="/delete-account" className="hover:underline">{text("حذف الحساب")}</Link>
         </div>
       </div>
     </AuthShell>

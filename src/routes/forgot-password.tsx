@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/forgot-password")({
 });
 
 function ForgotPasswordPage() {
+  const { text, display } = useLocalizedText();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [step, setStep] = useState<"email" | "code" | "password">("email");
@@ -39,14 +41,14 @@ function ForgotPasswordPage() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!isEmail(email)) return setError("البريد الإلكتروني غير صحيح. مثال: name@example.com");
+    if (!isEmail(email)) return setError(text("البريد الإلكتروني غير صحيح. مثال: name@example.com"));
     setBusy(true);
     try {
       const { token: next } = await sendEmailOtp(email, "reset");
       setToken(next);
       setStep("code");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر إرسال الكود");
+      setError(err instanceof Error ? err.message : text("تعذر إرسال الكود"));
     } finally {
       setBusy(false);
     }
@@ -55,16 +57,16 @@ function ForgotPasswordPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (pass.length < 6) return setError("كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل");
-    if (pass.length > 128) return setError("كلمة المرور لازم تكون 128 حرفًا أو أقل");
-    if (pass !== pass2) return setError("كلمتا المرور غير متطابقتين");
+    if (pass.length < 6) return setError(text("كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل"));
+    if (pass.length > 128) return setError(text("كلمة المرور لازم تكون 128 حرفًا أو أقل"));
+    if (pass !== pass2) return setError(text("كلمتا المرور غير متطابقتين"));
     setBusy(true);
     try {
       await resetPasswordWithProof(email, proof, pass);
-      toast.success("تم تغيير كلمة المرور، سجّل دخولك بالكلمة الجديدة");
+      toast.success(text("تم تغيير كلمة المرور، سجّل دخولك بالكلمة الجديدة"));
       void navigate({ to: "/login", replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر تغيير كلمة المرور");
+      setError(err instanceof Error ? err.message : text("تعذر تغيير كلمة المرور"));
     } finally {
       setBusy(false);
     }
@@ -81,7 +83,7 @@ function ForgotPasswordPage() {
             <Label htmlFor="email">{t("auth.email")}</Label>
             <Input id="email" type="email" dir="ltr" inputMode="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
-          {error && <p className="text-sm font-medium text-destructive" role="alert">{error}</p>}
+          {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
             {busy ? t("common.loading") : t("auth.send")}
           </Button>
@@ -105,16 +107,16 @@ function ForgotPasswordPage() {
       {step === "password" && (
         <form className="mt-6 space-y-4" onSubmit={save}>
           <div className="space-y-1.5">
-            <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
+            <Label htmlFor="new-password">{text("كلمة المرور الجديدة")}</Label>
             <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" minLength={6} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-password-2">أكّد كلمة المرور</Label>
+            <Label htmlFor="new-password-2">{text("أكّد كلمة المرور")}</Label>
             <Input id="new-password-2" type="password" dir="ltr" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required />
           </div>
-          {error && <p className="text-sm font-medium text-destructive" role="alert">{error}</p>}
+          {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
-            {busy ? t("common.loading") : "غيّر كلمة المرور"}
+            {busy ? t("common.loading") : text("غيّر كلمة المرور")}
           </Button>
         </form>
       )}

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/otp")({
 });
 
 function OtpPage() {
+  const { text, display } = useLocalizedText();
   const { t } = useI18n();
   const { phone } = Route.useSearch();
   const { signIn } = useSession();
@@ -53,7 +55,7 @@ function OtpPage() {
     mutationFn: () => dataSource.auth.requestOtp({ phone: phone ?? "" }),
     onSuccess: () => {
       setCooldown(getOtpRequestMeta()?.resendAfterSeconds ?? 60);
-      toast.success("تم إرسال كود جديد");
+      toast.success(text("تم إرسال كود جديد"));
     },
     onError: (error) => toast.error(toAppError(error).message),
   });
@@ -89,7 +91,7 @@ function OtpPage() {
       ) : null}
       {devCode ? (
         <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
-          كود التحقق المؤقت من الخادم: <span dir="ltr">{devCode}</span>
+          {text("كود التحقق المؤقت من الخادم:")}<span dir="ltr">{display(devCode)}</span>
         </p>
       ) : null}
 

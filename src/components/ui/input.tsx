@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -8,6 +9,7 @@ const baseClass =
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {
+  const { text } = useLocalizedText();
     const [visible, setVisible] = React.useState(false);
 
     if (type === "password") {
@@ -22,7 +24,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            aria-label={visible ? text("إخفاء كلمة المرور") : text("إظهار كلمة المرور")}
             aria-pressed={visible}
             className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:text-foreground"
             tabIndex={-1}

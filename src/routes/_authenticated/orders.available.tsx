@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/orders/available")({
 });
 
 function AvailableOrdersPage() {
+  const { text } = useLocalizedText();
   const { t } = useI18n();
   const navigate = useNavigate();
   const { driver, setAvailability } = useSession();
@@ -76,7 +78,7 @@ function AvailableOrdersPage() {
     <AppShell title={t("orders.available")}>
       <DemandNudgeCard />
       {!isDriverActivated(driver) ? (
-        <EmptyState title="حسابك تحت المراجعة" description={DRIVER_REVIEW_NOTICE} action={<Button asChild size="sm" variant="outline"><Link to="/verification">متابعة مراجعة البيانات</Link></Button>} />
+        <EmptyState title={text("حسابك تحت المراجعة")} description={DRIVER_REVIEW_NOTICE} action={<Button asChild size="sm" variant="outline"><Link to="/verification">{text("متابعة مراجعة البيانات")}</Link></Button>} />
       ) : offline ? (
         <EmptyState
           title={t("status.offline")}
@@ -96,8 +98,8 @@ function AvailableOrdersPage() {
           title={hasActive ? t("orders.active") : t("status.busy")}
           description={
             hasActive
-              ? "لديك طلب جارٍ بالفعل، أكمله أولًا لاستقبال طلبات جديدة."
-              : "حالتك مشغول الآن، ارجع لحالة متصل لاستقبال الطلبات."
+              ? text("لديك طلب جارٍ بالفعل، أكمله أولًا لاستقبال طلبات جديدة.")
+              : text("حالتك مشغول الآن، ارجع لحالة متصل لاستقبال الطلبات.")
           }
           action={
             hasActive ? (

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Fuel, Route as RouteIcon } from "lucide-react";
@@ -52,6 +53,7 @@ function rowFor(order: Order) {
 }
 
 function RiderSummaryPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const history = useOrderHistory();
   const active = useActiveOrder();
@@ -68,7 +70,7 @@ function RiderSummaryPage() {
     }
     return [...map.entries()].map(([hubId, rows]) => ({
       hubId,
-      hubName: rows[0]?.hubName ?? "غير محدد",
+      hubName: rows[0]?.hubName ?? text("غير محدد"),
       count: rows.length,
       distance: round1(rows.reduce((s, r) => s + r.fair.distanceKm, 0)),
       roundTrip: round1(rows.reduce((s, r) => s + r.fair.effectiveKm, 0)),
@@ -85,13 +87,13 @@ function RiderSummaryPage() {
   const isPending = history.isPending || active.isPending;
 
   return (
-    <AppShell title="تفاصيل المندوب لكل هاب" showBack>
+    <AppShell title={text("تفاصيل المندوب لكل هاب")} showBack>
       {isPending ? (
         <ListSkeleton />
       ) : history.isError ? (
         <ErrorState onRetry={() => history.refetch()} />
       ) : groups.length === 0 ? (
-        <EmptyState title="لا توجد طلبات بعد" />
+        <EmptyState title={text("لا توجد طلبات بعد")} />
       ) : (
         <div className="space-y-4">
           {groups.map((g) => (
@@ -100,32 +102,30 @@ function RiderSummaryPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">هاب {g.hubName}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{display(g.hubName)}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
-                  {g.count} طلب
-                </span>
+                  {display(g.count)} {text("طلب")}</span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <Tile label="المسافة" value={`${g.distance} كم`} />
-                <Tile label="ذهاب وعودة" value={`${g.roundTrip} كم`} />
-                <Tile label="الوقود" value={`${g.liters} لتر`} />
+                <Tile label={text("المسافة")} value={template("{{0}} كم", [g.distance])} />
+                <Tile label={text("ذهاب وعودة")} value={template("{{0}} كم", [g.roundTrip])} />
+                <Tile label={text("الوقود")} value={template("{{0}} لتر", [g.liters])} />
               </div>
 
               <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
-                <Line label="إجمالي أسعار التوصيل" value={formatMoney(g.price)} />
+                <Line label={text("إجمالي أسعار التوصيل")} value={formatMoney(g.price)} />
                 <Line
                   label={
                     <span className="flex items-center gap-1">
-                      <Fuel className="size-3.5" /> تكلفة الوقود (ذهاب وعودة)
-                    </span>
+                      <Fuel className="size-3.5" /> {text("تكلفة الوقود (ذهاب وعودة)")}</span>
                   }
                   value={formatMoney(g.fuel)}
                 />
-                <Line label="المستحق للتوريد للهاب" value={formatMoney(g.due)} />
-                <Line label="وصل لحسابك فعلًا" value={formatMoney(g.received)} />
+                <Line label={text("المستحق للتوريد للهاب")} value={formatMoney(g.due)} />
+                <Line label={text("وصل لحسابك فعلًا")} value={formatMoney(g.received)} />
                 <div className="flex items-center justify-between border-t border-border pt-2">
-                  <span className="font-semibold">صافي ربحك</span>
+                  <span className="font-semibold">{text("صافي ربحك")}</span>
                   <span className="text-base font-extrabold text-success">
                     {formatMoney(g.profit)}
                   </span>
@@ -140,19 +140,18 @@ function RiderSummaryPage() {
                   >
                     <div className="min-w-0">
                       <p className="font-bold" dir="ltr">
-                        #{r.order.code}
+                        #{display(r.order.code)}
                       </p>
                       <p className="flex items-center gap-1 truncate text-muted-foreground">
                         <RouteIcon className="size-3" />
-                        {r.fair.distanceKm} كم · ذهاب وعودة {r.fair.effectiveKm} كم ·{" "}
-                        {formatMoney(r.fair.fuelCost)} وقود
-                      </p>
+                        {display(r.fair.distanceKm)} {text("كم · ذهاب وعودة")}{display(r.fair.effectiveKm)} {text("كم ·")}{" "}
+                        {formatMoney(r.fair.fuelCost)} {text("وقود")}</p>
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="text-sm font-extrabold text-success">
                         {formatMoney(r.fair.payout)}
                       </p>
-                      <p className="text-muted-foreground">سعر {formatMoney(r.price)}</p>
+                      <p className="text-muted-foreground">{text("سعر")}{formatMoney(r.price)}</p>
                     </div>
                   </li>
                 ))}
@@ -161,7 +160,7 @@ function RiderSummaryPage() {
           ))}
 
           <Button asChild variant="outline" className="h-11 w-full">
-            <Link to="/hubs">تفاصيل الهابات ومقارنة المنافسين</Link>
+            <Link to="/hubs">{text("تفاصيل الهابات ومقارنة المنافسين")}</Link>
           </Button>
         </div>
       )}
@@ -170,19 +169,21 @@ function RiderSummaryPage() {
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="rounded-xl border border-border p-2">
-      <p className="text-muted-foreground">{label}</p>
-      <p className="mt-1 font-bold">{value}</p>
+      <p className="text-muted-foreground">{display(label)}</p>
+      <p className="mt-1 font-bold">{display(value)}</p>
     </div>
   );
 }
 
 function Line({ label, value }: { label: React.ReactNode; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className="text-muted-foreground">{display(label)}</span>
+      <span className="font-semibold">{display(value)}</span>
     </div>
   );
 }

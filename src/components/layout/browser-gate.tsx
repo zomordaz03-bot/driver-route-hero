@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useEffect, useState, type ReactNode } from "react";
 import { isAllowedClient } from "./browser-gate-policy";
 import { AhoLogo } from "@/components/common/aho-logo";
@@ -6,6 +7,7 @@ const PLAY_URL = "https://play.google.com/store/apps/details?id=com.aho.driver";
 
 /** Hides the app from regular browsers; native shells and the editor preview pass through. */
 export function BrowserGate({ children }: { children: ReactNode }) {
+  const { text } = useLocalizedText();
   const [state, setState] = useState<"checking" | "allowed" | "blocked">("checking");
 
   useEffect(() => {
@@ -37,17 +39,15 @@ export function BrowserGate({ children }: { children: ReactNode }) {
         <AhoLogo className="h-20 w-auto" />
       </div>
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-foreground">تطبيق كابتن أهو مخصص للموبايل</h1>
+        <h1 className="text-2xl font-bold text-foreground">{text("تطبيق كابتن أهو مخصص للموبايل")}</h1>
         <p className="max-w-sm text-muted-foreground">
-          حمّل التطبيق من متجر Google Play وافتحه من أيقونته على الشاشة.
-        </p>
+          {text("حمّل التطبيق من متجر Google Play وافتحه من أيقونته على الشاشة.")}</p>
       </div>
       <a
         href={PLAY_URL}
         className="rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground"
       >
-        حمّل التطبيق من Google Play
-      </a>
+        {text("حمّل التطبيق من Google Play")}</a>
     </div>
   );
 }

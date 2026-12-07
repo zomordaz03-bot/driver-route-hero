@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -98,6 +99,7 @@ export default function DeliveryMap({
   followDriver,
   onRoute,
 }: DeliveryMapProps) {
+  const { text } = useLocalizedText();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const coverage = useDeliveryCoverage();
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -248,5 +250,5 @@ export default function DeliveryMap({
     map.easeTo({ center: [driver.lng, driver.lat], duration: 800 });
   }, [ready, followDriver, driver]);
 
-  return <div className="relative h-full w-full"><div ref={containerRef} className="h-full w-full" /><div className="absolute bottom-3 start-3 flex flex-wrap gap-3 rounded-md border border-border bg-background/95 px-3 py-2 text-xs text-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />مفتوح للتوصيل</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />خارج الخدمة</span></div></div>;
+  return <div className="relative h-full w-full"><div ref={containerRef} className="h-full w-full" /><div className="absolute bottom-3 start-3 flex flex-wrap gap-3 rounded-md border border-border bg-background/95 px-3 py-2 text-xs text-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />{text("مفتوح للتوصيل")}</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-destructive" />{text("خارج الخدمة")}</span></div></div>;
 }

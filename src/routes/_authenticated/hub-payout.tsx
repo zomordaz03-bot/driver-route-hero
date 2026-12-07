@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ListSkeleton } from "@/components/common/skeletons";
@@ -31,6 +32,7 @@ function plannedFee(tier: { feeEgp: readonly [number, number] | null }) {
 }
 
 function HubPayoutPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const query = useOrderHistory();
   const delivered = (query.data?.pages.flatMap((p) => p.items) ?? []).filter(
@@ -39,13 +41,13 @@ function HubPayoutPage() {
   const groups = groupOrdersByHub(delivered);
 
   return (
-    <AppShell title="عائد المندوب لكل هاب" showBack>
+    <AppShell title={text("عائد المندوب لكل هاب")} showBack>
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : delivered.length === 0 ? (
-        <EmptyState title="لا يوجد عائد بعد" />
+        <EmptyState title={text("لا يوجد عائد بعد")} />
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {
@@ -67,23 +69,22 @@ function HubPayoutPage() {
                 className="space-y-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold">هاب {group.hub?.name ?? "غير محدد"}</h2>
+                  <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
-                    {count} طلب
-                  </span>
+                    {display(count)} {text("طلب")}</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <Tile label="إجمالي المسافة" value={`${distance} كم`} />
-                  <Tile label="متوسط المسافة" value={`${Math.round((distance / count) * 10) / 10} كم`} />
-                  <Tile label="العائد الفعلي" value={formatMoney(actual)} />
+                  <Tile label={text("إجمالي المسافة")} value={template("{{0}} كم", [distance])} />
+                  <Tile label={text("متوسط المسافة")} value={template("{{0}} كم", [Math.round((distance / count) * 10) / 10])} />
+                  <Tile label={text("العائد الفعلي")} value={formatMoney(actual)} />
                 </div>
 
                 <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
-                  <Line label="المعدل المخطط" value={formatMoney(planned)} />
-                  <Line label="المصروف فعليًا (بعد الإثباتات)" value={formatMoney(settled)} />
+                  <Line label={text("المعدل المخطط")} value={formatMoney(planned)} />
+                  <Line label={text("المصروف فعليًا (بعد الإثباتات)")} value={formatMoney(settled)} />
                   <div className="flex items-center justify-between border-t border-border pt-2">
-                    <span className="font-semibold">الفرق عن المخطط</span>
+                    <span className="font-semibold">{text("الفرق عن المخطط")}</span>
                     <span
                       className={
                         diff >= 0
@@ -92,7 +93,7 @@ function HubPayoutPage() {
                       }
                     >
                       {diff >= 0 ? "+" : ""}
-                      {formatMoney(diff)} ({pct}%)
+                      {formatMoney(diff)} ({display(pct)}%)
                     </span>
                   </div>
                 </div>
@@ -105,17 +106,17 @@ function HubPayoutPage() {
                     >
                       <div className="min-w-0">
                         <p className="font-bold" dir="ltr">
-                          {order.code}
+                          {display(order.code)}
                         </p>
                         <p className="truncate text-muted-foreground">
-                          {pricing.zoneName ?? order.customer.name} · {pricing.distanceKm} كم ·{" "}
-                          {pricing.tier.code}
+                          {pricing.zoneName ?? order.customer.name} · {display(pricing.distanceKm)} {text("كم ·")}{" "}
+                          {display(pricing.tier.code)}
                         </p>
                       </div>
                       <div className="shrink-0 text-end">
                         <p className="text-sm font-extrabold">{formatMoney(pricing.total)}</p>
                         <p className="text-muted-foreground">
-                          مخطط {formatMoney(plannedFee(pricing.tier))}
+                          {text("مخطط")}{formatMoney(plannedFee(pricing.tier))}
                         </p>
                       </div>
                     </li>
@@ -131,19 +132,21 @@ function HubPayoutPage() {
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="rounded-xl border border-border p-2">
-      <p className="text-muted-foreground">{label}</p>
-      <p className="mt-1 font-bold">{value}</p>
+      <p className="text-muted-foreground">{display(label)}</p>
+      <p className="mt-1 font-bold">{display(value)}</p>
     </div>
   );
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className="text-muted-foreground">{display(label)}</span>
+      <span className="font-semibold">{display(value)}</span>
     </div>
   );
 }

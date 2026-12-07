@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import type { WithdrawalStatus } from "@/data/types";
 
 const MAP: Record<WithdrawalStatus, { label: string; className: string }> = {
@@ -8,10 +9,11 @@ const MAP: Record<WithdrawalStatus, { label: string; className: string }> = {
 };
 
 export function WithdrawalStatusBadge({ status }: { status: WithdrawalStatus }) {
+  const { display } = useLocalizedText();
   const item = MAP[status];
   return (
     <span className={`rounded-full px-3 py-1 text-xs font-bold ${item.className}`}>
-      {item.label}
+      {display(item.label)}
     </span>
   );
 }

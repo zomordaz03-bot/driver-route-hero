@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ShiftFinanceSummary } from "@/features/wallet/shift-finance-summary";
@@ -53,6 +54,7 @@ const TX_ICON: Record<WalletTransaction["type"], typeof Package> = {
 };
 
 function WalletPage() {
+  const { text, template, display } = useLocalizedText();
   const { t, formatMoney } = useI18n();
   const wallet = useWallet();
   const cash = useCashBlock();
@@ -84,19 +86,19 @@ function WalletPage() {
         <div className="space-y-5">
           {/* Balance — delivery-app style */}
           <section className="-mx-4 border-b-8 border-muted px-4 pb-6">
-            <p className="text-sm font-semibold text-muted-foreground">الرصيد الحالي</p>
+            <p className="text-sm font-semibold text-muted-foreground">{text("الرصيد الحالي")}</p>
             <p className="mt-1 text-4xl font-extrabold tracking-tight">
               {formatMoney(Math.max(0, (wallet.data.balance ?? 0) - pending))}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              الرصيد بما في ذلك الموجود في قائمة الانتظار: {formatMoney(wallet.data.balance ?? 0)}
+              {text("الرصيد بما في ذلك الموجود في قائمة الانتظار:")}{formatMoney(wallet.data.balance ?? 0)}
             </p>
 
             {/* Cash in hand vs limit */}
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span>نقدية معاك: {formatMoney(wallet.data.cashInHand)}</span>
-                <span className="text-muted-foreground">حدّك {formatMoney(cash.limit)}</span>
+                <span>{text("نقدية معاك:")}{formatMoney(wallet.data.cashInHand)}</span>
+                <span className="text-muted-foreground">{text("حدّك")}{formatMoney(cash.limit)}</span>
               </div>
               <div className="relative mt-2 h-3 rounded-full bg-muted">
                 <div
@@ -106,19 +108,18 @@ function WalletPage() {
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 {cash.limit === NEW_RIDER_CASH_LIMIT
-                  ? `مندوب جديد: الحد ${formatMoney(NEW_RIDER_CASH_LIMIT)} — بيتوسع لـ ${formatMoney(EXPANDED_CASH_LIMIT)} بعد أسبوعين شغل`
-                  : `الحد الموسّع ${formatMoney(EXPANDED_CASH_LIMIT)}`}
+                  ? template("مندوب جديد: الحد {{0}} — بيتوسع لـ {{1}} بعد أسبوعين شغل", [formatMoney(NEW_RIDER_CASH_LIMIT), formatMoney(EXPANDED_CASH_LIMIT)])
+                  : template("الحد الموسّع {{0}}", [formatMoney(EXPANDED_CASH_LIMIT)])}
               </p>
               {cash.blocked && (
                 <p className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs font-semibold text-destructive">
-                  كاش بلوك: مش هتستلم طلبات الدفع عند الاستلام لحد ما تورّد النقدية. الطلبات المدفوعة أونلاين شغالة عادي.
-                </p>
+                  {text("كاش بلوك: مش هتستلم طلبات الدفع عند الاستلام لحد ما تورّد النقدية. الطلبات المدفوعة أونلاين شغالة عادي.")}</p>
               )}
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <Button asChild className="h-12 rounded-full bg-foreground text-base font-bold text-background hover:bg-foreground/90">
-                <Link to="/hub-dues">الدفع</Link>
+                <Link to="/hub-dues">{text("الدفع")}</Link>
               </Button>
               <Button asChild variant="outline" className="h-12 rounded-full text-base font-bold">
                 <Link to="/wallet/withdraw">
@@ -134,12 +135,12 @@ function WalletPage() {
           <nav className="-mx-4 border-b-8 border-muted">
             <Link to="/payments" className="flex items-center gap-3 px-4 py-4 font-bold">
               <History className="size-5" />
-              <span className="flex-1">المعاملات والدفعات</span>
+              <span className="flex-1">{text("المعاملات والدفعات")}</span>
               <ArrowDownLeft className="size-4 rotate-45 text-muted-foreground" />
             </Link>
             <a href="#withdrawals" className="flex items-center gap-3 px-4 py-4 font-bold">
               <Clock className="size-5" />
-              <span className="flex-1">المعاملات المدرجة في قائمة الانتظار ({formatMoney(pending)})</span>
+              <span className="flex-1">{text("المعاملات المدرجة في قائمة الانتظار (")}{formatMoney(pending)})</span>
               <ArrowDownLeft className="size-4 rotate-45 text-muted-foreground" />
             </a>
           </nav>
@@ -148,13 +149,12 @@ function WalletPage() {
           {/* Withdrawal requests */}
           <section id="withdrawals">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-bold">طلبات السحب</h2>
+              <h2 className="text-sm font-bold">{text("طلبات السحب")}</h2>
               <Clock className="size-4 text-muted-foreground" />
             </div>
             {(withdrawals.data ?? []).length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                لا توجد طلبات سحب بعد — اطلب أول تحويل لأرباحك.
-              </p>
+                {text("لا توجد طلبات سحب بعد — اطلب أول تحويل لأرباحك.")}</p>
             ) : (
               <ul className="space-y-2">
                 {(withdrawals.data ?? []).slice(0, 4).map((item) => (
@@ -165,7 +165,7 @@ function WalletPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-bold">{formatMoney(item.amount)}</p>
                       <p className="truncate text-xs text-muted-foreground" dir="ltr">
-                        {item.destination}
+                        {display(item.destination)}
                       </p>
                     </div>
                     <WithdrawalStatusBadge status={item.status} />
@@ -198,7 +198,7 @@ function WalletPage() {
                       filter === value ? "bg-card shadow-sm" : "text-muted-foreground"
                     }`}
                   >
-                    {label}
+                    {display(label)}
                   </button>
                 ))}
               </div>
@@ -221,7 +221,7 @@ function WalletPage() {
                         <Icon className="size-4" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{tx.description}</p>
+                        <p className="truncate text-sm font-semibold">{display(tx.description)}</p>
                         <p className="text-xs text-muted-foreground" dir="ltr">
                           {new Date(tx.createdAt).toLocaleString("ar-EG")}
                         </p>

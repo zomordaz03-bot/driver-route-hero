@@ -50,3 +50,4 @@
 - Payout wallet lives in src/features/wallet/payout-wallet.ts, keyed per driver id on-device until the AHO profile API stores it; validation is shared so UI and future sync agree.
 - Order alerts ring/vibrate max 20s (order-ringtone.ts) and stop on any tap; native pushes use Android channel aho_orders, which the server must target.
 - Server functions use `.validator()` (TanStack Start >=1.170 renamed `inputValidator`).
+- Localize application-owned display strings through the shared locale-bound text helpers; keep raw server identifiers, form values and customer-entered content unchanged so language changes cannot alter business payloads.

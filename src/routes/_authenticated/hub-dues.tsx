@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -53,6 +54,7 @@ function localStorageStamp() {
 }
 
 function HubDuesPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const history = useOrderHistory();
   const active = useActiveOrder();
@@ -85,13 +87,13 @@ function HubDuesPage() {
   const isPending = history.isPending || active.isPending;
 
   return (
-    <AppShell title="مستحقات الهاب" showBack>
+    <AppShell title={text("مستحقات الهاب")} showBack>
       {isPending ? (
         <ListSkeleton />
       ) : history.isError ? (
         <ErrorState onRetry={() => history.refetch()} />
       ) : groups.length === 0 ? (
-        <EmptyState title="لا توجد مبالغ مستحقة للتوريد" />
+        <EmptyState title={text("لا توجد مبالغ مستحقة للتوريد")} />
       ) : (
         <div className="space-y-4">
           {groups.map((group) => (
@@ -100,9 +102,9 @@ function HubDuesPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold">هاب {group.hubName}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{display(group.hubName)}</h2>
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
-                  مستحق: {formatMoney(group.outstanding)}
+                  {text("مستحق:")}{formatMoney(group.outstanding)}
                 </span>
               </div>
 
@@ -110,20 +112,20 @@ function HubDuesPage() {
                 <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-xs">
                   <p className="flex items-center gap-1 font-semibold">
                     <MapPin className="size-3.5" />
-                    {group.profile.point.name} — {group.profile.point.address}
+                    {display(group.profile.point.name)} — {display(group.profile.point.address)}
                   </p>
                   <p className="flex items-center gap-1 text-muted-foreground" dir="ltr">
                     <Phone className="size-3.5" />
-                    {group.profile.point.phone}
+                    {display(group.profile.point.phone)}
                   </p>
                   <p className="text-muted-foreground">
-                    طرق الدفع المقبولة:{" "}
+                    {text("طرق الدفع المقبولة:")}{" "}
                     {group.profile.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")}
                   </p>
                   <p className="text-muted-foreground">
-                    العملات: {group.profile.currencies.join(" / ")} · إنستاباي:{" "}
-                    <span dir="ltr">{group.profile.instapay}</span> · آخر ميعاد توريد:{" "}
-                    {group.profile.cutoff}
+                    {text("العملات:")}{group.profile.currencies.join(" / ")} {text("· إنستاباي:")}{" "}
+                    <span dir="ltr">{display(group.profile.instapay)}</span> {text("· آخر ميعاد توريد:")}{" "}
+                    {display(group.profile.cutoff)}
                   </p>
                 </div>
               ) : null}
@@ -136,20 +138,20 @@ function HubDuesPage() {
                     <li key={row.orderId} className="rounded-xl border border-border p-3 text-sm">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold" dir="ltr">
-                          #{row.orderCode}
+                          #{display(row.orderCode)}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {PAYMENT_METHOD_LABEL[row.paymentMethod]} ·{" "}
-                          {row.delivered ? "تم التسليم" : "قبل التسليم"}
+                          {display(PAYMENT_METHOD_LABEL[row.paymentMethod])} ·{" "}
+                          {row.delivered ? text("تم التسليم") : text("قبل التسليم")}
                         </span>
                       </div>
                       {row.zoneName ? (
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          المنطقة: {row.zoneName}
+                          {text("المنطقة:")}{display(row.zoneName)}
                           {row.zoneCode ? (
                             <>
                               {" — "}
-                              <span dir="ltr">{row.zoneCode}</span>
+                              <span dir="ltr">{display(row.zoneCode)}</span>
                             </>
                           ) : null}
                         </p>
@@ -159,19 +161,19 @@ function HubDuesPage() {
                         {fair ? (
                           <>
                             <Line
-                              label="مسافة الذهاب والعودة"
-                              value={`${fair.distanceKm} كم × ${fair.returnTripFactor} = ${fair.effectiveKm} كم`}
+                              label={text("مسافة الذهاب والعودة")}
+                              value={template("{{0}} كم × {{1}} = {{2}} كم", [fair.distanceKm, fair.returnTripFactor, fair.effectiveKm])}
                             />
                             <Line
-                              label={`بنزين ${fair.fuelPricePerLiter} ج/لتر (${fair.litersUsed} لتر)`}
+                              label={template("بنزين {{0}} ج/لتر ({{1}} لتر)", [fair.fuelPricePerLiter, fair.litersUsed])}
                               value={formatMoney(fair.fuelCost)}
                             />
                           </>
                         ) : null}
-                        <Line label="محصَّل من العميل" value={formatMoney(row.cashCollected)} />
-                        <Line label="عائد المندوب (يُخصم)" value={formatMoney(row.riderPayout)} />
+                        <Line label={text("محصَّل من العميل")} value={formatMoney(row.cashCollected)} />
+                        <Line label={text("عائد المندوب (يُخصم)")} value={formatMoney(row.riderPayout)} />
                         <div className="flex items-center justify-between border-t border-border pt-1">
-                          <span className="font-semibold">المستحق للهاب</span>
+                          <span className="font-semibold">{text("المستحق للهاب")}</span>
                           <span className="font-extrabold text-primary">
                             {formatMoney(row.netDue)}
                           </span>
@@ -179,8 +181,7 @@ function HubDuesPage() {
                       </div>
                       {row.settled ? (
                         <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
-                          <BadgeCheck className="size-3.5" /> تم تأكيد استلام الهاب
-                        </p>
+                          <BadgeCheck className="size-3.5" /> {text("تم تأكيد استلام الهاب")}</p>
                       ) : (
                         <Button
                           className="mt-2 h-9 w-full"
@@ -192,18 +193,17 @@ function HubDuesPage() {
                             );
                             toast.success(
                               done
-                                ? `تم التوريد (${formatMoney(row.netDue)}) وتحويل ${formatMoney(done.amount)} لحسابك`
-                                : `تم تأكيد توريد ${formatMoney(row.netDue)} لهاب ${group.hubName}`,
+                                ? template("تم التوريد ({{0}}) وتحويل {{1}} لحسابك", [formatMoney(row.netDue), formatMoney(done.amount)])
+                                : template("تم تأكيد توريد {{0}} لهاب {{1}}", [formatMoney(row.netDue), group.hubName]),
                             );
                           }}
                         >
                           <Banknote className="size-4" />
-                          تأكيد الاستلام وتحويل مستحقي
-                        </Button>
+                          {text("تأكيد الاستلام وتحويل مستحقي")}</Button>
                       )}
                       {transfer ? (
                         <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
-                          <ArrowLeftRight className="size-3.5" /> وصل لحسابك{" "}
+                          <ArrowLeftRight className="size-3.5" /> {text("وصل لحسابك")}{" "}
                           {formatMoney(transfer.amount)} ·{" "}
                           {new Date(transfer.createdAt).toLocaleDateString("ar-EG")}
                         </p>
@@ -216,7 +216,7 @@ function HubDuesPage() {
 
               {group.settledTotal > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  تم توريده: {formatMoney(group.settledTotal)}
+                  {text("تم توريده:")}{formatMoney(group.settledTotal)}
                 </p>
               ) : null}
             </section>
@@ -228,10 +228,11 @@ function HubDuesPage() {
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className="text-muted-foreground">{display(label)}</span>
+      <span className="font-semibold">{display(value)}</span>
     </div>
   );
 }

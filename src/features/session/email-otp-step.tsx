@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export function EmailOtpStep({
   onBack: () => void;
   busy?: boolean;
 }) {
+  const { text, display } = useLocalizedText();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -32,7 +34,7 @@ export function EmailOtpStep({
     const auto = takeAutofillCode(email, purpose);
     if (auto) {
       setCode(auto);
-      setInfo("تم إدخال كود التحقق تلقائيًا");
+      setInfo(text("تم إدخال كود التحقق تلقائيًا"));
     }
   }, [email, purpose, token]);
 
@@ -41,13 +43,13 @@ export function EmailOtpStep({
     setError(null);
     setInfo(null);
     const clean = code.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).trim();
-    if (!/^\d{6}$/.test(clean)) return setError("اكتب الكود المكوّن من 6 أرقام");
+    if (!/^\d{6}$/.test(clean)) return setError(text("اكتب الكود المكوّن من 6 أرقام"));
     setLoading(true);
     try {
       const { proof } = await verifyEmailOtp(email, purpose, clean, token);
       await onVerified(proof);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "الكود غير صحيح");
+      setError(err instanceof Error ? err.message : text("الكود غير صحيح"));
     } finally {
       setLoading(false);
     }
@@ -60,9 +62,9 @@ export function EmailOtpStep({
     try {
       const { token: next } = await sendEmailOtp(email, purpose);
       onToken(next);
-      setInfo("بعتنا كود جديد على بريدك");
+      setInfo(text("بعتنا كود جديد على بريدك"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر إرسال الكود");
+      setError(err instanceof Error ? err.message : text("تعذر إرسال الكود"));
     } finally {
       setResending(false);
     }
@@ -76,12 +78,12 @@ export function EmailOtpStep({
           <MailCheck className="h-6 w-6 text-primary" />
         </div>
       </div>
-      <h2 className="text-center text-lg font-bold">تأكيد البريد الإلكتروني</h2>
+      <h2 className="text-center text-lg font-bold">{text("تأكيد البريد الإلكتروني")}</h2>
       <p className="text-center text-sm text-muted-foreground">
-        بعتنا كود من 6 أرقام على <span dir="ltr" className="font-semibold">{email}</span>
+        {text("بعتنا كود من 6 أرقام على")}<span dir="ltr" className="font-semibold">{display(email)}</span>
       </p>
       <Input
-        aria-label="كود التحقق"
+        aria-label={text("كود التحقق")}
         dir="ltr"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -91,15 +93,15 @@ export function EmailOtpStep({
         onChange={(e) => setCode(e.target.value)}
         className="h-14 text-center text-2xl tracking-[0.5em]"
       />
-      {error && <p className="text-sm font-medium text-destructive" role="alert">{error}</p>}
-      {info && <p className="text-sm text-primary">{info}</p>}
+      {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
+      {info && <p className="text-sm text-primary">{display(info)}</p>}
       <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
-        {pending ? "جارٍ التأكيد..." : "تأكيد الكود"}
+        {pending ? text("جارٍ التأكيد...") : text("تأكيد الكود")}
       </Button>
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={onBack} className="text-muted-foreground hover:underline">تعديل البريد</button>
+        <button type="button" onClick={onBack} className="text-muted-foreground hover:underline">{text("تعديل البريد")}</button>
         <button type="button" onClick={resend} disabled={resending} className="font-semibold text-primary hover:underline">
-          {resending ? "جارٍ الإرسال..." : "مجاش الكود؟ ابعت تاني"}
+          {resending ? text("جارٍ الإرسال...") : text("مجاش الكود؟ ابعت تاني")}
         </button>
       </div>
     </form>

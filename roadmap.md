@@ -76,3 +76,7 @@
 - [x] Reconnect Resend in new workspace
 - [x] Build test APK 1.1.2
 - [ ] Connect Resend in new workspace
+
+# Complete English interface
+- [ ] Translate remaining application-owned Arabic copy and locale-aware display labels without changing server payloads.
+- [ ] Verify English selection persistence and representative signed-in/authentication screens.

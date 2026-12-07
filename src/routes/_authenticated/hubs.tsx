@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Fuel } from "lucide-react";
@@ -34,6 +35,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function HubsPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const history = useOrderHistory();
   const active = useActiveOrder();
@@ -77,7 +79,7 @@ function HubsPage() {
   }, [history.data, active.data]);
 
   return (
-    <AppShell title="تفاصيل الهابات" showBack>
+    <AppShell title={text("تفاصيل الهابات")} showBack>
       {history.isPending ? (
         <ListSkeleton />
       ) : history.isError ? (
@@ -90,37 +92,35 @@ function HubsPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold">هاب {h.hub.name}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{display(h.hub.name)}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
-                  {h.count} طلب
-                </span>
+                  {display(h.count)} {text("طلب")}</span>
               </div>
               <p className="text-xs text-muted-foreground">{h.hub.zones.join(" · ")}</p>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <Tile label="المسافة" value={`${h.distance} كم`} />
-                <Tile label="ذهاب وعودة" value={`${h.roundTrip} كم`} />
+                <Tile label={text("المسافة")} value={template("{{0}} كم", [h.distance])} />
+                <Tile label={text("ذهاب وعودة")} value={template("{{0}} كم", [h.roundTrip])} />
                 <Tile
-                  label="متوسط المسافة"
-                  value={h.count ? `${round1(h.distance / h.count)} كم` : "—"}
+                  label={text("متوسط المسافة")}
+                  value={h.count ? template("{{0}} كم", [round1(h.distance / h.count)]) : "—"}
                 />
               </div>
 
               <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm">
-                <Line label="إجمالي أسعار التوصيل" value={formatMoney(h.price)} />
+                <Line label={text("إجمالي أسعار التوصيل")} value={formatMoney(h.price)} />
                 <Line
                   label={
                     <span className="flex items-center gap-1">
-                      <Fuel className="size-3.5" /> تكلفة الوقود
-                    </span>
+                      <Fuel className="size-3.5" /> {text("تكلفة الوقود")}</span>
                   }
                   value={formatMoney(h.fuel)}
                 />
-                <Line label="مستحق للتوريد" value={formatMoney(h.outstanding)} />
-                <Line label="تم توريده" value={formatMoney(h.settled)} />
-                <Line label="وصل لحساب المندوب" value={formatMoney(h.received)} />
+                <Line label={text("مستحق للتوريد")} value={formatMoney(h.outstanding)} />
+                <Line label={text("تم توريده")} value={formatMoney(h.settled)} />
+                <Line label={text("وصل لحساب المندوب")} value={formatMoney(h.received)} />
                 <div className="flex items-center justify-between border-t border-border pt-2">
-                  <span className="font-semibold">ربح المندوب من الهاب</span>
+                  <span className="font-semibold">{text("ربح المندوب من الهاب")}</span>
                   <span className="text-base font-extrabold text-success">
                     {formatMoney(h.profit)}
                   </span>
@@ -129,25 +129,23 @@ function HubsPage() {
 
               <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
                 <p className="mb-1 font-bold">
-                  مقارنة سعر التوصيل بالمنافسين (متوسط السوق {marketAverageEgpPerKm} ج/كم)
-                </p>
+                  {text("مقارنة سعر التوصيل بالمنافسين (متوسط السوق")}{display(marketAverageEgpPerKm)} {text("ج/كم)")}</p>
                 <Line
-                  label="سعر أهو لكل كم"
-                  value={h.pricePerKm ? `${h.pricePerKm} ج/كم` : "—"}
+                  label={text("سعر أهو لكل كم")}
+                  value={h.pricePerKm ? template("{{0}} ج/كم", [h.pricePerKm]) : "—"}
                 />
                 {COMPETITOR_BENCHMARK.map((c) => {
                   const diff = h.pricePerKm ? round2(h.pricePerKm - c.egpPerKm) : 0;
                   return (
                     <div key={c.name} className="flex items-center justify-between">
                       <span className="text-muted-foreground">
-                        {c.name} ({c.egpPerKm} ج/كم)
-                      </span>
+                        {display(c.name)} ({display(c.egpPerKm)} {text("ج/كم)")}</span>
                       <span
                         className={
                           diff >= 0 ? "font-semibold text-success" : "font-semibold text-destructive"
                         }
                       >
-                        {h.pricePerKm ? `${diff >= 0 ? "+" : ""}${diff} ج/كم` : "—"}
+                        {h.pricePerKm ? template("{{0}}{{1}} ج/كم", [diff >= 0 ? "+" : "", diff]) : "—"}
                       </span>
                     </div>
                   );
@@ -156,9 +154,9 @@ function HubsPage() {
 
               {h.payment ? (
                 <p className="text-xs text-muted-foreground">
-                  نقطة التوريد: {h.payment.point.name} · طرق الدفع:{" "}
-                  {h.payment.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")} · آخر ميعاد{" "}
-                  {h.payment.cutoff}
+                  {text("نقطة التوريد:")}{display(h.payment.point.name)} {text("· طرق الدفع:")}{" "}
+                  {h.payment.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")} {text("· آخر ميعاد")}{" "}
+                  {display(h.payment.cutoff)}
                 </p>
               ) : null}
             </section>
@@ -170,19 +168,21 @@ function HubsPage() {
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="rounded-xl border border-border p-2">
-      <p className="text-muted-foreground">{label}</p>
-      <p className="mt-1 font-bold">{value}</p>
+      <p className="text-muted-foreground">{display(label)}</p>
+      <p className="mt-1 font-bold">{display(value)}</p>
     </div>
   );
 }
 
 function Line({ label, value }: { label: React.ReactNode; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className="text-muted-foreground">{display(label)}</span>
+      <span className="font-semibold">{display(value)}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { hasFixedPickup } from "@/features/orders/store-kind";
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
@@ -49,6 +50,7 @@ function MapFallback() {
 }
 
 function NavigationPage() {
+  const { text, template, display } = useLocalizedText();
   const { orderId } = Route.useParams();
   const { t } = useI18n();
   const query = useOrder(orderId, true);
@@ -75,7 +77,7 @@ function NavigationPage() {
 
 
   useOrderStatusChange(query.data, (status) => {
-    toast.success(`تحديث لحظي: ${t(`orderStatus.${status}` as TranslationKey)}`);
+    toast.success(template("تحديث لحظي: {{0}}", [t(`orderStatus.${status}` as TranslationKey)]));
     if (status === "delivered" || status === "cancelled") void nav.stop();
   });
 
@@ -113,10 +115,10 @@ function NavigationPage() {
                 className={`relative inline-flex size-2 rounded-full ${nav.active ? "bg-success" : "bg-muted-foreground"}`}
               />
             </span>
-            {nav.active ? "التنقل جارٍ — الحالة: في التوصيل" : "التنقل متوقف"}
+            {nav.active ? text("التنقل جارٍ — الحالة: في التوصيل") : text("التنقل متوقف")}
           </span>
           <span className="text-[11px] text-muted-foreground">
-            {query.isFetching ? "جارٍ التحديث…" : `آخر تحديث ${updatedAgo}`}
+            {query.isFetching ? text("جارٍ التحديث…") : template("آخر تحديث {{0}}", [updatedAgo])}
           </span>
         </div>
 
@@ -139,13 +141,13 @@ function NavigationPage() {
             className="absolute bottom-3 left-3 z-[500] flex items-center gap-1 rounded-full bg-card/95 px-3 py-2 text-xs font-bold shadow-lg"
           >
             {follow ? <LocateFixed className="size-4 text-primary" /> : <Crosshair className="size-4" />}
-            {follow ? "تتبّع موقعي" : "تحريك حر"}
+            {follow ? text("تتبّع موقعي") : text("تحريك حر")}
           </button>
         </div>
 
         {route?.notice ? (
           <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            {route.notice}
+            {display(route.notice)}
           </p>
         ) : null}
 
@@ -153,15 +155,14 @@ function NavigationPage() {
 
         {location.error ? (
           <div className="space-y-2 rounded-xl bg-destructive/10 px-3 py-2">
-            <p className="text-xs font-semibold text-destructive">{location.error}</p>
+            <p className="text-xs font-semibold text-destructive">{display(location.error)}</p>
             {permission !== "granted" ? (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => void requestLocationPermission()}
               >
-                السماح بالوصول للموقع
-              </Button>
+                {text("السماح بالوصول للموقع")}</Button>
             ) : null}
           </div>
         ) : null}
@@ -174,12 +175,12 @@ function NavigationPage() {
               setConfirmStop(true);
             } else {
               void nav.start();
-              toast.success("بدأ التنقل — حالتك الآن: في التوصيل");
+              toast.success(text("بدأ التنقل — حالتك الآن: في التوصيل"));
             }
           }}
         >
           {nav.active ? <Square className="size-4" /> : <Play className="size-4" />}
-          {nav.active ? t("nav.stopConfirm") : "بدء التنقل"}
+          {nav.active ? t("nav.stopConfirm") : text("بدء التنقل")}
         </Button>
 
         {canFinish ? (
@@ -241,20 +242,20 @@ function NavigationPage() {
 
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">المسافة المتبقية</p>
+            <p className="text-xs text-muted-foreground">{text("المسافة المتبقية")}</p>
             <p className="mt-1 text-lg font-extrabold">
               {distanceKm.toFixed(1)} {t("common.km")}
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">الوقت المتبقي</p>
+            <p className="text-xs text-muted-foreground">{text("الوقت المتبقي")}</p>
             <p className="mt-1 text-lg font-extrabold">
-              {etaMinutes} {t("common.min")}
+              {display(etaMinutes)} {t("common.min")}
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">وقت الوصول</p>
-            <p className="mt-1 text-lg font-extrabold">{arrival}</p>
+            <p className="text-xs text-muted-foreground">{text("وقت الوصول")}</p>
+            <p className="mt-1 text-lg font-extrabold">{display(arrival)}</p>
           </div>
         </div>
 
@@ -287,7 +288,7 @@ function NavigationPage() {
           <Button asChild variant="outline" className="h-11">
             <a href={`tel:${target.phone}`}>
               <Phone className="size-4" />
-              {toStore ? "اتصال بالمتجر" : t("orders.callCustomer")}
+              {toStore ? text("اتصال بالمتجر") : t("orders.callCustomer")}
             </a>
           </Button>
         </div>
@@ -316,6 +317,7 @@ function Step({
   subtitle: string;
   active: boolean;
 }) {
+  const { display } = useLocalizedText();
   return (
     <li
       className={`flex items-start gap-3 rounded-2xl border p-4 ${
@@ -330,8 +332,8 @@ function Step({
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-sm font-bold">{title}</p>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
+        <p className="text-sm font-bold">{display(title)}</p>
+        <p className="text-xs text-muted-foreground">{display(subtitle)}</p>
       </div>
     </li>
   );

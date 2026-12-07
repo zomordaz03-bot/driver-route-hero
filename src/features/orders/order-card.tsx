@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { KioskFundingNotice } from "./kiosk-funding-notice";
 import { StoreKindBadge } from "./store-kind-badge";
 import { Link } from "@tanstack/react-router";
@@ -22,6 +23,7 @@ export function OrderCard({
   onNoFunds?: (() => void) | undefined;
   busy?: boolean;
 }) {
+  const { text, display } = useLocalizedText();
   const { t, formatMoney } = useI18n();
   const money = computeOrderEarnings(order);
   const fair = fairPayout(order);
@@ -31,14 +33,13 @@ export function OrderCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold" dir="ltr">
-            {order.code}
+            {display(order.code)}
           </span>
           <OrderStatusBadge status={order.status} />
         </div>
         {fair.salaryMode ? (
           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
-            ضمن المرتب الشهري
-          </span>
+            {text("ضمن المرتب الشهري")}</span>
         ) : (
           <span className="text-base font-extrabold text-primary">
             {formatMoney(Math.max(money.total, fair.payout))}
@@ -54,15 +55,15 @@ export function OrderCard({
         <div className="flex items-start gap-2">
           <Store className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="font-semibold">{order.store.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{order.store.address}</p>
+            <p className="font-semibold">{display(order.store.name)}</p>
+            <p className="truncate text-xs text-muted-foreground">{display(order.store.address)}</p>
           </div>
         </div>
         <div className="flex items-start gap-2">
           <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="font-semibold">{order.customer.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{order.customer.address}</p>
+            <p className="font-semibold">{display(order.customer.name)}</p>
+            <p className="truncate text-xs text-muted-foreground">{display(order.customer.address)}</p>
           </div>
         </div>
       </div>
@@ -75,32 +76,32 @@ export function OrderCard({
         <div>
           <p className="text-muted-foreground">{t("flow.deliveryFee")}</p>
           {fair.salaryMode ? (
-            <p className="font-bold text-success">مجاني — عرض الإطلاق</p>
+            <p className="font-bold text-success">{text("مجاني — عرض الإطلاق")}</p>
           ) : (
             <p className="font-bold">{formatMoney(fair.orderPrice || order.deliveryFee)}</p>
           )}
         </div>
         <div>
-          <p className="text-muted-foreground">{fair.salaryMode ? "نظام الأجر" : "ربحك من الطلب"}</p>
+          <p className="text-muted-foreground">{fair.salaryMode ? text("نظام الأجر") : text("ربحك من الطلب")}</p>
           <p className="font-bold text-success">
-            {fair.salaryMode ? "مرتب شهري ثابت" : formatMoney(fair.payout)}
+            {fair.salaryMode ? text("مرتب شهري ثابت") : formatMoney(fair.payout)}
           </p>
         </div>
 
         <div>
-          <p className="text-muted-foreground">المسافة / الوقت</p>
+          <p className="text-muted-foreground">{text("المسافة / الوقت")}</p>
           <p className="font-bold">
-            {order.distanceKm} {t("common.km")} · {fair.minutes} {t("common.min")}
+            {display(order.distanceKm)} {t("common.km")} · {display(fair.minutes)} {t("common.min")}
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <Bike className="size-3.5" /> {order.distanceKm} {t("common.km")}
+          <Bike className="size-3.5" /> {display(order.distanceKm)} {t("common.km")}
         </span>
         <span className="inline-flex items-center gap-1">
-          <Timer className="size-3.5" /> {order.etaMinutes} {t("common.min")}
+          <Timer className="size-3.5" /> {display(order.etaMinutes)} {t("common.min")}
         </span>
         <span className="ms-auto font-medium">
           {order.paymentMethod === "cash" ? t("orders.cash") : t("orders.card")}

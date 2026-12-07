@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ListSkeleton } from "@/components/common/skeletons";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
 });
 
 function ReportsPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const query = useOrderHistory();
   const delivered = (query.data?.pages.flatMap((p) => p.items) ?? []).filter(
@@ -33,13 +35,13 @@ function ReportsPage() {
   const groups = groupOrdersByHub(delivered);
 
   return (
-    <AppShell title="تقارير التوصيل" showBack>
+    <AppShell title={text("تقارير التوصيل")} showBack>
       {query.isPending ? (
         <ListSkeleton />
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : delivered.length === 0 ? (
-        <EmptyState title="لا توجد طلبات مُسلَّمة بعد" />
+        <EmptyState title={text("لا توجد طلبات مُسلَّمة بعد")} />
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {
@@ -57,20 +59,19 @@ function ReportsPage() {
                 className="space-y-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold">هاب {group.hub?.name ?? "غير محدد"}</h2>
+                  <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
-                    {group.orders.length} طلب
-                  </span>
+                    {display(group.orders.length)} {text("طلب")}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-center text-xs">
                   <div className="rounded-xl bg-muted/50 p-2">
-                    <p className="text-muted-foreground">إجمالي قيمة التوصيل</p>
+                    <p className="text-muted-foreground">{text("إجمالي قيمة التوصيل")}</p>
                     <p className="mt-1 font-extrabold text-primary">{formatMoney(totalValue)}</p>
                   </div>
                   <div className="rounded-xl bg-muted/50 p-2">
-                    <p className="text-muted-foreground">متوسط زمن التسليم</p>
-                    <p className="mt-1 font-extrabold">{avg ? `${avg} دقيقة` : "—"}</p>
+                    <p className="text-muted-foreground">{text("متوسط زمن التسليم")}</p>
+                    <p className="mt-1 font-extrabold">{avg ? template("{{0}} دقيقة", [avg]) : "—"}</p>
                   </div>
                 </div>
 
@@ -84,17 +85,16 @@ function ReportsPage() {
                       >
                         <div className="min-w-0">
                           <p className="font-bold" dir="ltr">
-                            {order.code}
+                            {display(order.code)}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {pricing.zoneName ?? order.customer.name} · {pricing.distanceKm} كم
-                          </p>
+                            {pricing.zoneName ?? order.customer.name} · {display(pricing.distanceKm)} {text("كم")}</p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2 text-xs">
                           <span className="rounded-full bg-primary/10 px-2 py-0.5 font-bold text-primary">
-                            {pricing.tier.code}
+                            {display(pricing.tier.code)}
                           </span>
-                          <span>{minutes ? `${minutes} د` : "—"}</span>
+                          <span>{minutes ? template("{{0}} د", [minutes]) : "—"}</span>
                           <span className="text-sm font-extrabold">
                             {pricing.outOfRange ? "—" : formatMoney(pricing.total)}
                           </span>

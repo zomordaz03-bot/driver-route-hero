@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -58,6 +59,7 @@ const REGISTER_DOCS: { type: RiderDocumentType; label: string }[] = [
 ];
 
 function RegisterPage() {
+  const { text, template, display } = useLocalizedText();
   const { t } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -97,7 +99,7 @@ function RegisterPage() {
   });
   const fieldHint = (field: RegistrationField) => errors[field] ? (
     <p id={`${field}-error`} className="flex items-start gap-1 text-xs leading-5 text-destructive" role="alert">
-      <span aria-hidden="true" className="font-bold">!</span><span>{errors[field]}</span>
+      <span aria-hidden="true" className="font-bold">!</span><span>{display(errors[field])}</span>
     </p>
   ) : null;
   const mutation = useMutation({
@@ -107,28 +109,28 @@ function RegisterPage() {
       await qc.cancelQueries();
       qc.clear();
       signIn(session);
-      toast.success("تم إنشاء حسابك وتسجيل دخولك بنجاح");
+      toast.success(text("تم إنشاء حسابك وتسجيل دخولك بنجاح"));
       toast.info(DRIVER_REVIEW_NOTICE, { duration: 12_000 });
       void completeRegistration(
         () => { void navigate({ to: "/home", replace: true }); },
         uploadPendingDocuments,
       ).then((result) => {
-        if (result.failed > 0) toast.warning("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب");
-        if (result.uploaded > 0) toast.info("المستندات التي رفعتها تحت المراجعة من فريق العمليات");
+        if (result.failed > 0) toast.warning(text("بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب"));
+        if (result.uploaded > 0) toast.info(text("المستندات التي رفعتها تحت المراجعة من فريق العمليات"));
         void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
-      }).catch(() => toast.warning("تعذر رفع بعض المستندات؛ تقدر تعيد المحاولة من صفحة توثيق الحساب"));
+      }).catch(() => toast.warning(text("تعذر رفع بعض المستندات؛ تقدر تعيد المحاولة من صفحة توثيق الحساب")));
     },
     onError: (error) => {
       if (error instanceof ApiError && error.serverCode === "ZONE_UNAVAILABLE") {
         showErrors({});
-        setSubmitError("خدمة أهو لسه بتشترط منطقة تشغيل محددة، وده منع إكمال التسجيل. بياناتك محفوظة؛ يلزم تفعيل التسجيل بالمراجعة اليدوية من الإدارة، بدون تغيير منطقتك.");
+        setSubmitError(text("خدمة أهو لسه بتشترط منطقة تشغيل محددة، وده منع إكمال التسجيل. بياناتك محفوظة؛ يلزم تفعيل التسجيل بالمراجعة اليدوية من الإدارة، بدون تغيير منطقتك."));
         return;
       }
       const next = registrationServerErrors(error);
       if (Object.keys(next).length) setOtp(null);
       showErrors(next);
       const appError = toAppError(error);
-      setSubmitError(Object.keys(next).length ? "راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني." : `${appError.message} — بياناتك لسه موجودة هنا؛ جرّب تاني، ولو المشكلة اتكررت تواصل مع الدعم.`);
+      setSubmitError(Object.keys(next).length ? text("راجع البيانات المحددة بالأحمر وعدّلها، وبعدها جرّب التسجيل تاني.") : template("{{0}} — بياناتك لسه موجودة هنا؛ جرّب تاني، ولو المشكلة اتكررت تواصل مع الدعم.", [appError.message]));
     },
   });
 
@@ -182,7 +184,7 @@ function RegisterPage() {
           onVerified={() => mutation.mutate(otp.data)}
         />
       )}
-      {otp && submitError && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
+      {otp && submitError && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{display(submitError)}</p>}
 
       <form
         noValidate
@@ -191,13 +193,13 @@ function RegisterPage() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!registrationAreaFields(form.center)) {
-            showErrors({ center: "اختر منطقة العمل من المناطق المتاحة" });
+            showErrors({ center: text("اختر منطقة العمل من المناطق المتاحة") });
             return;
           }
           const parsed = registrationSchema.safeParse(form);
           if (!parsed.success) {
             showErrors(validationErrors(parsed.error));
-            setSubmitError("راجع البيانات المحددة بالأحمر؛ تحت كل خانة هتلاقي التصحيح المطلوب.");
+            setSubmitError(text("راجع البيانات المحددة بالأحمر؛ تحت كل خانة هتلاقي التصحيح المطلوب."));
             return;
           }
           setErrors({});
@@ -205,7 +207,7 @@ function RegisterPage() {
           setSendingOtp(true);
           sendEmailOtp(parsed.data.email, "register")
             .then(({ token }) => setOtp({ data: parsed.data, token }))
-            .catch((err) => setSubmitError(err instanceof Error ? err.message : "تعذر إرسال كود التحقق"))
+            .catch((err) => setSubmitError(err instanceof Error ? err.message : text("تعذر إرسال كود التحقق")))
             .finally(() => setSendingOtp(false));
         }}
       >
@@ -281,7 +283,7 @@ function RegisterPage() {
           {fieldHint("nationalId")}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="center">منطقة العمل</Label>
+          <Label htmlFor="center">{text("منطقة العمل")}</Label>
           <Select dir="rtl" value={form.center} onValueChange={(area) => {
             const fields = registrationAreaFields(area);
             if (!fields) return;
@@ -289,11 +291,11 @@ function RegisterPage() {
             setErrors((prev) => ({ ...prev, city: undefined, center: undefined }));
             setSubmitError("");
           }}>
-            <SelectTrigger id="center" aria-label="منطقة العمل" {...errorProps("center")}>
-              <SelectValue placeholder="اختر منطقة العمل" />
+            <SelectTrigger id="center" aria-label={text("منطقة العمل")} {...errorProps("center")}>
+              <SelectValue placeholder={text("اختر منطقة العمل")} />
             </SelectTrigger>
             <SelectContent>
-              {REGISTRATION_AREAS.map((area) => <SelectItem key={area} value={area}>{area}</SelectItem>)}
+              {REGISTRATION_AREAS.map((area) => <SelectItem key={area} value={area}>{display(area)}</SelectItem>)}
             </SelectContent>
           </Select>
           {fieldHint("center")}
@@ -309,7 +311,7 @@ function RegisterPage() {
             <SelectContent>
               {["دراجة نارية", "دراجة", "سيارة", "مشي"].map((v) => (
                 <SelectItem key={v} value={v}>
-                  {v}
+                  {display(v)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -319,10 +321,9 @@ function RegisterPage() {
 
 
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm font-extrabold">المستندات المطلوبة</p>
+          <p className="text-sm font-extrabold">{text("المستندات المطلوبة")}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            ارفع صور واضحة للمستندات. يراجعها فريق العمليات ويفعّل حسابك بعد القبول.
-          </p>
+            {text("ارفع صور واضحة للمستندات. يراجعها فريق العمليات ويفعّل حسابك بعد القبول.")}</p>
 
            {filesDenied && (
              <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
@@ -330,12 +331,9 @@ function RegisterPage() {
                  <FolderLock className="mt-0.5 size-4 shrink-0 text-destructive" />
                  <div className="flex-1">
                    <p className="text-xs font-bold text-destructive">
-                     التطبيق ممنوع من الوصول للصور والملفات
-                   </p>
+                     {text("التطبيق ممنوع من الوصول للصور والملفات")}</p>
                    <p className="mt-0.5 text-[11px] leading-5 text-muted-foreground">
-                     عشان تقدر ترفع مستنداتك، فعّل إذن الصور والملفات من إعدادات التطبيق:
-                     التطبيقات ← AHO Driver ← الأذونات ← الصور والفيديو / الملفات ← سماح.
-                   </p>
+                     {text("عشان تقدر ترفع مستنداتك، فعّل إذن الصور والملفات من إعدادات التطبيق: التطبيقات ← AHO Driver ← الأذونات ← الصور والفيديو / الملفات ← سماح.")}</p>
                    <Button
                      type="button"
                      size="sm"
@@ -344,8 +342,7 @@ function RegisterPage() {
                      onClick={() => void openAppSettings()}
                    >
                      <Settings className="size-3.5" />
-                     فتح إعدادات التطبيق
-                   </Button>
+                     {text("فتح إعدادات التطبيق")}</Button>
                  </div>
                </div>
              </div>
@@ -365,9 +362,9 @@ function RegisterPage() {
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{doc.label}</span>
+                  <span className="block text-sm font-semibold">{display(doc.label)}</span>
                   <span className="document-name block truncate text-xs text-muted-foreground" title={docs[doc.type]}>
-                    {docs[doc.type] ?? "لم يتم الرفع بعد"}
+                    {docs[doc.type] ?? text("لم يتم الرفع بعد")}
                   </span>
                 </span>
                 <input
@@ -385,7 +382,7 @@ function RegisterPage() {
                   size="sm" variant="outline" className="shrink-0 text-xs"
                   onClick={() => void openDocPicker(doc.type)}
                 >
-                  {docs[doc.type] ? "تغيير" : "رفع"}
+                  {docs[doc.type] ? text("تغيير") : text("رفع")}
                 </Button>
 
               </li>
@@ -396,11 +393,11 @@ function RegisterPage() {
                 {selfieDone ? <Check className="size-4 text-success" /> : <Camera className="size-4" />}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">الصورة الشخصية</span>
+                <span className="block text-sm font-semibold">{text("الصورة الشخصية")}</span>
                 <span className="block text-xs text-muted-foreground">
                   {selfieDone
-                    ? "تم حفظ الصورة — قيد مراجعة الأدمن"
-                    : "صورة واحدة فقط. يراجعها الأدمن مع المستندات؛ تقدر تستكملها بعد التسجيل."}
+                    ? text("تم حفظ الصورة — قيد مراجعة الأدمن")
+                    : text("صورة واحدة فقط. يراجعها الأدمن مع المستندات؛ تقدر تستكملها بعد التسجيل.")}
                 </span>
               </span>
               <Button
@@ -408,15 +405,15 @@ function RegisterPage() {
                 onClick={() => setSelfieOpen(true)}
                 variant="outline" size="sm" className="selfie-action text-xs"
               >
-                {selfieDone ? "إعادة" : "فتح الكاميرا"}
+                {selfieDone ? text("إعادة") : text("فتح الكاميرا")}
               </Button>
             </li>
 
           </ul>
         </div>
 
-        <p className="text-sm leading-6 text-muted-foreground">{DRIVER_REVIEW_NOTICE}</p>
-        {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{submitError}</p>}
+        <p className="text-sm leading-6 text-muted-foreground">{display(DRIVER_REVIEW_NOTICE)}</p>
+        {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{display(submitError)}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending || sendingOtp}>
           {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.register")}
         </Button>
@@ -429,14 +426,11 @@ function RegisterPage() {
         </Link>
       </p>
       <p className="mt-1 text-center text-xs text-muted-foreground">
-        بإنشائك حسابك فأنت توافق على{" "}
+        {text("بإنشائك حسابك فأنت توافق على")}{" "}
         <Link to="/privacy" className="font-semibold hover:underline">
-          سياسة الخصوصية
-        </Link>{" "}
-        و
-        <Link to="/terms" className="font-semibold hover:underline">
-          شروط الاستخدام
-        </Link>
+          {text("سياسة الخصوصية")}</Link>{" "}
+        {text("و")}<Link to="/terms" className="font-semibold hover:underline">
+          {text("شروط الاستخدام")}</Link>
       </p>
       <SelfieCaptureDialog
         open={selfieOpen}

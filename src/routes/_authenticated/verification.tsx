@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -48,6 +49,7 @@ const STATUS_STYLE: Record<RiderDocument["status"], string> = {
 };
 
 function VerificationPage() {
+  const { display } = useLocalizedText();
   const { t } = useI18n();
   const bi = useBi();
   const { driver } = useSession();
@@ -129,7 +131,7 @@ function VerificationPage() {
         <div className="flex items-center justify-between text-sm font-semibold">
           <span>{bi("اكتمال الملف", "Profile completion")}</span>
           <span dir="ltr">
-            {approvedCount}/{items.length}
+            {display(approvedCount)}/{display(items.length)}
           </span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
@@ -172,7 +174,7 @@ function VerificationPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{bi(doc.labelAr ?? ar, en)}</span>
                 {doc.rejectionReason ? (
-                  <span className="block text-xs text-destructive">{doc.rejectionReason}</span>
+                  <span className="block text-xs text-destructive">{display(doc.rejectionReason)}</span>
                 ) : null}
                 {doc.type === "selfie" && !locked ? (
                   <span className="block text-xs text-muted-foreground">

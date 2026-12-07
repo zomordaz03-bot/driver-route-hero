@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { AhoLogo } from "@/components/common/aho-logo";
 import { AuthShell } from "@/components/layout/app-shell";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/download")({
 });
 
 function DownloadPage() {
+  const { text, display } = useLocalizedText();
   const files = [
     {
       name: "aho-driver-v1.0.2-release.aab",
@@ -52,10 +54,9 @@ function DownloadPage() {
 
       <div className="mt-6 space-y-6 text-right">
         <header className="space-y-1">
-          <h1 className="text-2xl font-extrabold">تحميل التطبيق</h1>
+          <h1 className="text-2xl font-extrabold">{text("تحميل التطبيق")}</h1>
           <p className="text-sm text-muted-foreground">
-            ملفات نسخة AHO Driver v1.0.2 الموقعة — جاهزة للرفع على Google Play.
-          </p>
+            {text("ملفات نسخة AHO Driver v1.0.2 الموقعة — جاهزة للرفع على Google Play.")}</p>
         </header>
 
         <div className="space-y-4">
@@ -68,24 +69,21 @@ function DownloadPage() {
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <p className="font-bold">{file.label}</p>
+                  <p className="font-bold">{display(file.label)}</p>
                   <p className="font-mono text-xs text-muted-foreground" dir="ltr">
-                    {file.name}
+                    {display(file.name)}
                   </p>
-                  <p className="text-xs text-muted-foreground">{file.note}</p>
+                  <p className="text-xs text-muted-foreground">{display(file.note)}</p>
                 </div>
                 <span className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
-                  تحميل
-                </span>
+                  {text("تحميل")}</span>
               </div>
             </a>
           ))}
         </div>
 
         <p className="text-xs leading-6 text-muted-foreground">
-          بعد فك الضغط: المبرمج يرفع ملف الـ AAB على Play Console زي ما هو من غير ما يفتحه،
-          ويختار إن جوجل هي اللي تمسك مفتاح التوقيع (Play App Signing).
-        </p>
+          {text("بعد فك الضغط: المبرمج يرفع ملف الـ AAB على Play Console زي ما هو من غير ما يفتحه، ويختار إن جوجل هي اللي تمسك مفتاح التوقيع (Play App Signing).")}</p>
       </div>
     </AuthShell>
   );

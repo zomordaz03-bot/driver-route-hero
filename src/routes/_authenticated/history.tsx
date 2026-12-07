@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/history")({
 });
 
 function HistoryPage() {
+  const { text } = useLocalizedText();
   const { t } = useI18n();
   const query = useOrderHistory();
   const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -30,7 +32,7 @@ function HistoryPage() {
   return (
     <AppShell title={t("orders.history")}>
       <Button asChild variant="outline" className="mb-3 w-full">
-        <Link to="/reports">تقارير التوصيل حسب الهاب والنطاق</Link>
+        <Link to="/reports">{text("تقارير التوصيل حسب الهاب والنطاق")}</Link>
       </Button>
       {query.isPending ? (
         <ListSkeleton />

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/onboarding")({
 const ONBOARDED_KEY = "driver.onboarded";
 
 function OnboardingPage() {
+  const { display } = useLocalizedText();
   const { t, locale, dir } = useI18n();
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
@@ -64,7 +66,7 @@ function OnboardingPage() {
           setTouchStart(null);
         }}
       >
-        <h1 className="sr-only">{slide.title}</h1>
+        <h1 className="sr-only">{display(slide.title)}</h1>
         <img key={slide.url} src={slide.url} alt={slide.alt} width={768} height={1366} className="h-full min-h-0 w-full animate-pop object-contain" loading="eager" decoding="async" />
       </div>
       <div className="mx-auto w-full max-w-lg shrink-0 px-5 pb-3 pt-2">

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/delete-account")({
 });
 
 function DeleteAccountPage() {
+  const { text, display } = useLocalizedText();
   const { driver, hydrated, signIn } = useSession();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
@@ -49,20 +51,18 @@ function DeleteAccountPage() {
     <AuthShell>
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
         <AhoLogo className="h-14" />
-        <h1 className="text-2xl font-extrabold">حذف حساب مندوب AHO</h1>
+        <h1 className="text-2xl font-extrabold">{text("حذف حساب مندوب AHO")}</h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          سجّل الدخول بنفس حساب AHO الذي تريد حذفه، ثم أكّد هويتك بكود التحقق.
-        </p>
+          {text("سجّل الدخول بنفس حساب AHO الذي تريد حذفه، ثم أكّد هويتك بكود التحقق.")}</p>
       </div>
 
       {completed ? (
         <Surface className="space-y-3 text-center">
           <CheckCircle2 className="mx-auto size-10 text-success" />
-          <h2 className="text-lg font-bold">تم تسجيل طلب الحذف</h2>
+          <h2 className="text-lg font-bold">{text("تم تسجيل طلب الحذف")}</h2>
           <p className="text-sm leading-6 text-muted-foreground">
-            طلبك مربوط بحسابك على AHO. هتتم مراجعته وتسوية المستحقات قبل حذف الحساب.
-          </p>
-          {completed.scheduledAt ? <p className="text-xs text-muted-foreground">{completed.scheduledAt}</p> : null}
+            {text("طلبك مربوط بحسابك على AHO. هتتم مراجعته وتسوية المستحقات قبل حذف الحساب.")}</p>
+          {completed.scheduledAt ? <p className="text-xs text-muted-foreground">{display(completed.scheduledAt)}</p> : null}
         </Surface>
       ) : driver ? (
         <Surface>
@@ -78,7 +78,7 @@ function DeleteAccountPage() {
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="delete-email">البريد الإلكتروني لحساب AHO</Label>
+              <Label htmlFor="delete-email">{text("البريد الإلكتروني لحساب AHO")}</Label>
               <Input
                 id="delete-email"
                 type="email"
@@ -92,7 +92,7 @@ function DeleteAccountPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="delete-password">كلمة المرور</Label>
+              <Label htmlFor="delete-password">{text("كلمة المرور")}</Label>
               <Input
                 id="delete-password"
                 type="password"
@@ -105,11 +105,11 @@ function DeleteAccountPage() {
             </div>
             <Button type="submit" className="h-12 w-full" disabled={login.isPending || !hydrated}>
               {login.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              {login.isPending ? "جاري تسجيل الدخول..." : "متابعة بحساب AHO"}
+              {login.isPending ? text("جاري تسجيل الدخول...") : text("متابعة بحساب AHO")}
             </Button>
             {login.error ? (
               <p className="rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive" role="alert">
-                {toAppError(login.error).message}
+                {display(toAppError(login.error).message)}
               </p>
             ) : null}
           </form>
@@ -117,18 +117,16 @@ function DeleteAccountPage() {
       )}
 
       <Surface className="mt-4 space-y-2 text-sm leading-6">
-        <h2 className="font-bold">البيانات والحذف</h2>
+        <h2 className="font-bold">{text("البيانات والحذف")}</h2>
         <p className="text-muted-foreground">
-          يشمل طلب الحذف بياناتك الشخصية وصور المستندات وبيانات الموقع المرتبطة بحسابك. قد تبقى السجلات
-          المالية والتشغيلية المطلوبة قانونًا لفترة الاحتفاظ الموضحة في سياسة الخصوصية.
-        </p>
-        <p className="text-muted-foreground">تسجيل الطلب لا يعني حذف البيانات فورًا؛ تتم المراجعة خلال 14 يوم عمل.</p>
+          {text("يشمل طلب الحذف بياناتك الشخصية وصور المستندات وبيانات الموقع المرتبطة بحسابك. قد تبقى السجلات المالية والتشغيلية المطلوبة قانونًا لفترة الاحتفاظ الموضحة في سياسة الخصوصية.")}</p>
+        <p className="text-muted-foreground">{text("تسجيل الطلب لا يعني حذف البيانات فورًا؛ تتم المراجعة خلال 14 يوم عمل.")}</p>
       </Surface>
 
       <div className="mt-5 flex justify-center gap-3 text-xs text-muted-foreground">
-        <Link to="/privacy" className="hover:underline">سياسة الخصوصية</Link>
+        <Link to="/privacy" className="hover:underline">{text("سياسة الخصوصية")}</Link>
         <span aria-hidden="true">·</span>
-        <Link to="/terms" className="hover:underline">شروط الاستخدام</Link>
+        <Link to="/terms" className="hover:underline">{text("شروط الاستخدام")}</Link>
       </div>
     </AuthShell>
   );

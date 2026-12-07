@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Bell, Megaphone, Package, Scale, ShieldCheck, Store, User, Wallet as WalletIcon, XCircle } from "lucide-react";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 function SettingsPage() {
+  const { text, display } = useLocalizedText();
   const { t, locale, setLocale } = useI18n();
   const bi = useBi();
   const { theme, setTheme } = useTheme();
@@ -56,8 +58,7 @@ function SettingsPage() {
           <Label className="text-sm font-bold">{t("settings.language")}</Label>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button variant={locale === "ar" ? "default" : "outline"} onClick={() => setLocale("ar")}>
-              العربية
-            </Button>
+              {text("العربية")}</Button>
             <Button variant={locale === "en" ? "default" : "outline"} onClick={() => setLocale("en")}>
               English
             </Button>
@@ -151,8 +152,8 @@ function SettingsPage() {
           {rows.map((row) => (
             <div key={row.key} className="flex items-center justify-between gap-3">
               <Label className="flex items-center gap-2 text-sm">
-                <span className="text-primary">{row.icon}</span>
-                {row.label}
+                <span className="text-primary">{display(row.icon)}</span>
+                {display(row.label)}
               </Label>
               <Switch
                 checked={prefs[row.key]}
@@ -202,10 +203,11 @@ function SettingsPage() {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const { display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className="text-muted-foreground">{display(label)}</span>
+      <span className="font-semibold">{display(value)}</span>
     </div>
   );
 }

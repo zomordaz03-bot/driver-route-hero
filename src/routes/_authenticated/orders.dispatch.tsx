@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -83,6 +84,7 @@ function useFaceVerification(): FaceVerification | null {
 }
 
 function DispatchPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const query = useAvailableOrders();
   const coverage = useDeliveryCoverage();
@@ -92,18 +94,17 @@ function DispatchPage() {
   const face = useFaceVerification();
 
   return (
-    <AppShell title="التوزيع التلقائي" showBack>
+    <AppShell title={text("التوزيع التلقائي")} showBack>
       {!face ? (
         <div className="mb-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
           <div className="flex items-start gap-2">
             <ScanFace className="mt-0.5 size-4 shrink-0 text-warning" />
             <div className="flex-1">
-              <p className="text-sm font-bold">التحقق بالوجه مطلوب قبل التوزيع</p>
+              <p className="text-sm font-bold">{text("التحقق بالوجه مطلوب قبل التوزيع")}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                لازم المندوب يعدّي السيلفي الحي ومطابقة الوجه مع البطاقة قبل تأكيد أي طلب.
-              </p>
+                {text("لازم المندوب يعدّي السيلفي الحي ومطابقة الوجه مع البطاقة قبل تأكيد أي طلب.")}</p>
               <Button asChild size="sm" variant="outline" className="mt-2 h-8 text-xs">
-                <Link to="/verification/selfie">فتح التحقق بالوجه</Link>
+                <Link to="/verification/selfie">{text("فتح التحقق بالوجه")}</Link>
               </Button>
             </div>
           </div>
@@ -111,13 +112,13 @@ function DispatchPage() {
       ) : null}
       <div className="mb-3 grid grid-cols-2 gap-2">
         <Button asChild variant="outline" className="h-10">
-          <Link to="/hub-payout">عائد المندوب لكل هاب</Link>
+          <Link to="/hub-payout">{text("عائد المندوب لكل هاب")}</Link>
         </Button>
         <Button asChild variant="outline" className="h-10">
-          <Link to="/reports">تقارير التوصيل</Link>
+          <Link to="/reports">{text("تقارير التوصيل")}</Link>
         </Button>
         <Button asChild variant="outline" className="col-span-2 h-10">
-          <Link to="/hub-dues">مستحقات الهاب والدفع</Link>
+          <Link to="/hub-dues">{text("مستحقات الهاب والدفع")}</Link>
         </Button>
       </div>
 
@@ -126,7 +127,7 @@ function DispatchPage() {
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : groups.length === 0 ? (
-        <EmptyState title="لا توجد طلبات للتوزيع الآن" />
+        <EmptyState title={text("لا توجد طلبات للتوزيع الآن")} />
       ) : (
         <div className="space-y-4">
           {groups.map((group) => (
@@ -135,13 +136,12 @@ function DispatchPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">هاب {group.hub?.name ?? "غير محدد"}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
-                  {group.orders.length} طلب
-                </span>
+                  {display(group.orders.length)} {text("طلب")}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                نطاق الخدمة: {group.hub ? `${group.hub.radiusKm[0]}–${group.hub.radiusKm[1]} كم` : "—"}
+                {text("نطاق الخدمة:")}{group.hub ? template("{{0}}–{{1}} كم", [group.hub.radiusKm[0], group.hub.radiusKm[1]]) : "—"}
               </p>
 
               <ul className="space-y-2">
@@ -174,6 +174,7 @@ function DispatchRow({
   formatMoney: (value: number) => string;
   face: FaceVerification | null;
 }) {
+  const { text, template, display } = useLocalizedText();
   const { driver } = useSession();
   const { suggested } = hubOptionsForOrder(order);
   const [hubId, setHubId] = useState(assignment?.hubId ?? suggested?.id ?? DAKAHLIA_HUBS[0]!.id);
@@ -182,19 +183,19 @@ function DispatchRow({
 
   const confirm = () => {
     if (!orderIsDeliverable(order)) {
-      toast.error("الطلب خارج المناطق المفتوحة للتوصيل من الإدارة");
+      toast.error(text("الطلب خارج المناطق المفتوحة للتوصيل من الإدارة"));
       return;
     }
     if (!driver) {
-      toast.error("لا يوجد مندوب محجوز لهذا الطلب");
+      toast.error(text("لا يوجد مندوب محجوز لهذا الطلب"));
       return;
     }
     if (pricing.outOfRange) {
-      toast.error("المسافة أكثر من 25 كم — حوّل الطلب للهاب التالي");
+      toast.error(text("المسافة أكثر من 25 كم — حوّل الطلب للهاب التالي"));
       return;
     }
     if (!face) {
-      toast.error("لازم تعدّي التحقق بالوجه (سيلفي حي) قبل تأكيد التوزيع");
+      toast.error(text("لازم تعدّي التحقق بالوجه (سيلفي حي) قبل تأكيد التوزيع"));
       return;
     }
     // ربط جلسة التحقق بالطلب على السيرفر قبل اعتماد التوزيع.
@@ -205,7 +206,7 @@ function DispatchRow({
       hubCode: hub.id,
     }).catch(() => false);
     confirmDispatch(order, hub, driver);
-    toast.success(`تم توزيع ${order.code} على هاب ${hub.name} بسعر ${formatMoney(pricing.total)}`);
+    toast.success(template("تم توزيع {{0}} على هاب {{1}} بسعر {{2}}", [order.code, hub.name, formatMoney(pricing.total)]));
   };
 
   return (
@@ -213,15 +214,14 @@ function DispatchRow({
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="font-bold" dir="ltr">
-            {order.code}
+            {display(order.code)}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {pricing.zoneName ?? order.store.name} · {pricing.distanceKm} كم
-          </p>
+            {pricing.zoneName ?? order.store.name} · {display(pricing.distanceKm)} {text("كم")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-            {pricing.tier.code}
+            {display(pricing.tier.code)}
           </span>
           <span className="text-sm font-extrabold">
             {pricing.outOfRange ? "—" : formatMoney(pricing.total)}
@@ -232,42 +232,40 @@ function DispatchRow({
       <div className="flex items-center gap-2">
         <Select value={hubId} onValueChange={setHubId}>
           <SelectTrigger className="h-9 flex-1 text-xs">
-            <SelectValue placeholder="اختر الهاب" />
+            <SelectValue placeholder={text("اختر الهاب")} />
           </SelectTrigger>
           <SelectContent>
             {DAKAHLIA_HUBS.map((h) => (
               <SelectItem key={h.id} value={h.id} className="text-xs">
-                هاب {h.name}
-                {suggested?.id === h.id ? " (مقترح)" : ""}
+                {text("هاب")}{display(h.name)}
+                {suggested?.id === h.id ? text(" (مقترح)") : ""}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Button size="sm" className="h-9" onClick={confirm} disabled={!face}>
-          تأكيد التوزيع
-        </Button>
+          {text("تأكيد التوزيع")}</Button>
       </div>
 
       {pricing.handoffFee > 0 ? (
         <p className="text-[11px] font-semibold text-warning">
-          مسافة أكبر من نطاق الهاب — رسوم تحويل {formatMoney(pricing.handoffFee)}
+          {text("مسافة أكبر من نطاق الهاب — رسوم تحويل")}{formatMoney(pricing.handoffFee)}
         </p>
       ) : null}
 
       <div className="rounded-lg bg-muted/50 p-2 text-xs">
         <p className="flex items-center gap-1 font-semibold">
           <Bike className="size-3.5" />
-          المندوب المحجوز
-        </p>
+          {text("المندوب المحجوز")}</p>
         <p className="mt-1 text-muted-foreground">
-          {assignment?.riderName ?? driver?.fullName ?? "غير محدد"}
+          {assignment?.riderName ?? driver?.fullName ?? text("غير محدد")}
           {" · "}
           <span dir="ltr">{assignment?.riderPhone ?? driver?.phone ?? "—"}</span>
         </p>
         {assignment ? (
           <p className="mt-1 flex items-center gap-1 font-semibold text-success">
             <BadgeCheck className="size-3.5" />
-            تم التوزيع على هاب {assignment.hubName} — السعر المعتمد {formatMoney(assignment.price)}
+            {text("تم التوزيع على هاب")}{display(assignment.hubName)} {text("— السعر المعتمد")}{formatMoney(assignment.price)}
           </p>
         ) : null}
       </div>
@@ -275,8 +273,7 @@ function DispatchRow({
       <div className="flex items-center gap-2">
         <Button asChild size="sm" variant="outline" className="h-8 flex-1">
           <Link to="/orders/$orderId" params={{ orderId: order.id }}>
-            عرض التفاصيل
-          </Link>
+            {text("عرض التفاصيل")}</Link>
         </Button>
         {assignment ? (
           <Button
@@ -285,16 +282,15 @@ function DispatchRow({
             className="h-8"
             onClick={() => {
               clearAssignment(order.id);
-              toast.message("تم إلغاء التوزيع");
+              toast.message(text("تم إلغاء التوزيع"));
             }}
           >
-            إلغاء التوزيع
-          </Button>
+            {text("إلغاء التوزيع")}</Button>
         ) : null}
         <a
           href={`tel:${assignment?.riderPhone ?? driver?.phone ?? ""}`}
           className="flex size-8 items-center justify-center rounded-lg border border-border text-primary"
-          aria-label="اتصال بالمندوب"
+          aria-label={text("اتصال بالمندوب")}
         >
           <Phone className="size-3.5" />
         </a>

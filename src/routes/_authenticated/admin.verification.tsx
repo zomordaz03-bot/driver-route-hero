@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -46,6 +47,7 @@ export const STATUS_STYLE: Record<RiderVerificationStatus, string> = {
 };
 
 function AdminVerificationList() {
+  const { display } = useLocalizedText();
   const bi = useBi();
   const [tab, setTab] = useState<RiderVerificationStatus>("pending");
 
@@ -122,9 +124,9 @@ function AdminVerificationList() {
                   )}
                 </span>
                 <span className="flex-1">
-                  <span className="block text-sm font-bold">{rider.fullName}</span>
+                  <span className="block text-sm font-bold">{display(rider.fullName)}</span>
                   <span className="block text-xs text-muted-foreground" dir="ltr">
-                    {rider.phone} · {rider.documentsApproved}/{rider.documentsTotal}
+                    {display(rider.phone)} · {display(rider.documentsApproved)}/{display(rider.documentsTotal)}
                   </span>
                 </span>
                 <span

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { dictionary, type Locale, type TranslationKey } from "./translations";
 import { localStore } from "@/lib/storage";
+import { LOCALE_KEY, savedLocale, localeDirection } from "./locale-policy";
 
 type I18nValue = {
   locale: Locale;
@@ -13,17 +14,14 @@ type I18nValue = {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-const LOCALE_KEY = "driver.locale";
-
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ar");
 
   useEffect(() => {
-    const stored = localStore.get<Locale>(LOCALE_KEY);
-    if (stored === "ar" || stored === "en") setLocaleState(stored);
+    setLocaleState(savedLocale());
   }, []);
 
-  const dir = locale === "ar" ? "rtl" : "ltr";
+  const dir = localeDirection(locale);
 
   useEffect(() => {
     document.documentElement.lang = locale;

@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Banknote, Coins, Gift, TrendingUp, Wallet as WalletIcon } from "lucide-react";
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/earnings")({
 });
 
 function EarningsPage() {
+  const { text, template, display } = useLocalizedText();
   const { t, formatMoney } = useI18n();
   const bi = useBi();
   const [range, setRange] = useState<EarningsRange>("today");
@@ -259,7 +261,7 @@ function EarningsPage() {
                   {perOrder.map((row) => (
                     <div key={row.code} className="flex items-center justify-between px-4 py-3">
                       <div>
-                        <p className="text-sm font-bold">#{row.code}</p>
+                        <p className="text-sm font-bold">#{display(row.code)}</p>
                         <p className="text-[11px] text-muted-foreground" dir="ltr">
                           {new Date(row.at).toLocaleString("ar-EG")}
                         </p>
@@ -291,12 +293,12 @@ function EarningsPage() {
                     <div key={row.orderId} className="flex items-center justify-between px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-bold" dir="ltr">
-                          #{row.orderCode}
+                          #{display(row.orderCode)}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {row.released
-                            ? "تم رفع الإثباتين — مُفرج عنه"
-                            : `استلام: ${row.pickupProof ? "تم" : "بانتظار"} · تسليم: ${row.deliveryProof ? "تم" : "بانتظار"}`}
+                            ? text("تم رفع الإثباتين — مُفرج عنه")
+                            : template("استلام: {{0}} · تسليم: {{1}}", [row.pickupProof ? "تم" : "بانتظار", row.deliveryProof ? "تم" : "بانتظار"])}
                         </p>
                       </div>
                       <span
@@ -376,10 +378,10 @@ function EarningsPage() {
                     <div key={tr.id} className="flex items-center justify-between px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-bold" dir="ltr">
-                          #{tr.orderCode}
+                          #{display(tr.orderCode)}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {tr.method} ·{" "}
+                          {display(tr.method)} ·{" "}
                           {new Date(tr.createdAt).toLocaleDateString("ar-EG")}
                         </p>
                       </div>

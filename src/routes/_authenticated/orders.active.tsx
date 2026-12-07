@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navigation, Phone, RadioTower } from "lucide-react";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/orders/active")({
 });
 
 function ActiveOrderPage() {
+  const { text, template } = useLocalizedText();
   const { t, formatMoney } = useI18n();
   const query = useActiveOrder();
   const updatedAgo = useUpdatedAgo(query.dataUpdatedAt);
@@ -48,7 +50,7 @@ function ActiveOrderPage() {
   return (
     <AppShell title={t("orders.active")}>
       <Button asChild variant="outline" className="mb-3 w-full">
-        <Link to="/orders/dispatch">التوزيع التلقائي للطلبات حسب الهاب</Link>
+        <Link to="/orders/dispatch">{text("التوزيع التلقائي للطلبات حسب الهاب")}</Link>
       </Button>
       {query.isPending ? (
         <ListSkeleton count={1} />
@@ -71,11 +73,10 @@ function ActiveOrderPage() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-70" />
                 <span className="relative inline-flex size-2 rounded-full bg-success" />
               </span>
-              تتبع لحظي مفعّل
-            </span>
+              {text("تتبع لحظي مفعّل")}</span>
             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <RadioTower className="size-3.5" />
-              {query.isFetching ? "جارٍ التحديث…" : `آخر تحديث ${updatedAgo}`}
+              {query.isFetching ? text("جارٍ التحديث…") : template("آخر تحديث {{0}}", [updatedAgo])}
             </span>
           </div>
 

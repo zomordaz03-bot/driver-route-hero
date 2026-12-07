@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { CalendarSearch, ChevronLeft, Info } from "lucide-react";
@@ -43,6 +44,7 @@ function weekStart(now = new Date()) {
 const dayFmt = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" });
 
 function PaymentsPage() {
+  const { text, template, display } = useLocalizedText();
   const { formatMoney } = useI18n();
   const history = useOrderHistory();
 
@@ -81,12 +83,12 @@ function PaymentsPage() {
   const m = Math.round((data.hours - h) * 60);
 
   return (
-    <AppShell title="الدفعات" showBack>
+    <AppShell title={text("الدفعات")} showBack>
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold">هذا الأسبوع</h2>
+        <h2 className="text-2xl font-extrabold">{text("هذا الأسبوع")}</h2>
         <Link
           to="/earnings"
-          aria-label="كل الفترات"
+          aria-label={text("كل الفترات")}
           className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"
         >
           <CalendarSearch className="size-5" />
@@ -95,22 +97,22 @@ function PaymentsPage() {
 
       <Link to="/earnings" className="mt-4 block rounded-3xl bg-muted p-5">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm">{data.range}</p>
+          <p className="text-sm">{display(data.range)}</p>
           <ChevronLeft className="size-5 text-muted-foreground" />
         </div>
         <p className="mt-2 text-3xl font-extrabold">{formatMoney(data.total)}</p>
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div className="border-e border-border">
             <p className="flex items-center gap-1 text-muted-foreground">
-              المتوسط في الساعة <Info className="size-3.5" />
+              {text("المتوسط في الساعة")}<Info className="size-3.5" />
             </p>
             <p className="mt-1 text-lg font-bold">{formatMoney(data.perHour)}</p>
           </div>
           <div>
             <p className="flex items-center gap-1 text-muted-foreground">
-              ساعات التوصيل <Info className="size-3.5" />
+              {text("ساعات التوصيل")}<Info className="size-3.5" />
             </p>
-            <p className="mt-1 text-lg font-bold">{h > 0 ? `${h}س ${m}د` : `${m}د`}</p>
+            <p className="mt-1 text-lg font-bold">{h > 0 ? template("{{0}}س {{1}}د", [h, m]) : template("{{0}}د", [m])}</p>
           </div>
         </div>
       </Link>
@@ -123,18 +125,16 @@ function PaymentsPage() {
         <>
           {data.count === 0 ? (
             <p className="mx-auto mt-8 max-w-xs text-center text-muted-foreground">
-              سيظهر أحدث نشاط لك هنا بمجرد أن تبدأ بعمليات التوصيل.
-            </p>
+              {text("سيظهر أحدث نشاط لك هنا بمجرد أن تبدأ بعمليات التوصيل.")}</p>
           ) : (
             <p className="mt-6 text-center text-sm text-muted-foreground">
-              تم إكمال {data.count} {data.count === 1 ? "طلب" : "طلبات"} هذا الأسبوع
-            </p>
+              {text("تم إكمال")}{display(data.count)} {data.count === 1 ? text("طلب") : text("طلبات")} {text("هذا الأسبوع")}</p>
           )}
 
           <div className="my-8 border-t border-border" />
-          <h3 className="text-lg font-bold">النشاط السابق</h3>
+          <h3 className="text-lg font-bold">{text("النشاط السابق")}</h3>
           {data.past.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">لا يوجد نشاط سابق بعد.</p>
+            <p className="mt-4 text-sm text-muted-foreground">{text("لا يوجد نشاط سابق بعد.")}</p>
           ) : (
             <ul className="mt-2 divide-y divide-border">
               {data.past.map((row) => (
@@ -143,7 +143,7 @@ function PaymentsPage() {
                     <div>
                       <p className="font-bold">{dayFmt.format(row.date)}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        تم إكمال {row.count} {row.count === 1 ? "طلب" : "طلبات"}
+                        {text("تم إكمال")}{display(row.count)} {row.count === 1 ? text("طلب") : text("طلبات")}
                       </p>
                     </div>
                     <span className="flex items-center gap-2 font-bold text-success">
@@ -162,8 +162,7 @@ function PaymentsPage() {
               disabled={history.isFetchingNextPage}
               className="mx-auto mt-4 block py-3 font-bold text-primary"
             >
-              عرض المزيد
-            </button>
+              {text("عرض المزيد")}</button>
           ) : null}
         </>
       )}

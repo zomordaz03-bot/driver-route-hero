@@ -1,3 +1,4 @@
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useState } from "react";
 import { Camera, CheckCircle2, CloudOff, RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ function stateOf(record: ProofRecord | null): ProofState {
  * and a manual retry when an upload never reached the server.
  */
 export function OrderProofStatus({ orderId }: { orderId: string }) {
+  const { text, display } = useLocalizedText();
   const { t, locale } = useI18n();
   const [, setTick] = useState(0);
   const [retrying, setRetrying] = useState<ProofKind | null>(null);
@@ -56,19 +58,19 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
       <h2 className="text-sm font-bold">{t("proof.sectionTitle")}</h2>
       {pendingCashConfirmation(orderId) ? (
         <div role="alert" className="space-y-2 border-b border-border pb-3">
-          <p className="text-sm text-destructive">التسليم اتسجل، لكن تأكيد تحصيل الكاش لم يكتمل</p>
+          <p className="text-sm text-destructive">{text("التسليم اتسجل، لكن تأكيد تحصيل الكاش لم يكتمل")}</p>
           <Button variant="outline" disabled={confirmingCash} onClick={async () => {
             setConfirmingCash(true);
             try {
               await confirmCashCollection(orderId);
-              toast.success("تم تأكيد تحصيل الكاش");
+              toast.success(text("تم تأكيد تحصيل الكاش"));
             } catch {
-              toast.error("تعذّر تأكيد تحصيل الكاش؛ أعد المحاولة أو تواصل مع الدعم");
+              toast.error(text("تعذّر تأكيد تحصيل الكاش؛ أعد المحاولة أو تواصل مع الدعم"));
             } finally {
               setConfirmingCash(false);
               refresh();
             }
-          }}><RefreshCw className="size-4" />تأكيد تحصيل الكاش</Button>
+          }}><RefreshCw className="size-4" />{text("تأكيد تحصيل الكاش")}</Button>
         </div>
       ) : null}
       {rows.map(({ kind, label }) => {
@@ -92,7 +94,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{label}</p>
+              <p className="text-sm font-semibold">{display(label)}</p>
               {state === "pending" ? (
                 <p className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Camera className="size-3.5" />
