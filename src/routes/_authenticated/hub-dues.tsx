@@ -1,3 +1,4 @@
+import { savedLocale } from "@/i18n/locale-policy";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -102,9 +103,9 @@ function HubDuesPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold">{text("هاب")}{display(group.hubName)}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{" "}{display(group.hubName)}</h2>
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
-                  {text("مستحق:")}{formatMoney(group.outstanding)}
+                  {text("مستحق:")}{" "}{formatMoney(group.outstanding)}
                 </span>
               </div>
 
@@ -123,7 +124,7 @@ function HubDuesPage() {
                     {group.profile.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")}
                   </p>
                   <p className="text-muted-foreground">
-                    {text("العملات:")}{group.profile.currencies.join(" / ")} {text("· إنستاباي:")}{" "}
+                    {text("العملات:")}{" "}{group.profile.currencies.join(" / ")} {text("· إنستاباي:")}{" "}
                     <span dir="ltr">{display(group.profile.instapay)}</span> {text("· آخر ميعاد توريد:")}{" "}
                     {display(group.profile.cutoff)}
                   </p>
@@ -147,7 +148,7 @@ function HubDuesPage() {
                       </div>
                       {row.zoneName ? (
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {text("المنطقة:")}{display(row.zoneName)}
+                          {text("المنطقة:")}{" "}{display(row.zoneName)}
                           {row.zoneCode ? (
                             <>
                               {" — "}
@@ -205,7 +206,7 @@ function HubDuesPage() {
                         <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
                           <ArrowLeftRight className="size-3.5" /> {text("وصل لحسابك")}{" "}
                           {formatMoney(transfer.amount)} ·{" "}
-                          {new Date(transfer.createdAt).toLocaleDateString("ar-EG")}
+                          {new Date(transfer.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
                         </p>
                       ) : null}
                     </li>
@@ -216,7 +217,7 @@ function HubDuesPage() {
 
               {group.settledTotal > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  {text("تم توريده:")}{formatMoney(group.settledTotal)}
+                  {text("تم توريده:")}{" "}{formatMoney(group.settledTotal)}
                 </p>
               ) : null}
             </section>

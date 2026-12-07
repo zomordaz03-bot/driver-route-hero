@@ -1,3 +1,4 @@
+import { savedLocale } from "@/i18n/locale-policy";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -91,14 +92,14 @@ function WalletPage() {
               {formatMoney(Math.max(0, (wallet.data.balance ?? 0) - pending))}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {text("الرصيد بما في ذلك الموجود في قائمة الانتظار:")}{formatMoney(wallet.data.balance ?? 0)}
+              {text("الرصيد بما في ذلك الموجود في قائمة الانتظار:")}{" "}{formatMoney(wallet.data.balance ?? 0)}
             </p>
 
             {/* Cash in hand vs limit */}
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span>{text("نقدية معاك:")}{formatMoney(wallet.data.cashInHand)}</span>
-                <span className="text-muted-foreground">{text("حدّك")}{formatMoney(cash.limit)}</span>
+                <span>{text("نقدية معاك:")}{" "}{formatMoney(wallet.data.cashInHand)}</span>
+                <span className="text-muted-foreground">{text("حدّك")}{" "}{formatMoney(cash.limit)}</span>
               </div>
               <div className="relative mt-2 h-3 rounded-full bg-muted">
                 <div
@@ -140,7 +141,7 @@ function WalletPage() {
             </Link>
             <a href="#withdrawals" className="flex items-center gap-3 px-4 py-4 font-bold">
               <Clock className="size-5" />
-              <span className="flex-1">{text("المعاملات المدرجة في قائمة الانتظار (")}{formatMoney(pending)})</span>
+              <span className="flex-1">{text("المعاملات المدرجة في قائمة الانتظار (")}{" "}{formatMoney(pending)})</span>
               <ArrowDownLeft className="size-4 rotate-45 text-muted-foreground" />
             </a>
           </nav>
@@ -223,7 +224,7 @@ function WalletPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{display(tx.description)}</p>
                         <p className="text-xs text-muted-foreground" dir="ltr">
-                          {new Date(tx.createdAt).toLocaleString("ar-EG")}
+                          {new Date(tx.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
                         </p>
                       </div>
                       <span

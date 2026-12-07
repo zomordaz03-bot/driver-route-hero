@@ -1,5 +1,6 @@
 import { api } from "@/data/api/http";
 import { pushDeepLink } from "./deep-link-bus";
+import { savedLocale } from "@/i18n/locale-policy";
 
 /**
  * Firebase Cloud Messaging registration for the driver app.
@@ -110,7 +111,7 @@ export async function registerDeviceToken(
         provider: platform === "ios" ? "apns" : "fcm",
         deviceId: stableDeviceId(),
         appVersion,
-        locale: "ar",
+        locale: savedLocale(),
         ...(platform === "ios"
           ? { apnsEnvironment: import.meta.env.DEV ? "sandbox" : "production" }
           : {}),

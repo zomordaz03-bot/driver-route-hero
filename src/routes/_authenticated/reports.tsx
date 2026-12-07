@@ -59,7 +59,7 @@ function ReportsPage() {
                 className="space-y-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
+                  <h2 className="text-sm font-bold">{text("هاب")}{" "}{group.hub?.name ?? text("غير محدد")}</h2>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                     {display(group.orders.length)} {text("طلب")}</span>
                 </div>

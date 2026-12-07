@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { AvailabilityBadge } from "@/components/common/status-badge";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useSession } from "@/features/session/session-context";
 import { maskValue } from "@/features/session/security";
 import { PAYOUT_WALLET_LABELS, readPayoutWallet } from "@/features/wallet/payout-wallet";
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function ProfilePage() {
+  const { text } = useLocalizedText();
   const { t, locale } = useI18n();
   const bi = useBi();
   // The review desk only shows for accounts the backend recognises as operators.
@@ -110,7 +112,7 @@ function ProfilePage() {
         <div className="flex items-center justify-between py-4 text-sm">
           <span className="text-muted-foreground">{t("auth.city")} · {t("profile.joined")}</span>
           <span className="font-semibold">
-            {operationalCity(driver?.city) ?? bi("لم تحدد الإدارة مدينة التشغيل", "Operating city not assigned")} · {driver ? new Date(driver.joinedAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"}
+            {text(operationalCity(driver?.city) ?? bi("لم تحدد الإدارة مدينة التشغيل", "Operating city not assigned"))} · {driver ? new Date(driver.joinedAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"}
           </span>
         </div>
       </nav>

@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,7 +74,7 @@ function AdminRiderVerification() {
       setReason("");
       invalidate();
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
   const accountDecision = useMutation({
@@ -84,7 +85,7 @@ function AdminRiderVerification() {
       setReason("");
       invalidate();
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
   const data = detail.data;

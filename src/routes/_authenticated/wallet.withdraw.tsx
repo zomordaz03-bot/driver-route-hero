@@ -1,3 +1,4 @@
+import { savedLocale } from "@/i18n/locale-policy";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -51,7 +52,8 @@ function WithdrawPage() {
     .filter((item) => item.status === "pending" || item.status === "approved")
     .reduce((total, item) => total + item.amount, 0);
   const available = Math.max(0, (wallet.data?.balance ?? 0) - pending);
-  const selected = METHODS.find((item) => item.value === method)!;
+  const selected = METHODS.find((item) => item.value === method) ?? METHODS[0];
+  if (!selected) return null;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -92,7 +94,7 @@ function WithdrawPage() {
             <p className="text-xs text-muted-foreground">{text("المتاح للسحب")}</p>
             <p className="mt-1 text-3xl font-extrabold text-primary">{formatMoney(available)}</p>
             <p className="mt-2 text-xs text-muted-foreground">
-              {text("أقل مبلغ")}{display(MIN_WITHDRAWAL)} {text("ج.م · التحويل خلال 24–48 ساعة عمل")}</p>
+              {text("أقل مبلغ")}{" "}{display(MIN_WITHDRAWAL)} {text("ج.م · التحويل خلال 24–48 ساعة عمل")}</p>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
@@ -168,7 +170,7 @@ function WithdrawPage() {
                         {display(item.destination)}
                       </p>
                       <p className="text-xs text-muted-foreground" dir="ltr">
-                        {new Date(item.createdAt).toLocaleString("ar-EG")}
+                        {new Date(item.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
                       </p>
                     </div>
                     <WithdrawalStatusBadge status={item.status} />

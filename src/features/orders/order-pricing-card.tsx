@@ -12,7 +12,7 @@ import type { Order } from "@/data/types";
 /** بطاقة التسعير التلقائي: الهاب + النطاق + السعر النهائي قبل تأكيد الطلب. */
 export function OrderPricingCard({ order }: { order: Order }) {
   const { text, template, display } = useLocalizedText();
-  const { formatMoney } = useI18n();
+  const { formatMoney, locale } = useI18n();
   const auto = priceOrder(order);
   const assignment = getAssignment(order.id);
   // السعر المعتمد من شاشة التوزيع يعلو على الحساب التلقائي.
@@ -40,7 +40,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
           {assignment ? text("سعر التوزيع المعتمد") : text("التسعير التلقائي")}
         </h2>
         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-          {display(pricing.tier.labelEn)} — {display(pricing.tier.labelAr)}
+          {locale === "en" ? pricing.tier.labelEn : pricing.tier.labelAr}
         </span>
       </div>
 
@@ -49,7 +49,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
           {assignment?.hubName ?? pricing.hub?.name ?? text("غير محدد")}
         </Cell>
         <Cell icon={<RouteIcon className="size-3.5" />} label={text("المسافة")}>
-          {display(pricing.distanceKm)} {text("كم")}</Cell>
+          {display(pricing.distanceKm)}{" "}{text("كم")}</Cell>
         <Cell icon={<Timer className="size-3.5" />} label={text("زمن التوصيل")}>
           {pricing.etaMinutes ? template("{{0}} د", [pricing.etaMinutes]) : "—"}
         </Cell>
@@ -57,7 +57,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
 
       {pricing.zoneName ? (
         <p className="text-center text-[11px] text-muted-foreground">
-          {text("المنطقة:")}{display(pricing.zoneName)}
+          {text("المنطقة:")}{" "}{display(pricing.zoneName)}
           {pricing.zoneCode ? (
             <>
               {" — "}
@@ -111,7 +111,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
           </div>
           {freeDelivery ? (
             <p className="text-[11px] text-muted-foreground">
-              {text("عرض الإطلاق: التوصيل مجاني للعميل، والشركة تتحمل قيمة التوصيل (")}{formatMoney(auto.listTotal)}).
+              {text("عرض الإطلاق: التوصيل مجاني للعميل، والشركة تتحمل قيمة التوصيل (")}{" "}{formatMoney(auto.listTotal)}).
             </p>
           ) : null}
         </div>
@@ -168,7 +168,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
 
       {payment ? (
         <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
-          <p className="font-bold">{text("الدفع والتوريد — هاب")}{display(payment.hubName)}</p>
+          <p className="font-bold">{text("الدفع والتوريد — هاب")}{" "}{display(payment.hubName)}</p>
           <Line label={text("طريقة دفع العميل")} value={PAYMENT_METHOD_LABEL[order.paymentMethod]} />
           <Line
             label={text("الطرق المقبولة بالهاب")}
@@ -191,7 +191,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
         <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
           <p className="flex items-center gap-1 font-semibold text-success">
             <BadgeCheck className="size-3.5" />
-            {text("موزَّع على")}{display(assignment.riderName)}
+            {text("موزَّع على")}{" "}{display(assignment.riderName)}
           </p>
           <Line label={text("عائد المندوب المصروف")} value={formatMoney(settlement.earned)} />
           <Line
@@ -199,7 +199,7 @@ export function OrderPricingCard({ order }: { order: Order }) {
             value={formatMoney(settlement.remaining)}
           />
           <p className="text-muted-foreground">
-            {text("إثبات الاستلام:")}{settlement.pickupProof ? text("تم") : text("بانتظار")} {text("· إثبات التسليم:")}{" "}
+            {text("إثبات الاستلام:")}{" "}{settlement.pickupProof ? text("تم") : text("بانتظار")} {text("· إثبات التسليم:")}{" "}
             {settlement.deliveryProof ? text("تم") : text("بانتظار")}
           </p>
         </div>
@@ -224,7 +224,7 @@ function Cell({
         {icon}
         {display(label)}
       </p>
-      <p className="mt-1 font-bold">{children}</p>
+      <p className="mt-1 font-bold">{display(children)}</p>
     </div>
   );
 }

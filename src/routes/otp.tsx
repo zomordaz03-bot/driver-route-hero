@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ function OtpPage() {
       setCooldown(getOtpRequestMeta()?.resendAfterSeconds ?? 60);
       toast.success(text("تم إرسال كود جديد"));
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
   // Dev bypass: the backend echoes the code until an SMS provider is live.
@@ -79,7 +80,7 @@ function OtpPage() {
         replace: true,
       });
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
   return (

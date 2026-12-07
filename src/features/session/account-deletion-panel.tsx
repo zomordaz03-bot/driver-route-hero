@@ -57,7 +57,7 @@ export function AccountDeletionPanel({
           {text("تم تسجيل طلب حذف حسابك على AHO")}</p>
         <p className="text-muted-foreground">{text("هتتم مراجعة الطلب وتسوية المستحقات قبل تنفيذ الحذف.")}</p>
         {completed.scheduledAt ? (
-          <p className="text-xs text-muted-foreground">{text("التاريخ المحدد من السيرفر:")}{display(completed.scheduledAt)}</p>
+          <p className="text-xs text-muted-foreground">{text("التاريخ المحدد من السيرفر:")}{" "}{display(completed.scheduledAt)}</p>
         ) : null}
       </div>
     );
@@ -103,7 +103,7 @@ export function AccountDeletionPanel({
               className="h-12 text-center text-lg tracking-[0.4em]"
               disabled={deletion.isPending}
             />
-            <p className="text-xs text-muted-foreground" dir="ltr">{text("تم الإرسال إلى")}{display(driver.phone)}</p>
+            <p className="text-xs text-muted-foreground" dir="ltr">{text("تم الإرسال إلى")}{" "}{display(driver.phone)}</p>
           </div>
           <Button
             variant="destructive"

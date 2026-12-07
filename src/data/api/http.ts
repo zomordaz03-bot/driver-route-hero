@@ -1,5 +1,6 @@
 import { AppError } from "./client";
 import { localStore, secureStorage } from "@/lib/storage";
+import { savedLocale } from "@/i18n/locale-policy";
 
 /**
  * HTTP client for the shared AHO backend (same backend as the customer app).
@@ -68,7 +69,7 @@ export function newIdempotencyKey(): string {
 }
 
 function buildHeaders(init: ApiOptions, isForm: boolean) {
-  const headers = new Headers({ Accept: "application/json" });
+  const headers = new Headers({ Accept: "application/json", "Accept-Language": savedLocale() });
   if (!isForm) headers.set("Content-Type", "application/json");
   new Headers(init.headers ?? {}).forEach((value, key) => headers.set(key, value));
 

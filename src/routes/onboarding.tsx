@@ -67,7 +67,7 @@ function OnboardingPage() {
         }}
       >
         <h1 className="sr-only">{display(slide.title)}</h1>
-        <img key={slide.url} src={slide.url} alt={slide.alt} width={768} height={1366} className="h-full min-h-0 w-full animate-pop object-contain" loading="eager" decoding="async" />
+        <img key={slide.url} src={slide.url} alt={locale === "en" ? "AHO riders" : slide.alt} width={768} height={1366} className="h-full min-h-0 w-full animate-pop object-contain" loading="eager" decoding="async" />
       </div>
       <div className="mx-auto w-full max-w-lg shrink-0 px-5 pb-3 pt-2">
         <div className="mb-2 flex justify-center gap-1" aria-label={locale === "ar" ? "صور أهو" : "AHO gallery"}>

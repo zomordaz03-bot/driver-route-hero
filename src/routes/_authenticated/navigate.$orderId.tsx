@@ -1,3 +1,5 @@
+import { savedLocale } from "@/i18n/locale-policy";
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { hasFixedPickup } from "@/features/orders/store-kind";
 import { createFileRoute } from "@tanstack/react-router";
@@ -95,7 +97,7 @@ function NavigationPage() {
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
   const canFinish = canTransition(order.status, "delivered");
-  const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString("ar-EG", {
+  const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString(savedLocale() === "en" ? "en-GB" : "ar-EG", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -234,7 +236,7 @@ function NavigationPage() {
                     ...(reason ? { note: reason } : {}),
                   });
                 },
-                onError: (error) => toast.error(toAppError(error).message),
+                onError: (error) => toast.error(localizeText(toAppError(error).message)),
               },
             );
           }}

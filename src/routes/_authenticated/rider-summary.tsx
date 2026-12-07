@@ -102,7 +102,7 @@ function RiderSummaryPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">{text("هاب")}{display(g.hubName)}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{" "}{display(g.hubName)}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                   {display(g.count)} {text("طلب")}</span>
               </div>
@@ -144,14 +144,14 @@ function RiderSummaryPage() {
                       </p>
                       <p className="flex items-center gap-1 truncate text-muted-foreground">
                         <RouteIcon className="size-3" />
-                        {display(r.fair.distanceKm)} {text("كم · ذهاب وعودة")}{display(r.fair.effectiveKm)} {text("كم ·")}{" "}
+                        {display(r.fair.distanceKm)} {text("كم · ذهاب وعودة")}{" "}{display(r.fair.effectiveKm)} {text("كم ·")}{" "}
                         {formatMoney(r.fair.fuelCost)} {text("وقود")}</p>
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="text-sm font-extrabold text-success">
                         {formatMoney(r.fair.payout)}
                       </p>
-                      <p className="text-muted-foreground">{text("سعر")}{formatMoney(r.price)}</p>
+                      <p className="text-muted-foreground">{text("سعر")}{" "}{formatMoney(r.price)}</p>
                     </div>
                   </li>
                 ))}

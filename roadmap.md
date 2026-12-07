@@ -80,3 +80,5 @@
 # Complete English interface
 - [ ] Translate remaining application-owned Arabic copy and locale-aware display labels without changing server payloads.
 - [ ] Verify English selection persistence and representative signed-in/authentication screens.
+
+- [ ] Preserve original campaign images in English per the user; localize surrounding titles and controls only.

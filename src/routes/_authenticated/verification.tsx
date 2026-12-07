@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,7 +74,7 @@ function VerificationPage() {
       toast.success(bi("تم رفع المستند وهو الآن قيد المراجعة", "Uploaded — now under review"));
       void qc.invalidateQueries({ queryKey: ["rider", "documents"] });
     },
-    onError: (error) => toast.error(toAppError(error).message),
+    onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
   // Documents picked during registration are uploaded once a session exists.

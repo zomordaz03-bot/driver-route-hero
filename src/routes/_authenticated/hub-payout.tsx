@@ -69,7 +69,7 @@ function HubPayoutPage() {
                 className="space-y-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
+                  <h2 className="text-sm font-bold">{text("هاب")}{" "}{group.hub?.name ?? text("غير محدد")}</h2>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                     {display(count)} {text("طلب")}</span>
                 </div>
@@ -116,7 +116,7 @@ function HubPayoutPage() {
                       <div className="shrink-0 text-end">
                         <p className="text-sm font-extrabold">{formatMoney(pricing.total)}</p>
                         <p className="text-muted-foreground">
-                          {text("مخطط")}{formatMoney(plannedFee(pricing.tier))}
+                          {text("مخطط")}{" "}{formatMoney(plannedFee(pricing.tier))}
                         </p>
                       </div>
                     </li>

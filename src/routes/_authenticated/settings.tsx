@@ -141,7 +141,7 @@ function SettingsPage() {
                 }
                 const { enableFcmPush, fcmStatusMessage } = await import("@/features/notifications/fcm");
                 const fcm = await enableFcmPush();
-                toast[fcm.status === "registered" ? "success" : "info"](fcmStatusMessage(fcm.status));
+                toast[fcm.status === "registered" ? "success" : "info"](text(fcmStatusMessage(fcm.status)));
               }}
 
             >

@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { MartPickingList } from "./mart-picking-list";
 import { pickingComplete } from "./purchase-policy";
 import type { LiveProofCapture } from "./live-proof-capture";
@@ -115,7 +116,7 @@ export function OrderStepActions({
       toast[uploaded ? "success" : "warning"](uploaded ? t("proof.uploaded") : t("proof.queued"));
       if (uploaded) { setProofOpen(false); setConfirmStep(true); }
     } catch (error) {
-      toast.error(toAppError(error).message);
+      toast.error(localizeText(toAppError(error).message));
     } finally { setUploadingProof(false); setProofTick((n) => n + 1); }
   };
 
@@ -127,7 +128,7 @@ export function OrderStepActions({
       if (uploaded) { toast.success(t("proof.uploaded")); setConfirmStep(true); }
       else toast.warning(ar ? "لسه مفيش نت كفاية؛ الصورة محفوظة، جرب تاني بعد شوية." : "Still offline; photo kept, try again shortly.");
     } catch (error) {
-      toast.error(toAppError(error).message);
+      toast.error(localizeText(toAppError(error).message));
     } finally { setUploadingProof(false); setProofTick((n) => n + 1); }
   };
 
@@ -157,7 +158,7 @@ export function OrderStepActions({
         },
         onError: (error) => {
           setFailedStep(note ? { note } : {});
-          toast.error(toAppError(error).message);
+          toast.error(localizeText(toAppError(error).message));
         },
       },
     );
@@ -177,7 +178,7 @@ export function OrderStepActions({
           });
           toast.success(t("wallet.cancelSettled"));
         },
-        onError: (error) => toast.error(toAppError(error).message),
+        onError: (error) => toast.error(localizeText(toAppError(error).message)),
       },
     );
   };

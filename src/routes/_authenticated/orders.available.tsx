@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -61,13 +62,13 @@ function AvailableOrdersPage() {
         toast.success(t("orderStatus.accepted"));
         void navigate({ to: "/orders/active" });
       },
-      onError: (e) => toast.error(toAppError(e).message),
+      onError: (e) => toast.error(localizeText(toAppError(e).message)),
     });
   };
 
   const rejectOrder = (order: Order, reason?: string) => {
     setRequest(null);
-    reject.mutate(reason ? { id: order.id, reason } : order.id, { onError: (error) => toast.error(toAppError(error).message) });
+    reject.mutate(reason ? { id: order.id, reason } : order.id, { onError: (error) => toast.error(localizeText(toAppError(error).message)) });
   };
   const offline = driver?.availability === "offline";
   // A driver may only carry one order at a time, and must not be marked busy.

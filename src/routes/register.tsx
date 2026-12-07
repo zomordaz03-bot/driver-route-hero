@@ -1,4 +1,5 @@
 import { useLocalizedText } from "@/i18n/use-localized-text";
+import { savedLocale } from "@/i18n/locale-policy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -110,7 +111,7 @@ function RegisterPage() {
       qc.clear();
       signIn(session);
       toast.success(text("تم إنشاء حسابك وتسجيل دخولك بنجاح"));
-      toast.info(DRIVER_REVIEW_NOTICE, { duration: 12_000 });
+      toast.info(text(DRIVER_REVIEW_NOTICE), { duration: 12_000 });
       void completeRegistration(
         () => { void navigate({ to: "/home", replace: true }); },
         uploadPendingDocuments,
@@ -284,7 +285,7 @@ function RegisterPage() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="center">{text("منطقة العمل")}</Label>
-          <Select dir="rtl" value={form.center} onValueChange={(area) => {
+          <Select dir={savedLocale() === "en" ? "ltr" : "rtl"} value={form.center} onValueChange={(area) => {
             const fields = registrationAreaFields(area);
             if (!fields) return;
             setForm((prev) => ({ ...prev, ...fields }));

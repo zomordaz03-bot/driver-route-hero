@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/security")({
 
 function SecurityPage() {
   const bi = useBi();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { driver, signOut } = useSession();
   const permission = useLocationPermission();
@@ -60,7 +60,7 @@ function SecurityPage() {
         </p>
         <InfoRow
           label={bi("آخر نشاط", "Last activity")}
-          value={last ? new Date(last).toLocaleString("ar-EG") : "—"}
+          value={last ? new Date(last).toLocaleString(locale === "en" ? "en-GB" : "ar-EG") : "—"}
         />
         <InfoRow
           label={bi("انتهاء الجلسة تلقائيًا", "Auto session expiry")}
@@ -82,7 +82,7 @@ function SecurityPage() {
         </p>
         <InfoRow
           label={bi("أول استخدام", "First seen")}
-          value={new Date(device.firstSeen).toLocaleDateString("ar-EG")}
+          value={new Date(device.firstSeen).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG")}
         />
         <Button
           variant="outline"

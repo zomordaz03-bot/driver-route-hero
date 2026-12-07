@@ -4,13 +4,15 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/i18n-provider";
 import { getCampaigns } from "./campaign-config";
 import { useDriverConfig } from "@/features/config/use-driver-config";
+import { localizeText } from "@/i18n/localize-text";
 
 export function CampaignGallery() {
   const { locale } = useI18n();
   useDriverConfig();
-  const campaignArtwork = getCampaigns();
+  const campaignArtwork = getCampaigns().map((item) => ({ ...item, title: locale === "en" ? item.titleEn ?? localizeText(item.title, locale) : item.title, alt: locale === "en" ? item.altEn ?? "AHO riders" : item.alt }));
   const [selected, setSelected] = useState<number | null>(null);
   const artwork = selected === null ? undefined : campaignArtwork[selected];
+  if (campaignArtwork.length === 0) return null;
 
   return (
     <section className="mt-6" aria-label={locale === "ar" ? "طيارين أهو" : "AHO riders"}>
@@ -21,7 +23,7 @@ export function CampaignGallery() {
             key={item.id}
             variant="ghost"
             className="h-auto w-36 shrink-0 snap-start overflow-hidden rounded-lg p-0 sm:w-44"
-            aria-label={locale === "en" ? item.altEn ?? item.alt : item.alt}
+            aria-label={item.alt}
             onClick={() => setSelected(index)}
           >
             <img src={item.url} alt={item.alt} width={768} height={1366} className="block h-auto w-full" loading="lazy" />

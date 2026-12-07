@@ -1,3 +1,5 @@
+import { savedLocale } from "@/i18n/locale-policy";
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -65,7 +67,7 @@ function SupportPage() {
       return result;
     },
     onSuccess: () => { setSubject(""); setMessage(""); setOrderCode(""); void queryClient.invalidateQueries({ queryKey: ["support", "tickets"] }); toast.success(t("support.sent")); },
-    onError: error => toast.error(error.message),
+    onError: error => toast.error(localizeText(error.message)),
   });
 
   const categories: { value: TicketCategory; label: string; icon: React.ReactNode }[] = [
@@ -190,7 +192,7 @@ function SupportPage() {
                 </div>
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{String(ticket["message"] ?? "")}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground" dir="ltr">
-                  {ticket["createdAt"] ? new Date(String(ticket["createdAt"])).toLocaleString("ar-EG") : ""}
+                  {ticket["createdAt"] ? new Date(String(ticket["createdAt"])).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG") : ""}
                   {ticket["orderCode"] ? ` · #${String(ticket["orderCode"])}` : ""}
                 </p>
               </div>

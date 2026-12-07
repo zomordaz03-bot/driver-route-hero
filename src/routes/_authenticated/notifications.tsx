@@ -19,6 +19,7 @@ import { ListSkeleton } from "@/components/common/skeletons";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { useI18n } from "@/i18n/i18n-provider";
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useBi } from "@/i18n/bilingual";
 import { useMarkNotificationsRead, useNotifications } from "@/features/data-hooks";
 import { notificationService } from "@/features/notifications/notification-service";
@@ -65,7 +66,8 @@ type Item = {
 };
 
 function NotificationsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { text } = useLocalizedText();
   const bi = useBi();
   const navigate = useNavigate();
   const query = useNotifications();
@@ -159,12 +161,12 @@ function NotificationsPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="truncate text-sm font-bold">{n.title}</span>
+                      <span className="truncate text-sm font-bold">{text(n.title)}</span>
                       {!n.read ? <span className="size-2 shrink-0 rounded-full bg-primary" /> : null}
                     </span>
-                    <span className="mt-1 block text-sm text-muted-foreground">{n.body}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{text(n.body)}</span>
                     <span className="mt-1 block text-[11px] text-muted-foreground" dir="ltr">
-                      {new Date(n.createdAt).toLocaleString("ar-EG")}
+                      {new Date(n.createdAt).toLocaleString(locale === "en" ? "en-GB" : "ar-EG")}
                     </span>
                   </span>
                 </button>

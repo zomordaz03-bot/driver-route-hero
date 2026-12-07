@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, getTokens, refresh, setTokens } from "./http";
-import { secureStorage } from "@/lib/storage";
+import { localStore, secureStorage } from "@/lib/storage";
+import { LOCALE_KEY } from "@/i18n/locale-policy";
 const values = new Map<string, string>();
 beforeEach(() => {
   vi.stubGlobal("window", { localStorage: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) } });
@@ -8,6 +9,16 @@ beforeEach(() => {
 });
 afterEach(() => { values.clear(); vi.unstubAllGlobals(); });
 describe("live session renewal", () => {
+  it("requests English responses when the driver selects English without changing authentication", async () => {
+    localStore.set(LOCALE_KEY, "en");
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true, data: {} }));
+    vi.stubGlobal("fetch", fetcher);
+    await api("/rider/me");
+    const init = fetcher.mock.calls[0]?.[1] as RequestInit | undefined;
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Accept-Language")).toBe("en");
+    expect(headers.get("Authorization")).toBe("Bearer old");
+  });
   it.each([{ accessToken: "new" }, { data: { accessToken: "new" } }, { data: { tokens: { accessToken: "new" } } }, { tokens: { accessToken: "new" } }])("accepts supported mobile renewal response %j", async (body) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body)));
     expect(await refresh()).toBe(true);

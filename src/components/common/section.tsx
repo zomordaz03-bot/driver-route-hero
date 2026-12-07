@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useLocalizedText } from "@/i18n/use-localized-text";
 
 export function SectionHeader({
   title,
@@ -10,9 +11,10 @@ export function SectionHeader({
   action?: ReactNode;
   className?: string;
 }) {
+  const { text } = useLocalizedText();
   return (
     <div className={cn("mb-2 flex items-center justify-between gap-2", className)}>
-      <h2 className="text-sm font-bold tracking-tight text-muted-foreground">{title}</h2>
+      <h2 className="text-sm font-bold tracking-tight text-muted-foreground">{text(title)}</h2>
       {action}
     </div>
   );
@@ -56,14 +58,15 @@ export function InfoRow({
   icon?: ReactNode;
   strong?: boolean;
 }) {
+  const { text, display } = useLocalizedText();
   return (
     <div className="flex items-center justify-between gap-3 py-2 text-sm">
       <span className="inline-flex items-center gap-2 text-muted-foreground">
         {icon}
-        {label}
+        {text(label)}
       </span>
       <span className={cn("text-end", strong ? "text-base font-extrabold" : "font-semibold")}>
-        {value}
+        {display(value)}
       </span>
     </div>
   );

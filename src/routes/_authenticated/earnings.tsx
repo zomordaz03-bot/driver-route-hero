@@ -1,3 +1,4 @@
+import { savedLocale } from "@/i18n/locale-policy";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -192,7 +193,7 @@ function EarningsPage() {
               <p className="text-xs text-muted-foreground">{bi("منحنى الأرباح", "Earnings trend")}</p>
               <div className="mt-3 h-44" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={query.data.series}>
+                  <AreaChart data={query.data.series.map((point) => ({ ...point, label: text(point.label) }))}>
                     <defs>
                       <linearGradient id="earn" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.5} />
@@ -202,6 +203,7 @@ function EarningsPage() {
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} />
                     <Tooltip
+                      labelFormatter={(label) => text(String(label))}
                       contentStyle={{
                         background: "var(--card)",
                         border: "1px solid var(--border)",
@@ -237,9 +239,10 @@ function EarningsPage() {
               </p>
               <div className="mt-3 h-36" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={query.data.series}>
+                  <BarChart data={query.data.series.map((point) => ({ ...point, label: text(point.label) }))}>
                     <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} />
                     <Tooltip
+                      labelFormatter={(label) => text(String(label))}
                       cursor={{ fill: "var(--muted)" }}
                       contentStyle={{
                         background: "var(--card)",
@@ -263,7 +266,7 @@ function EarningsPage() {
                       <div>
                         <p className="text-sm font-bold">#{display(row.code)}</p>
                         <p className="text-[11px] text-muted-foreground" dir="ltr">
-                          {new Date(row.at).toLocaleString("ar-EG")}
+                          {new Date(row.at).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
                         </p>
                       </div>
                       <span className="text-sm font-extrabold text-success">
@@ -334,7 +337,7 @@ function EarningsPage() {
                 />
                 <InfoRow
                   label={bi("موعد الصرف القادم", "Next payout")}
-                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString("ar-EG")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
+                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
                 />
               </Surface>
               <Button asChild className="mt-3 h-11 w-full" disabled={cycle.withdrawable <= 0}>
@@ -382,7 +385,7 @@ function EarningsPage() {
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {display(tr.method)} ·{" "}
-                          {new Date(tr.createdAt).toLocaleDateString("ar-EG")}
+                          {new Date(tr.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
                         </p>
                       </div>
                       <span className="text-sm font-extrabold text-success">

@@ -1,3 +1,4 @@
+import { savedLocale } from "@/i18n/locale-policy";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -41,11 +42,10 @@ function weekStart(now = new Date()) {
   return d;
 }
 
-const dayFmt = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" });
-
 function PaymentsPage() {
   const { text, template, display } = useLocalizedText();
-  const { formatMoney } = useI18n();
+  const { formatMoney, locale } = useI18n();
+  const dayFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { weekday: "long", day: "numeric", month: "long" });
   const history = useOrderHistory();
 
   const data = useMemo(() => {
@@ -77,7 +77,7 @@ function PaymentsPage() {
       count: thisWeek.length,
       past: [...byDay.values()].sort((a, b) => b.date.getTime() - a.date.getTime()),
     };
-  }, [history.data]);
+  }, [history.data, locale]);
 
   const h = Math.floor(data.hours);
   const m = Math.round((data.hours - h) * 60);
@@ -128,7 +128,7 @@ function PaymentsPage() {
               {text("سيظهر أحدث نشاط لك هنا بمجرد أن تبدأ بعمليات التوصيل.")}</p>
           ) : (
             <p className="mt-6 text-center text-sm text-muted-foreground">
-              {text("تم إكمال")}{display(data.count)} {data.count === 1 ? text("طلب") : text("طلبات")} {text("هذا الأسبوع")}</p>
+              {text("تم إكمال")}{" "}{display(data.count)} {data.count === 1 ? text("طلب") : text("طلبات")} {text("هذا الأسبوع")}</p>
           )}
 
           <div className="my-8 border-t border-border" />
@@ -143,7 +143,7 @@ function PaymentsPage() {
                     <div>
                       <p className="font-bold">{dayFmt.format(row.date)}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {text("تم إكمال")}{display(row.count)} {row.count === 1 ? text("طلب") : text("طلبات")}
+                        {text("تم إكمال")}{" "}{display(row.count)} {row.count === 1 ? text("طلب") : text("طلبات")}
                       </p>
                     </div>
                     <span className="flex items-center gap-2 font-bold text-success">

@@ -1,3 +1,4 @@
+import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const { text } = useLocalizedText();
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const navigate = useNavigate();
   const { signIn } = useSession();
   const queryClient = useQueryClient();
@@ -62,11 +63,11 @@ function LoginPage() {
         return;
       }
       if (error instanceof IncompleteRiderError) {
-        toast.info(error.message, { duration: 10_000 });
+        toast.info(localizeText(error.message), { duration: 10_000 });
         navigate({ to: "/register", replace: true });
         return;
       }
-      toast.error(toAppError(error).message);
+      toast.error(localizeText(toAppError(error).message));
     },
   });
 
@@ -82,7 +83,7 @@ function LoginPage() {
         <div className="auth-tech-logo-ring">
           <AhoLogo className="h-12" />
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wide text-primary" dir="rtl">
+        <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold tracking-wide text-primary" dir={dir}>
           <span className="auth-tech-pulse" />
           {text("دايما جمبك .. دايما في خدمتك")}</span>
         <h1 className="text-3xl font-black tracking-tight">{t("auth.login")}</h1>

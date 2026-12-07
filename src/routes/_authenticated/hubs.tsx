@@ -92,7 +92,7 @@ function HubsPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold">{text("هاب")}{display(h.hub.name)}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{" "}{display(h.hub.name)}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                   {display(h.count)} {text("طلب")}</span>
               </div>
@@ -129,7 +129,7 @@ function HubsPage() {
 
               <div className="space-y-1 rounded-xl border border-border p-3 text-xs">
                 <p className="mb-1 font-bold">
-                  {text("مقارنة سعر التوصيل بالمنافسين (متوسط السوق")}{display(marketAverageEgpPerKm)} {text("ج/كم)")}</p>
+                  {text("مقارنة سعر التوصيل بالمنافسين (متوسط السوق")}{" "}{display(marketAverageEgpPerKm)} {text("ج/كم)")}</p>
                 <Line
                   label={text("سعر أهو لكل كم")}
                   value={h.pricePerKm ? template("{{0}} ج/كم", [h.pricePerKm]) : "—"}
@@ -154,7 +154,7 @@ function HubsPage() {
 
               {h.payment ? (
                 <p className="text-xs text-muted-foreground">
-                  {text("نقطة التوريد:")}{display(h.payment.point.name)} {text("· طرق الدفع:")}{" "}
+                  {text("نقطة التوريد:")}{" "}{display(h.payment.point.name)} {text("· طرق الدفع:")}{" "}
                   {h.payment.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(" · ")} {text("· آخر ميعاد")}{" "}
                   {display(h.payment.cutoff)}
                 </p>

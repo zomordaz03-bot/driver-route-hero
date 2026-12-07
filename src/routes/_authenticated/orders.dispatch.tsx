@@ -136,12 +136,12 @@ function DispatchPage() {
               className="space-y-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">{text("هاب")}{group.hub?.name ?? text("غير محدد")}</h2>
+                <h2 className="text-sm font-bold">{text("هاب")}{" "}{group.hub?.name ?? text("غير محدد")}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">
                   {display(group.orders.length)} {text("طلب")}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                {text("نطاق الخدمة:")}{group.hub ? template("{{0}}–{{1}} كم", [group.hub.radiusKm[0], group.hub.radiusKm[1]]) : "—"}
+                {text("نطاق الخدمة:")}{" "}{group.hub ? template("{{0}}–{{1}} كم", [group.hub.radiusKm[0], group.hub.radiusKm[1]]) : "—"}
               </p>
 
               <ul className="space-y-2">
@@ -237,7 +237,7 @@ function DispatchRow({
           <SelectContent>
             {DAKAHLIA_HUBS.map((h) => (
               <SelectItem key={h.id} value={h.id} className="text-xs">
-                {text("هاب")}{display(h.name)}
+                {text("هاب")}{" "}{display(h.name)}
                 {suggested?.id === h.id ? text(" (مقترح)") : ""}
               </SelectItem>
             ))}
@@ -249,7 +249,7 @@ function DispatchRow({
 
       {pricing.handoffFee > 0 ? (
         <p className="text-[11px] font-semibold text-warning">
-          {text("مسافة أكبر من نطاق الهاب — رسوم تحويل")}{formatMoney(pricing.handoffFee)}
+          {text("مسافة أكبر من نطاق الهاب — رسوم تحويل")}{" "}{formatMoney(pricing.handoffFee)}
         </p>
       ) : null}
 
@@ -265,7 +265,7 @@ function DispatchRow({
         {assignment ? (
           <p className="mt-1 flex items-center gap-1 font-semibold text-success">
             <BadgeCheck className="size-3.5" />
-            {text("تم التوزيع على هاب")}{display(assignment.hubName)} {text("— السعر المعتمد")}{formatMoney(assignment.price)}
+            {text("تم التوزيع على هاب")}{" "}{display(assignment.hubName)} {text("— السعر المعتمد")}{" "}{formatMoney(assignment.price)}
           </p>
         ) : null}
       </div>

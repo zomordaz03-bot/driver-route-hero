@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 import type { AppNotification } from "@/data/types";
+import { localizeText } from "@/i18n/localize-text";
+import { savedLocale, localeDirection } from "@/i18n/locale-policy";
 
 /**
  * Real notification delivery for the driver app.
@@ -88,24 +90,27 @@ export const notificationService = {
     onOpen?: (deepLink: string) => void,
   ) {
     const deepLink = input.deepLink ?? "/home";
+    const locale = savedLocale();
+    const title = localizeText(input.title, locale);
+    const body = localizeText(input.body, locale);
     if (supported() && Notification.permission === "granted") {
       const reg = await registerServiceWorker();
       if (reg) {
-        await reg.showNotification(input.title, {
-          body: input.body,
+        await reg.showNotification(title, {
+          body,
           icon: "/favicon.png",
           badge: "/favicon.png",
-          dir: "rtl",
-          lang: "ar",
+          dir: localeDirection(locale),
+          lang: locale,
           tag: input.tag ?? deepLink,
           requireInteraction: input.urgent === true,
           data: { deepLink },
         } as NotificationOptions);
       }
     }
-    toast(input.title, {
-      description: input.body,
-      action: { label: "فتح", onClick: () => onOpen?.(deepLink) },
+    toast(title, {
+      description: body,
+      action: { label: localizeText("فتح", locale), onClick: () => onOpen?.(deepLink) },
     });
   },
 
