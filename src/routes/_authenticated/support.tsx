@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { LifeBuoy, MessageCircle, Phone, Store, User, Wrench } from "lucide-react";
+import { LifeBuoy, Mail, MessageCircle, Phone, Store, User, Wrench } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +21,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { useBi } from "@/i18n/bilingual";
 import type { TicketCategory } from "@/data/support-tickets";
 import { createSupportTicket, listSupportTickets } from "@/data/api/rider-api";
-import { supportTel } from "@/lib/support-contact";
+import { DRIVER_SUPPORT_EMAIL, DRIVER_SUPPORT_MAILTO, DRIVER_SUPPORT_PHONE_DISPLAY, supportTel } from "@/lib/support-contact";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const faqs = [
@@ -101,6 +101,14 @@ function SupportPage() {
         <Button variant="outline" className="h-11" onClick={() => setChatOpen(true)}>
             <MessageCircle className="size-4" />
             {t("support.chat")}
+        </Button>
+      </div>
+      <div className="mt-3 flex flex-col items-start gap-1 text-sm">
+        <Button asChild variant="link" className="h-auto max-w-full justify-start px-0">
+          <a href={supportTel()} dir="ltr"><Phone className="size-4 shrink-0" />{DRIVER_SUPPORT_PHONE_DISPLAY}</a>
+        </Button>
+        <Button asChild variant="link" className="h-auto max-w-full justify-start px-0">
+          <a href={DRIVER_SUPPORT_MAILTO} dir="ltr"><Mail className="size-4 shrink-0" />{DRIVER_SUPPORT_EMAIL}</a>
         </Button>
       </div>
       <Dialog open={chatOpen} onOpenChange={setChatOpen}>

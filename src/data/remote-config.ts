@@ -14,7 +14,6 @@ import { isOperationalHub } from "./operational-hubs";
 import { applyCampaigns } from "@/features/campaigns/campaign-config";
 import { applyDeliveryCoverage } from "./delivery-coverage";
 import { SERVER_RATES_KEY } from "./meter-tariff";
-import { setSupportPhone } from "@/lib/support-contact";
 
 const HUBS_KEY = "driver.remote.hubs";
 const EVENT = "driver:remote-config-changed";
@@ -256,7 +255,6 @@ async function fetchRiderConfig(): Promise<boolean> {
         });
       }
     }
-    setSupportPhone(raw["supportPhone"]);
     applyCampaigns(raw["campaigns"]);
     notify();
     return true;

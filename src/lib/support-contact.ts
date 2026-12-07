@@ -1,17 +1,10 @@
-import { localStore } from "@/lib/storage";
-
-export const DRIVER_SUPPORT_PHONE = "+201286600608";
+export const DRIVER_SUPPORT_PHONE = "+201114300074";
+export const DRIVER_SUPPORT_PHONE_DISPLAY = "01114300074";
+export const DRIVER_SUPPORT_EMAIL = "Support@aho-eg.com";
 export const DRIVER_SUPPORT_TEL = `tel:${DRIVER_SUPPORT_PHONE}`;
-const KEY = "driver.supportPhone";
+export const DRIVER_SUPPORT_MAILTO = `mailto:${DRIVER_SUPPORT_EMAIL}`;
 
-/** يحفظ رقم الدعم اللي بيبعته السيرفر لو كان رقم صحيح */
-export function setSupportPhone(value: unknown) {
-  if (typeof value === "string" && /^\+?\d{8,15}$/.test(value.replace(/\s/g, ""))) {
-    localStore.set(KEY, value.replace(/\s/g, ""));
-  }
-}
-
+/** Official contact stays consistent even with old cached/server configuration. */
 export function supportTel(): string {
-  const saved = localStore.get<string>(KEY);
-  return `tel:${saved || DRIVER_SUPPORT_PHONE}`;
+  return DRIVER_SUPPORT_TEL;
 }

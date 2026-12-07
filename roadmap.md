@@ -1,4 +1,5 @@
 # Mobile app experience
+- [x] Update official support phone/email across existing contact links and support page; stale cached/remote numbers cannot override the official contact. Six support/config tests pass and harness build OK; real-device call/email launching not verified. Not published.
 - [x] Add bounded 20-second order sound/vibration, Android first-run battery guide and memory-only proof/delivery retry; 32 order/notification tests pass, typecheck clean. Not checked on a real phone; background ringing needs a rebuilt APK and server pushes on channel aho_orders.
 - [ ] Reconnect Resend after the December 2 workspace move — blocked: user declined connection approval; do not assume prior workspace links apply.
 - [x] Add kiosk liquidity/current support operations contact, live-only proof with capture metadata and memory-only retries, Mart checklist and validated server shift finance; deliver Arabic backend MD v2. 31 regression tests pass; intercepted browser flow passes at 390/1280px with synthetic camera/GPS/orders, failed upload cannot advance handover. Approved live review login reaches home; no real order/payment changed.
