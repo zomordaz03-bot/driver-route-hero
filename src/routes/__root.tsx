@@ -121,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 // Plain ES5 so it runs even on outdated Android WebViews where the app bundle fails.
-// Slow start → calm branded splash loader (never an "update WebView" prompt).
+// No startup overlay: onboarding is the first application screen.
 // Retry message appears only when the device is offline or after a long 45s stall,
 // and the app reloads by itself as soon as the connection comes back.
 const BOOT_WATCHDOG = `(function(){
@@ -130,17 +130,13 @@ function copy(ar,en){return EN?en:ar;}
 var BG='position:fixed;inset:0;z-index:99999;background:var(--background,#fff);color:var(--foreground,#0f172a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Cairo,sans-serif';
 function ready(){return !!window.__AHO_READY;}
 function el(){var d=document.getElementById('aho-boot-fail');if(!d){d=document.createElement('div');d.id='aho-boot-fail';d.setAttribute('style',BG);document.body.appendChild(d);}return d;}
-function splash(){if(ready())return;var d=el();if(d.getAttribute('data-s')==='splash')return;d.setAttribute('data-s','splash');
-d.innerHTML='<style>@keyframes ahospin{to{transform:rotate(360deg)}}</style><img src="/__l5e/assets-v1/607c5389-a08e-4703-b823-9ce352e33944/aho-logo.png" alt="AHO" style="width:180px;height:auto;max-width:60vw"/>'+
-'<div style="width:34px;height:34px;border:4px solid var(--brand-accent,#F59E0B);border-top-color:var(--brand,#1D4ED8);border-radius:50%;animation:ahospin 0.9s linear infinite"></div>'+
-'<div style="font-size:15px;color:var(--muted-foreground,#475569)">'+copy('جاري تجهيز التطبيق...','Preparing the app...')+'</div>';}
 function offline(){if(ready())return;var d=el();d.setAttribute('data-s','offline');
 d.innerHTML='<img src="/__l5e/assets-v1/607c5389-a08e-4703-b823-9ce352e33944/aho-logo.png" alt="AHO" style="width:150px;height:auto;max-width:55vw"/>'+
 '<div style="font-size:20px;font-weight:800">'+copy('مفيش اتصال بالإنترنت','No internet connection')+'</div>'+
 '<div style="font-size:15px;color:var(--muted-foreground,#475569);max-width:300px;line-height:1.7">'+copy('اتأكد إن النت شغال، والتطبيق هيفتح لوحده أول ما الاتصال يرجع.','Check your connection. The app will open when you are back online.')+'</div>'+
 '<button id="aho-retry" style="background:var(--brand,#1D4ED8);color:var(--brand-foreground,#fff);border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700">'+copy('إعادة المحاولة','Retry')+'</button>';
 document.getElementById('aho-retry').onclick=function(){location.reload();};}
-setTimeout(function(){if(navigator.onLine===false)offline();else splash();},1500);
+setTimeout(function(){if(navigator.onLine===false)offline();},1500);
 setTimeout(function(){if(!ready())offline();},45000);
 window.addEventListener('offline',function(){if(!ready())offline();});
 window.addEventListener('online',function(){if(!ready())location.reload();});

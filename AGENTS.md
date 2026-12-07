@@ -52,3 +52,4 @@
 - Server functions use `.validator()` (TanStack Start >=1.170 renamed `inputValidator`).
 - Localize application-owned display strings through the shared locale-bound text helpers; keep raw server identifiers, form values and customer-entered content unchanged so language changes cannot alter business payloads.
 - Keep official support links in support-contact.ts; cached or remote contact values must not override them, preventing stale numbers across screens.
+- Resolve startup through startup-destination.ts after mount without a splash or timer; saved sessions still enter home directly.

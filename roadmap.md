@@ -1,4 +1,5 @@
 # Mobile app experience
+- [x] Remove pre-onboarding app splash and preparation overlay; signed-out entry opens the gallery directly at 390/412px, next/skip reach login, saved sign-in still targets home. 7 tests pass and harness build OK. Offline recovery retained; operating-system launch icon and real devices not verified. Not published.
 - [x] Update official support phone/email across existing contact links and support page; stale cached/remote numbers cannot override the official contact. Six support/config tests pass and harness build OK; real-device call/email launching not verified. Not published.
 - [x] Add bounded 20-second order sound/vibration, Android first-run battery guide and memory-only proof/delivery retry; 32 order/notification tests pass, typecheck clean. Not checked on a real phone; background ringing needs a rebuilt APK and server pushes on channel aho_orders.
 - [ ] Reconnect Resend after the December 2 workspace move — blocked: user declined connection approval; do not assume prior workspace links apply.
