@@ -30,6 +30,7 @@ const config: CapacitorConfig = {
       backgroundColor: "#FFFFFF",
       androidSplashResourceName: "splash",
       showSpinner: false,
+      androidScaleType: "CENTER_INSIDE",
     },
   },
 };
