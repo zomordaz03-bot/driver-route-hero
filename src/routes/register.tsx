@@ -430,7 +430,7 @@ function RegisterPage() {
         {text("بإنشائك حسابك فأنت توافق على")}{" "}
         <Link to="/privacy" className="font-semibold hover:underline">
           {text("سياسة الخصوصية")}</Link>{" "}
-        {text("و")}<Link to="/terms" className="font-semibold hover:underline">
+        {text("و")}{" "}<Link to="/terms" className="font-semibold hover:underline">
           {text("شروط الاستخدام")}</Link>
       </p>
       <SelfieCaptureDialog

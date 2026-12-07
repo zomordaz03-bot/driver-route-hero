@@ -92,7 +92,7 @@ function OtpPage() {
       ) : null}
       {devCode ? (
         <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
-          {text("كود التحقق المؤقت من الخادم:")}<span dir="ltr">{display(devCode)}</span>
+          {text("كود التحقق المؤقت من الخادم:")}{" "}<span dir="ltr">{display(devCode)}</span>
         </p>
       ) : null}
 

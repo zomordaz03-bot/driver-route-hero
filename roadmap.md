@@ -78,7 +78,7 @@
 - [ ] Connect Resend in new workspace
 
 # Complete English interface
-- [ ] Translate remaining application-owned Arabic copy and locale-aware display labels without changing server payloads.
-- [ ] Verify English selection persistence and representative signed-in/authentication screens.
+- [x] Translate remaining application-owned Arabic copy, locale-aware display labels, known error messages, chart/date labels and notification presentation without changing server identifiers or financial payloads. Unknown customer/server free text and approved external legal documents remain original.
+- [x] Verify English selection persistence and representative signed-in/authentication screens at 390/412px using isolated network fixtures; 13 app/auth screens have no Arabic interface lines and no runtime errors. OTP wrong/expired/attempt-limit states verified in the UI with intercepted responses, not live email sending or a real driver session. All 188 tests pass.
 
-- [ ] Preserve original campaign images in English per the user; localize surrounding titles and controls only.
+- [x] Preserve original campaign images in English per the user; localize surrounding titles and controls only. Browser comparison confirms the poster URL is identical across languages.

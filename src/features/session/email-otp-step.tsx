@@ -80,7 +80,7 @@ export function EmailOtpStep({
       </div>
       <h2 className="text-center text-lg font-bold">{text("تأكيد البريد الإلكتروني")}</h2>
       <p className="text-center text-sm text-muted-foreground">
-        {text("بعتنا كود من 6 أرقام على")}<span dir="ltr" className="font-semibold">{display(email)}</span>
+        {text("بعتنا كود من 6 أرقام على")}{" "}<span dir="ltr" className="font-semibold">{display(email)}</span>
       </p>
       <Input
         aria-label={text("كود التحقق")}
