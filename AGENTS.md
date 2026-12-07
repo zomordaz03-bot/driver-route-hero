@@ -53,3 +53,4 @@
 - Localize application-owned display strings through the shared locale-bound text helpers; keep raw server identifiers, form values and customer-entered content unchanged so language changes cannot alter business payloads.
 - Keep official support links in support-contact.ts; cached or remote contact values must not override them, preventing stale numbers across screens.
 - Resolve startup through startup-destination.ts after mount without a splash or timer; saved sessions still enter home directly.
+- Maps prefer the linked public token and bounded SDK tile caching with provider expiry; never bulk-cache tiles or order data, preserving provider terms and device memory.

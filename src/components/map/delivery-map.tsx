@@ -9,6 +9,8 @@ import { api } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
 import { coverageGeoJSON } from "@/data/delivery-coverage";
 import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
+import { useI18n } from "@/i18n/i18n-provider";
+import { browserMapToken, MAP_PERFORMANCE } from "./map-performance";
 
 /**
  * Browser-only interactive delivery map (Mapbox GL).
@@ -32,7 +34,7 @@ const OSM_STYLE: mapboxgl.StyleSpecification = {
       type: "raster",
       tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
-      attribution: "© OpenStreetMap",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     },
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
@@ -43,7 +45,10 @@ function mapColor(name: string) {
   const ctx = document.createElement("canvas").getContext("2d");
   if (!ctx) return value;
   ctx.fillStyle = value;
-  return ctx.fillStyle;
+  // Canvas serializes OKLCH unchanged; Mapbox needs legacy sRGB colors.
+  ctx.fillRect(0, 0, 1, 1);
+  const pixel = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgb(${pixel[0] ?? 0}, ${pixel[1] ?? 0}, ${pixel[2] ?? 0})`;
 }
 
 function pinElement(background: string, glyph: string) {
@@ -61,11 +66,14 @@ function pinElement(background: string, glyph: string) {
 const MAP_TOKEN_CACHE_KEY = "driver.mapbox.token";
 
 async function resolveMapboxToken(): Promise<string> {
+  // A stable public credential avoids a server round trip and rotating cache URLs.
+  const connected = browserMapToken(import.meta.env['VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN']);
+  if (connected) return connected;
   const cached = localStore.get<{ token: string; expiresAt: number }>(MAP_TOKEN_CACHE_KEY);
-  if (cached?.token && cached.expiresAt > Date.now()) return cached.token;
+  if (browserMapToken(cached?.token) && cached && cached.expiresAt > Date.now()) return cached.token;
   try {
     const raw = await api<Record<string, unknown>>("/config/map-token");
-    const token = typeof raw?.["token"] === "string" ? (raw["token"] as string) : "";
+    const token = browserMapToken(raw?.["token"]);
     if (token) {
       const expiresAt =
         typeof raw["expiresAt"] === "string"
@@ -78,7 +86,7 @@ async function resolveMapboxToken(): Promise<string> {
     // fall through to the locally provisioned token
   }
   const local = await getMapToken().catch(() => ({ token: "" }));
-  return local.token ?? "";
+  return browserMapToken(local.token);
 }
 
 export type DeliveryMapProps = {
@@ -100,9 +108,11 @@ export default function DeliveryMap({
   onRoute,
 }: DeliveryMapProps) {
   const { text } = useLocalizedText();
+  const { locale } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const coverage = useDeliveryCoverage();
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const mapLocaleRef = useRef(locale);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
   const fittedRef = useRef(false);
   const [ready, setReady] = useState(false);
@@ -123,16 +133,24 @@ export default function DeliveryMap({
   useEffect(() => {
     if (token === null || !containerRef.current || mapRef.current) return;
     const center = driver ?? store ?? customer;
-    if (token) mapboxgl.accessToken = token;
+    mapLocaleRef.current = locale;
+    mapboxgl.accessToken = token;
+    // Keep workers warm across navigation without persisting customer/order data.
+    mapboxgl.prewarm();
     const map = new mapboxgl.Map({
+      ...MAP_PERFORMANCE,
       container: containerRef.current,
       style: token ? "mapbox://styles/mapbox/streets-v12" : OSM_STYLE,
       center: [center.lng, center.lat],
       zoom: 14,
+      language: locale,
       attributionControl: false,
     });
+    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
-    map.on("load", () => {
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(containerRef.current);
+    map.on("style.load", () => {
       const closed = mapColor("--destructive");
       const open = mapColor("--success");
       const primary = mapColor("--brand");
@@ -164,6 +182,7 @@ export default function DeliveryMap({
     });
     mapRef.current = map;
     return () => {
+      resize.disconnect();
       map.remove();
       mapRef.current = null;
       markersRef.current = {};
@@ -171,6 +190,13 @@ export default function DeliveryMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    if (!ready || !token || mapLocaleRef.current === locale) return;
+    mapLocaleRef.current = locale;
+    setReady(false);
+    mapRef.current?.setLanguage(locale);
+  }, [ready, token, locale]);
 
   useEffect(() => {
     const map = mapRef.current;
