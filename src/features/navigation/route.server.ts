@@ -142,18 +142,32 @@ export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerR
 }
 
 /**
- * Mapbox Directions — primary provider when MAPBOX_ACCESS_TOKEN is set.
+ * Mapbox Directions — primary provider.
+ * Prefers the linked Mapbox connection through the connector gateway, and
+ * falls back to a plain MAPBOX_ACCESS_TOKEN secret for older deployments.
  * Traffic-aware driving profile, same shape as the Google result.
  */
 export async function computeMapboxRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
-  const token = process.env["MAPBOX_ACCESS_TOKEN"];
-  if (!token) return { available: false, reason: "no_key" };
+  const gatewayKey = process.env["MAPBOX_API_KEY"];
+  const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
+  const directToken = process.env["MAPBOX_ACCESS_TOKEN"];
+  const useGateway = Boolean(gatewayKey && gatewayAuthKey);
+  if (!useGateway && !directToken) return { available: false, reason: "no_key" };
+
   const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(";");
-  const url =
-    `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${coords}` +
-    `?geometries=geojson&overview=full&language=ar&access_token=${token}`;
+  const query = "geometries=geojson&overview=full&language=ar";
+  const url = useGateway
+    ? `https://connector-gateway.lovable.dev/mapbox/directions/v5/mapbox/driving-traffic/${coords}?${query}`
+    : `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${coords}?${query}&access_token=${directToken}`;
+
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (useGateway) {
+    headers["Authorization"] = `Bearer ${gatewayAuthKey}`;
+    headers["X-Connection-Api-Key"] = gatewayKey as string;
+  }
+
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { headers });
     if (!response.ok) {
       console.error(`Mapbox Directions failed [${response.status}]`);
       return { available: false, reason: "error" };
