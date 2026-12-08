@@ -45,9 +45,9 @@ export async function checkOtpToken(email: string, purpose: OtpPurpose, code: st
   return safeEqual(expected, sig) ? { ok: true } : { ok: false, error: "الكود غير صحيح" };
 }
 
-/** Proof that the email was verified, valid 15 minutes (used for password reset). */
+/** Proof that the email was verified, valid 10 minutes, single use (used for password reset). */
 export async function issueProof(email: string, purpose: OtpPurpose, now = Date.now()) {
-  const exp = now + 15 * 60_000;
+  const exp = now + 10 * 60_000;
   return `${exp}.${await hmac(`proof|${email.toLowerCase()}|${purpose}|${exp}`)}`;
 }
 
@@ -56,6 +56,18 @@ export async function checkProof(email: string, purpose: OtpPurpose, proof: stri
   const exp = Number(expRaw);
   if (!sig || !Number.isFinite(exp) || exp < now) return false;
   return safeEqual(await hmac(`proof|${email.toLowerCase()}|${purpose}|${exp}`), sig);
+}
+
+// Proofs already spent, kept until they expire so a proof works only once.
+const spentProofs = new Map<string, number>();
+
+/** Validates a proof and marks it used; a second submission of the same proof fails. */
+export async function consumeProof(email: string, purpose: OtpPurpose, proof: string, now = Date.now()) {
+  for (const [k, exp] of spentProofs) if (exp < now) spentProofs.delete(k);
+  if (spentProofs.has(proof)) return false;
+  if (!(await checkProof(email, purpose, proof, now))) return false;
+  spentProofs.set(proof, Number(proof.split(".")[0]));
+  return true;
 }
 
 export function otpEmailHtml(code: string, minutes: number) {

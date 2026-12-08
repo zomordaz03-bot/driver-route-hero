@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { checkOtpToken, checkProof, issueOtpToken, issueProof, sendOtpEmail } from "./email-otp.server";
+import { checkOtpToken, checkProof, consumeProof, issueOtpToken, issueProof, sendOtpEmail } from "./email-otp.server";
 
 beforeAll(() => {
   process.env["OTP_SECRET"] = "test-secret-for-otp-signing-0123456789";
@@ -46,5 +46,7 @@ describe("email OTP", () => {
     const proof = await issueProof("a@b.com", "reset");
     expect(await checkProof("a@b.com", "reset", proof)).toBe(true);
     expect(await checkProof("x@b.com", "reset", proof)).toBe(false);
+    expect(await consumeProof("a@b.com", "reset", proof)).toBe(true);
+    expect(await consumeProof("a@b.com", "reset", proof)).toBe(false);
   });
 });
