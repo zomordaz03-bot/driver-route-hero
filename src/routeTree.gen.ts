@@ -50,6 +50,7 @@ import { Route as ApiAuthResetPasswordRouteImport } from './routes/api/auth.rese
 import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
 import { Route as ApiRealtimeOrdersRouteImport } from './routes/api/realtime.orders'
 import { Route as AuthenticatedAdminVerificationRiderIdRouteImport } from './routes/_authenticated/admin.verification_.$riderId'
+import { Route as AuthenticatedOrdersOrderIdChatRouteImport } from './routes/_authenticated/orders.$orderId_.chat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -269,6 +270,12 @@ const AuthenticatedAdminVerificationRiderIdRoute =
     path: '/admin/verification/$riderId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedOrdersOrderIdChatRoute =
+  AuthenticatedOrdersOrderIdChatRouteImport.update({
+    id: '/orders/$orderId_/chat',
+    path: '/orders/$orderId/chat',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -311,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
   '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
+  '/orders/$orderId/chat': typeof AuthenticatedOrdersOrderIdChatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -353,6 +361,7 @@ export interface FileRoutesByTo {
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
   '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
+  '/orders/$orderId/chat': typeof AuthenticatedOrdersOrderIdChatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -397,6 +406,7 @@ export interface FileRoutesById {
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
   '/_authenticated/admin/verification_/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
+  '/_authenticated/orders/$orderId_/chat': typeof AuthenticatedOrdersOrderIdChatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -441,6 +451,7 @@ export interface FileRouteTypes {
     | '/api/realtime/orders'
     | '/wallet/'
     | '/admin/verification/$riderId'
+    | '/orders/$orderId/chat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -483,6 +494,7 @@ export interface FileRouteTypes {
     | '/api/realtime/orders'
     | '/wallet'
     | '/admin/verification/$riderId'
+    | '/orders/$orderId/chat'
   id:
     | '__root__'
     | '/'
@@ -526,6 +538,7 @@ export interface FileRouteTypes {
     | '/api/realtime/orders'
     | '/_authenticated/wallet/'
     | '/_authenticated/admin/verification_/$riderId'
+    | '/_authenticated/orders/$orderId_/chat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -835,6 +848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminVerificationRiderIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/orders/$orderId_/chat': {
+      id: '/_authenticated/orders/$orderId_/chat'
+      path: '/orders/$orderId/chat'
+      fullPath: '/orders/$orderId/chat'
+      preLoaderRoute: typeof AuthenticatedOrdersOrderIdChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -865,6 +885,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWalletWithdrawRoute: typeof AuthenticatedWalletWithdrawRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
   AuthenticatedAdminVerificationRiderIdRoute: typeof AuthenticatedAdminVerificationRiderIdRoute
+  AuthenticatedOrdersOrderIdChatRoute: typeof AuthenticatedOrdersOrderIdChatRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -895,6 +916,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
   AuthenticatedAdminVerificationRiderIdRoute:
     AuthenticatedAdminVerificationRiderIdRoute,
+  AuthenticatedOrdersOrderIdChatRoute: AuthenticatedOrdersOrderIdChatRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

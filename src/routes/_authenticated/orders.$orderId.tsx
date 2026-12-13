@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Navigation, Phone, Store, MapPin } from "lucide-react";
+import { Navigation, Phone, Store, MapPin, MessageCircle } from "lucide-react";
+import { useLocalizedText } from "@/i18n/use-localized-text";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/orders/$orderId")({
 function OrderDetailsPage() {
   const { orderId } = Route.useParams();
   const { t, formatMoney } = useI18n();
+  const { text } = useLocalizedText();
   const query = useOrder(orderId);
   const money = query.data ? computeOrderEarnings(query.data) : null;
 
@@ -62,6 +64,12 @@ function OrderDetailsPage() {
 
 
 
+
+          {query.data.status !== "cancelled" && query.data.status !== "delivered" ? (
+            <Button asChild variant="outline" className="h-12 w-full">
+              <Link to="/orders/$orderId/chat" params={{ orderId }}><MessageCircle className="size-4" />{text("محادثة العميل")}</Link>
+            </Button>
+          ) : null}
 
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <Party

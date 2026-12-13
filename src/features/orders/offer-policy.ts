@@ -14,3 +14,10 @@ export function isOpenOffer(order: Pick<Order, "status" | "offerExpiresAt">, now
   return (order.status === "pending" || order.status === "offered") &&
     offerSecondsRemaining(order.offerExpiresAt, now) !== 0;
 }
+/** The one rule for offers a driver can actually accept: open, inside coverage, allowed by the cash block. */
+export function isActionableOffer(
+  order: Order,
+  opts: { deliverable: (order: Order) => boolean; cashAllowed: (order: Order) => boolean; now?: number },
+) {
+  return isOpenOffer(order, opts.now) && opts.deliverable(order) && opts.cashAllowed(order);
+}

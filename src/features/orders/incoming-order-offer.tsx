@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { BellRing, ChevronLeft } from "lucide-react";
 import { useActiveOrder, useAvailableOrders } from "@/features/data-hooks";
 import { useSession } from "@/features/session/session-context";
+import { useActionableOffers } from "./use-actionable-offers";
 import { canReceiveOffers, isOpenOffer } from "./offer-policy";
 import { allowedUnderCashBlock } from "@/features/wallet/cash-limit";
 import { useCashBlock } from "@/features/wallet/use-cash-block";
@@ -16,16 +17,13 @@ import { orderIsDeliverable } from "@/data/delivery-coverage";
 export function IncomingOrderOffer() {
   const { text, template } = useLocalizedText();
   const { driver } = useSession();
-  const available = useAvailableOrders();
+  const { orders: actionable } = useActionableOffers();
   const active = useActiveOrder();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const cash = useCashBlock();
   const coverage = useDeliveryCoverage();
   const eligible = canReceiveOffers(driver?.availability, Boolean(active.data), driver?.documentsVerified);
-  const count = eligible && active.isSuccess
-    ? (available.data?.pages.flatMap((p) => p.items)
-        .filter((o) => isOpenOffer(o) && orderIsDeliverable(o, coverage) && allowedUnderCashBlock(o, cash.blocked)).length ?? 0)
-    : 0;
+  const count = eligible && active.isSuccess ? actionable.length : 0;
 
   if (count === 0 || pathname.startsWith("/orders/available")) return null;
 

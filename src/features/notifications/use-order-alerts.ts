@@ -1,6 +1,9 @@
+import { localizeText } from "@/i18n/localize-text";
+import type { OrderStatus } from "@/data/types";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useAvailableOrders, useActiveOrder } from "@/features/data-hooks";
+import { useActionableOffers } from "@/features/orders/use-actionable-offers";
+import { useActiveOrder } from "@/features/data-hooks";
 import { notificationService, registerServiceWorker } from "./notification-service";
 import { useSession } from "@/features/session/session-context";
 import { startOrderRingtone, stopOrderRingtone, unlockOrderRingtone } from "./order-ringtone";
@@ -23,7 +26,7 @@ function readSet(key: string): Set<string> {
 export function useOrderAlerts() {
   const navigate = useNavigate();
   const { driver } = useSession();
-  const available = useAvailableOrders();
+  const { query: available, orders: actionable } = useActionableOffers();
   const active = useActiveOrder();
   const bootstrapped = useRef(false);
 
@@ -42,7 +45,8 @@ export function useOrderAlerts() {
   // New available orders
   useEffect(() => {
     if (driver?.documentsVerified !== true) return;
-    const orders = available.data?.pages.flatMap((page) => page.items) ?? [];
+    // Ring only for offers the driver will find and can accept in Available Orders.
+    const orders = actionable;
     if (available.isPending) return;
     const seen = readSet(SEEN_ORDERS_KEY);
     if (!bootstrapped.current) {
@@ -67,7 +71,7 @@ export function useOrderAlerts() {
     if (fresh.length > 0) {
       localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
     }
-  }, [available.data, available.isPending, active.data, driver?.documentsVerified, navigate]);
+  }, [actionable, available.isPending, active.data, driver?.documentsVerified, navigate]);
 
   // Active order status transitions
   useEffect(() => {
@@ -77,17 +81,24 @@ export function useOrderAlerts() {
     const previous = localStorage.getItem(key);
     localStorage.setItem(key, order.status);
     if (!previous || previous === order.status) return;
-    const labels: Record<string, string> = {
+    // Same normalized status the order screen shows, one wording per status.
+    const labels: Record<OrderStatus, string> = {
+      pending: "الطلب في انتظار التأكيد",
+      offered: "عرض طلب جديد",
       accepted: "تم تأكيد الطلب — توجّه للمتجر",
+      arriving_pickup: "في الطريق للمتجر",
+      arrived_pickup: "وصلت إلى المتجر",
       picked_up: "تم استلام الطلب من المتجر",
-      delivering: "الطلب في الطريق للعميل",
+      on_the_way: "الطلب في الطريق للعميل",
+      arrived_customer: "وصلت إلى العميل",
       delivered: "تم تسليم الطلب بنجاح ✅",
       cancelled: "تم إلغاء الطلب",
+      rejected: "تم رفض الطلب",
     };
     void notificationService.notify(
       {
         title: `الطلب ${order.code}`,
-        body: labels[order.status] ?? "تم تحديث حالة الطلب",
+        body: localizeText(labels[order.status]),
         deepLink: `/orders/${order.id}`,
         tag: `status-${order.id}`,
       },

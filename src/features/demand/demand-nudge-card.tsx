@@ -5,7 +5,7 @@ import { useSession } from "@/features/session/session-context";
 import { useActiveOrder, useAvailableOrders } from "@/features/data-hooks";
 import { useDriverLocation } from "@/features/navigation/geo";
 import { useDeliveryCoverage } from "@/features/config/use-delivery-coverage";
-import { isOpenOffer } from "@/features/orders/offer-policy";
+import { useActionableOffers } from "@/features/orders/use-actionable-offers";
 import { computeDemandNudge, FALLBACK_HUBS, hubsFromCoverage } from "./demand-nudge";
 
 /** كارت يوجّه المندوب المتاح لمنطقة الطلبات أو لأقرب هاب مفتوح. */
@@ -15,11 +15,10 @@ export function DemandNudgeCard() {
   const active = useActiveOrder();
   const online = driver?.availability === "online";
   const { position } = useDriverLocation(online && !active.data, "economy");
-  const orders = useAvailableOrders();
+  const { orders: open } = useActionableOffers();
   const coverage = useDeliveryCoverage();
   if (!online || active.data) return null;
 
-  const open = orders.data?.pages.flatMap((p) => p.items).filter(isOpenOffer) ?? [];
   const fromServer = hubsFromCoverage(coverage);
   const nudge = computeDemandNudge(position, open, fromServer.length ? fromServer : FALLBACK_HUBS, coverage);
   if (!nudge) return null;

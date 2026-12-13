@@ -16,6 +16,7 @@ import { OrderCard } from "@/features/orders/order-card";
 import { useSession } from "@/features/session/session-context";
 import { toAppError } from "@/data/api/client";
 import { NO_LIQUIDITY_REASON } from "@/features/orders/purchase-policy";
+import { useActionableOffers } from "@/features/orders/use-actionable-offers";
 import { OrderRequestModal } from "@/features/orders/order-request-modal";
 import type { Order } from "@/data/types";
 import { canReceiveOffers, isOpenOffer } from "@/features/orders/offer-policy";
@@ -44,14 +45,10 @@ function AvailableOrdersPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { driver, setAvailability } = useSession();
-  const query = useAvailableOrders();
+  const { query, orders } = useActionableOffers();
   const active = useActiveOrder();
   const { accept, reject } = useOrderActions();
 
-  const cash = useCashBlock();
-  const coverage = useDeliveryCoverage();
-  const orders = query.data?.pages.flatMap((p) => p.items)
-    .filter((order) => isOpenOffer(order) && orderIsDeliverable(order, coverage) && allowedUnderCashBlock(order, cash.blocked)) ?? [];
   const [request, setRequest] = useState<Order | null>(null);
   const busy = accept.isPending || reject.isPending;
 
