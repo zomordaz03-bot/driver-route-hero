@@ -26,7 +26,7 @@ import type {
   WithdrawalRequest,
   WithdrawalStatus,
 } from "../types";
-import { listWithdrawals, saveWithdrawal } from "@/data/withdrawals-store";
+import { listWithdrawals } from "@/data/withdrawals-store";
 import {
   applyLedgerToSummary,
   applyLedgerToWallet,
@@ -795,10 +795,12 @@ export const ahoDataSource: DataSource = {
           body: JSON.stringify({ ...input, amount: Math.round(input.amount * 100) }),
         });
         if (raw && (raw["id"] || raw["_id"])) return mapWithdrawal(raw);
+        throw new AppError("السيرفر لم يؤكد طلب السحب؛ حاول مرة أخرى", "validation");
       } catch (error) {
         if (!isMissingEndpoint(error)) throw error;
+        // Never keep a request only on the phone: the admin dashboard would never see it.
+        throw new AppError("خدمة طلبات السحب بتتفعّل على السيرفر حاليًا؛ حاول بعد شوية", "validation");
       }
-      return saveWithdrawal(input);
     },
   },
 

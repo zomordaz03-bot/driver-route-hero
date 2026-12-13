@@ -26,15 +26,15 @@ export const TERMINAL_STATUSES: OrderStatus[] = ["delivered", "cancelled", "reje
 export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ["offered", "accepted", "cancelled"],
   offered: ["accepted", "rejected", "cancelled"],
-  accepted: ["arriving_pickup", "cancelled"],
   rejected: [],
-  arriving_pickup: ["arrived_pickup", "cancelled"],
-  arrived_pickup: ["picked_up", "cancelled"],
-  picked_up: ["on_the_way", "cancelled"],
-  on_the_way: ["arrived_customer", "cancelled"],
-  arrived_customer: ["delivered", "cancelled"],
-  delivered: [],
   cancelled: [],
+  // Happy-path successors come from DELIVERY_FLOW so a new step is never skipped or rejected.
+  ...(Object.fromEntries(
+    DELIVERY_FLOW.map((status, i) => {
+      const next = DELIVERY_FLOW[i + 1];
+      return [status, next ? [next, "cancelled"] : []];
+    }),
+  ) as Record<(typeof DELIVERY_FLOW)[number], OrderStatus[]>),
 };
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {

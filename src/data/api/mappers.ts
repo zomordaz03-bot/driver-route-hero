@@ -64,8 +64,13 @@ const STATUS_MAP: Record<string, OrderStatus> = {
   canceled: "cancelled",
 };
 
+/** Shared alias normalizer: unknown values return null (callers pick their own default). */
+export function normalizeStatusAlias(value: unknown): OrderStatus | null {
+  return typeof value === "string" ? (STATUS_MAP[value] ?? null) : null;
+}
+
 export function mapStatus(value: unknown): OrderStatus {
-  return STATUS_MAP[str(value, "pending")] ?? "pending";
+  return normalizeStatusAlias(value) ?? "pending";
 }
 
 /**

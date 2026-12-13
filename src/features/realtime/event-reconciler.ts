@@ -1,3 +1,5 @@
+import { normalizeStatusAlias } from "@/data/api/mappers";
+import { DELIVERY_FLOW } from "@/features/orders/order-flow";
 import type { OrderStatus } from "@/data/types";
 import type { RealtimeEvent } from "./order-stream";
 
@@ -32,16 +34,13 @@ export type NormalizedOrderEvent = {
 const RANK: Record<OrderStatus, number> = {
   pending: 0,
   offered: 1,
-  accepted: 2,
-  arriving_pickup: 3,
-  arrived_pickup: 4,
-  picked_up: 5,
-  on_the_way: 6,
-  arrived_customer: 7,
-  delivered: 8,
-  cancelled: 8,
-  rejected: 8,
+  // In-progress ranks follow the shared delivery sequence.
+  ...(Object.fromEntries(DELIVERY_FLOW.map((status, i) => [status, i + 2])) as Record<(typeof DELIVERY_FLOW)[number], number>),
+  delivered: DELIVERY_FLOW.length + 1,
+  cancelled: DELIVERY_FLOW.length + 1,
+  rejected: DELIVERY_FLOW.length + 1,
 };
+const TERMINAL_RANK = DELIVERY_FLOW.length + 1;
 
 const TERMINAL: OrderStatus[] = ["delivered", "cancelled", "rejected"];
 
@@ -122,7 +121,7 @@ export function reconcileEvent(event: RealtimeEvent): NormalizedOrderEvent | nul
   const rawStatus =
     pickString(body, ["riderStatus", "rider_status", "status"]) ??
     pickString(payload, ["riderStatus", "rider_status", "status"]);
-  const status = rawStatus && rawStatus in RANK ? (rawStatus as OrderStatus) : undefined;
+  const status = normalizeStatusAlias(rawStatus) ?? undefined;
 
   const name = canonicalName(resolveEventName(event), status);
   if (!name) return null;
@@ -154,7 +153,7 @@ export function reconcileEvent(event: RealtimeEvent): NormalizedOrderEvent | nul
 
   if (previous) {
     if (previous.terminal && name !== "order.cancelled") return null;
-    if (previous.terminal && status && RANK[status] >= 8 && previous.rank >= 8) return null;
+    if (previous.terminal && status && RANK[status] >= TERMINAL_RANK && previous.rank >= TERMINAL_RANK) return null;
     if (version !== undefined && previous.version >= 0) {
       if (version <= previous.version) return null;
     } else if (status && rank >= 0 && rank < previous.rank) {

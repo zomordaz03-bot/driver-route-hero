@@ -64,7 +64,7 @@ async function verifyRiderSession(request: Request): Promise<boolean> {
 async function handle({ request, params }: { request: Request; params: { _splat?: string } }) {
   const rest = params._splat ?? "";
   if (!isAllowedProxyPath(rest)) {
-    return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ message: "Not found", code: "PROXY_PATH_BLOCKED" }), { status: 404, headers: { "content-type": "application/json" } });
   }
   const method0 = request.method.toUpperCase();
   // Sign-in/registration and public reference lists stay open; everything else needs a verified rider session.

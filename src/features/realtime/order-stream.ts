@@ -1,4 +1,4 @@
-import { getTokens } from "@/data/api/http";
+import { getTokens, refresh } from "@/data/api/http";
 import { parseChunk } from "./stream-protocol";
 
 export type RealtimeStatus = "idle" | "connecting" | "live" | "fallback";
@@ -53,6 +53,13 @@ function scheduleReconnect() {
   }, delay);
 }
 
+/** Shared single-flight token renewal, then reconnect; a failed renewal keeps polling. */
+async function reconnectAfterRefresh() {
+  const renewed = await refresh().catch(() => false);
+  if (renewed && refCount > 0) void connect();
+  else if (refCount > 0) setStatus("fallback");
+}
+
 async function connect() {
   if (refCount === 0 || abort) return;
   abort = new AbortController();
@@ -73,6 +80,11 @@ async function connect() {
       streamUrl = FALLBACK_STREAM_URL;
       abort = null;
       void connect();
+      return;
+    }
+    if (res.status === 401) {
+      abort = null;
+      await reconnectAfterRefresh();
       return;
     }
     if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("text/event-stream")) {
@@ -99,7 +111,8 @@ async function connect() {
           abort?.abort();
           abort = null;
           setStatus("fallback");
-          return; // polling fallback takes over; auth layer handles the session
+          await reconnectAfterRefresh(); // live again with the renewed token; polling covers the gap
+          return;
         }
         emit(event);
       }

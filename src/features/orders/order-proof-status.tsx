@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
 import { confirmCashCollection, pendingCashConfirmation } from "./cash-confirmation";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/data";
 import {
   getProof,
-  uploadOrderProof,
+  retryPendingProof,
   type ProofKind,
   type ProofRecord,
 } from "@/features/orders/proof-photo";
@@ -30,6 +32,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
   const [, setTick] = useState(0);
   const [retrying, setRetrying] = useState<ProofKind | null>(null);
   const [confirmingCash, setConfirmingCash] = useState(false);
+  const qc = useQueryClient();
   const refresh = () => setTick((v) => v + 1);
 
   async function retry(kind: ProofKind) {
@@ -37,8 +40,8 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
     if (!record || retrying) return;
     setRetrying(kind);
     try {
-      const blob = await (await fetch(record.dataUrl)).blob();
-      const ok = await uploadOrderProof({ orderId, kind, blob });
+      // Same helper as the active order: original capture time, GPS and key.
+      const ok = await retryPendingProof(orderId, kind);
       toast[ok ? "success" : "error"](t(ok ? "proof.retrySuccess" : "proof.retryFailed"));
     } catch {
       toast.error(t("proof.retryFailed"));
@@ -64,6 +67,12 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
             try {
               await confirmCashCollection(orderId);
               toast.success(text("تم تأكيد تحصيل الكاش"));
+              await Promise.all([
+                qc.invalidateQueries({ queryKey: queryKeys.wallet }),
+                qc.invalidateQueries({ queryKey: ["earnings"] }),
+                qc.invalidateQueries({ queryKey: queryKeys.order(orderId) }),
+                qc.invalidateQueries({ queryKey: queryKeys.history }),
+              ]);
             } catch {
               toast.error(text("تعذّر تأكيد تحصيل الكاش؛ أعد المحاولة أو تواصل مع الدعم"));
             } finally {

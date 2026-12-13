@@ -227,5 +227,6 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
 
 /** True when the endpoint is not deployed yet, so callers can fall back locally. */
 export function isMissingEndpoint(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 404 || error.status === 501);
+  // A path the app proxy refuses is an app wiring error, never a missing backend feature.
+  return error instanceof ApiError && error.serverCode !== "PROXY_PATH_BLOCKED" && (error.status === 404 || error.status === 501);
 }
