@@ -36,6 +36,17 @@ export type RawOrder = Record<string, unknown>;
 const num = (value: unknown, fallback = 0): number =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
+/**
+ * Orders paid before delivery (card, AHO Pay wallet, other online methods) must
+ * never be shown as cash: the rider would ask a customer who already paid for
+ * money and record a cash collection. "card" is labelled "paid online" in the UI.
+ */
+const PREPAID_METHODS = new Set(["card", "wallet", "aho_pay", "ahopay", "online", "easykash"]);
+export function mapPaymentMethod(value: unknown): PaymentMethod {
+  const method = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return PREPAID_METHODS.has(method) ? "card" : "cash";
+}
+
 const str = (value: unknown, fallback = ""): string =>
   typeof value === "string" && value.length > 0 ? value : fallback;
 
@@ -183,9 +194,7 @@ export function mapOrder(raw: RawOrder): Order {
     deliveryFee,
     total,
     driverPayout: fromPiasters(raw["riderPayout"]) || deliveryFee,
-    paymentMethod: (str(raw["paymentMethod"], "cash") === "card"
-      ? "card"
-      : "cash") as PaymentMethod,
+    paymentMethod: mapPaymentMethod(raw["paymentMethod"]),
     distanceKm: num(raw["distanceKm"], 0),
     etaMinutes: num(raw["etaMinutes"], 30),
     statusHistory:
