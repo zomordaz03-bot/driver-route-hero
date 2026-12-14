@@ -80,8 +80,13 @@ function HomePage() {
               variant={driver?.availability === status ? "default" : "outline"}
               disabled={locked || (!isDriverActivated(driver) && status !== "offline")}
               onClick={async () => {
-                await setAvailability(status);
+                if (driver?.availability === status) return;
                 toast.success(t(`status.${status}`));
+                try {
+                  await setAvailability(status);
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : t(`status.${status}`));
+                }
               }}
             >
               {t(`status.${status}`)}

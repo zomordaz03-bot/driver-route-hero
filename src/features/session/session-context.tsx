@@ -82,8 +82,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const setAvailability = useCallback(
     async (status: DriverAvailability) => {
       if (status !== "offline") requireDriverActivation(driver);
-      const updated = await dataSource.driver.setAvailability(status);
-      updateDriver(updated);
+      // Optimistic: show the new status instantly, revert if the server rejects it.
+      const previous = driver;
+      if (previous) setDriver({ ...previous, availability: status });
+      try {
+        const updated = await dataSource.driver.setAvailability(status);
+        updateDriver(updated);
+      } catch (error) {
+        if (previous) setDriver(previous);
+        throw error;
+      }
     },
     [driver, updateDriver],
   );
