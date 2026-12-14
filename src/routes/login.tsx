@@ -128,6 +128,8 @@ function LoginPage() {
             </Label>
             <Input
               id="password"
+              minLength={6}
+              autoComplete="current-password"
               type="password"
               dir="ltr"
               className="auth-tech-input h-12"

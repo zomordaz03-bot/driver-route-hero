@@ -37,3 +37,20 @@ describe("live session renewal", () => {
     expect(secureStorage.getToken()).toBeNull();
   });
 });
+describe("public recovery", () => {
+  it.each(["/auth/forgot-password", "/auth/reset-password"])("rejects HTTP 200 failures on %s", async path => {
+    const send = vi.fn().mockResolvedValue(Response.json({ success: false, error: { reason: "OTP_INVALID" } }));
+    vi.stubGlobal("fetch", send);
+    await expect(api(path, { method: "POST" })).rejects.toMatchObject({ serverCode: "OTP_INVALID" });
+    const init = send.mock.calls[0]?.[1] as RequestInit;
+    expect(init.credentials).toBe("omit");
+    expect(new Headers(init.headers).has("Authorization")).toBe(false);
+  });
+
+  it("does not replay a code after a 401", async () => {
+    const send = vi.fn().mockResolvedValue(Response.json({ ok: false }, { status: 401 }));
+    vi.stubGlobal("fetch", send);
+    await expect(api("/auth/reset-password", { method: "POST" })).rejects.toMatchObject({ status: 401 });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});

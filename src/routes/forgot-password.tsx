@@ -1,3 +1,5 @@
+import { useResetCooldown } from "@/lib/use-reset-cooldown";
+import { normalizeResetCode } from "@/lib/password-reset";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -7,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/i18n-provider";
-import { isEmail, resetPasswordWithProof, sendEmailOtp } from "@/features/session/email-otp";
+import { resetPasswordWithProof, sendEmailOtp } from "@/features/session/email-otp";
 import { EmailOtpStep } from "@/features/session/email-otp-step";
 import { api, ApiError } from "@/data/api/http";
 import { forgotPasswordBody, parseResetTarget, resetErrorText, resetPasswordBody, resetSentText, RESET_FIELD, type ResetTarget } from "@/lib/password-reset";
@@ -40,20 +42,23 @@ function ForgotPasswordPage() {
   const [proof, setProof] = useState("");
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
+  const { cooldown, startCooldown } = useResetCooldown(email);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (busy || cooldown) return;
     const to = parseResetTarget(email);
     if (!to) return setError(text(RESET_FIELD.invalid));
     setTarget(to);
     if (to.kind === "phone") return void sendPhoneCode(to);
-    if (!isEmail(email)) return setError(text("البريد الإلكتروني غير صحيح. مثال: name@example.com"));
+    setEmail(to.email);
     setBusy(true);
     try {
-      const { token: next } = await sendEmailOtp(email, "reset");
+      const { token: next } = await sendEmailOtp(to.email, "reset");
+      startCooldown();
       setToken(next);
       setStep("code");
     } catch (err) {
@@ -70,10 +75,12 @@ function ForgotPasswordPage() {
   };
 
   async function sendPhoneCode(to: ResetTarget) {
+    if (busy || cooldown) return;
     setBusy(true);
     setError(null);
     try {
-      await api("/auth/forgot-password", { method: "POST", body: JSON.stringify(forgotPasswordBody(to)) });
+      const result = await api<{ resendAfterSeconds?: number }>("/auth/forgot-password", { method: "POST", body: JSON.stringify(forgotPasswordBody(to)) });
+      startCooldown(result?.resendAfterSeconds);
       setPhoneCode("");
       setStep("phone-code");
     } catch (err) {
@@ -106,7 +113,7 @@ function ForgotPasswordPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (pass.length < 6) return setError(text("كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل"));
+    if (pass.length < 8) return setError(text("كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل"));
     if (pass.length > 128) return setError(text("كلمة المرور لازم تكون 128 حرفًا أو أقل"));
     if (pass !== pass2) return setError(text("كلمتا المرور غير متطابقتين"));
     setBusy(true);
@@ -130,11 +137,11 @@ function ForgotPasswordPage() {
         <form className="mt-6 space-y-4" onSubmit={send}>
           <div className="space-y-1.5">
             <Label htmlFor="email">{t("auth.emailOrPhone")}</Label>
-            <Input id="email" type="text" dir="ltr" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={RESET_FIELD.placeholder} value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input id="email" type="text" dir="ltr" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={RESET_FIELD.placeholder} disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
-          <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
-            {busy ? t("common.loading") : t("auth.send")}
+          <Button type="submit" className="h-12 w-full text-base" disabled={busy || cooldown > 0}>
+            {busy ? t("common.loading") : cooldown ? t("auth.send") + " (" + cooldown + ")" : t("auth.send")}
           </Button>
         </form>
       )}
@@ -144,7 +151,8 @@ function ForgotPasswordPage() {
           email={email}
           purpose="reset"
           token={token}
-          onToken={setToken}
+          cooldown={cooldown}
+          onToken={(next) => { setToken(next); startCooldown(); }}
           onBack={() => setStep("email")}
           onVerified={(p) => {
             setProof(p);
@@ -158,7 +166,7 @@ function ForgotPasswordPage() {
           <p className="text-sm text-muted-foreground">{text(resetSentText(target))}</p>
           <div className="space-y-1.5">
             <Label htmlFor="phone-code">{text("كود واتساب")}</Label>
-            <Input id="phone-code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="text-center tracking-widest" value={phoneCode} onChange={(e) => setPhoneCode(e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").slice(0, 6))} required />
+            <Input id="phone-code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="text-center tracking-widest" value={phoneCode} onChange={(e) => setPhoneCode(normalizeResetCode(e.target.value))} required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="phone-new-password">{text("كلمة المرور الجديدة")}</Label>
@@ -173,8 +181,8 @@ function ForgotPasswordPage() {
             {busy ? t("common.loading") : text("غيّر كلمة المرور")}
           </Button>
           <div className="flex flex-wrap justify-between gap-2">
-            <Button type="button" variant="link" disabled={busy} onClick={() => void sendPhoneCode(target)}>{text("ابعت الكود تاني")}</Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setStep("email"); setError(null); }}>{text("تعديل الإيميل أو الرقم")}</Button>
+            <Button type="button" variant="link" disabled={busy || cooldown > 0} onClick={() => void sendPhoneCode(target)}>{text("ابعت الكود تاني")}{cooldown > 0 && " (" + cooldown + ")"}</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setStep("email"); setError(null); setPass(""); setPass2(""); setPhoneCode(""); }}>{text("تعديل الإيميل أو الرقم")}</Button>
           </div>
         </form>
       )}
@@ -183,7 +191,7 @@ function ForgotPasswordPage() {
         <form className="mt-6 space-y-4" onSubmit={save}>
           <div className="space-y-1.5">
             <Label htmlFor="new-password">{text("كلمة المرور الجديدة")}</Label>
-            <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" minLength={6} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
+            <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="new-password-2">{text("أكّد كلمة المرور")}</Label>
