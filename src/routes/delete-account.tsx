@@ -39,7 +39,7 @@ function DeleteAccountPage() {
   const [completed, setCompleted] = useState<AccountDeletionResult | null>(null);
 
   const login = useMutation({
-    mutationFn: () => ahoDataSource.auth.login({ email: email.trim().toLowerCase(), password }),
+    mutationFn: () => ahoDataSource.auth.login({ identifier: email, password }),
     onSuccess: (session) => {
       queryClient.clear();
       signIn(session);
