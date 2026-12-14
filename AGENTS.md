@@ -42,17 +42,17 @@
 - Resolve mock repositories through a DEV-only dynamic import so production uses the live source without a static mock dependency.
 - Run scheduled Android static analysis in private GitHub runners using loopback MobSF and unsigned analysis artifacts; retain only count summaries because raw scanner reports may expose sensitive content.
 - Periodic auto-repair may propose only explicitly unsafe Android application flags in a review PR; never auto-merge, publish, change permissions or modify account/financial logic.
-- Route lookups try Google Routes first (owner key GOOGLE_MAPS_API_KEY_1, then managed) with Mapbox/OSM as fallbacks. Paid route lookups verify the live AHO rider session before either provider and accept only bounded valid coordinates; navigation forwards its bearer in headers to prevent anonymous billing without changing saved sessions.
+- Routes: Google first (owner key, then managed), Mapbox/OSM fallback; verify the AHO rider session and bounded coordinates before any paid call.
 - Detect AHO Kiosk/Mart via store-kind.ts (server store.type first, exact name fallback); kiosk orders skip store navigation and pickup proximity because they have no fixed branch.
 - Purchase funding and shift summaries consume validated server piaster fields only; calling operations never creates a transfer or a settlement because financial confirmation belongs to AHO.
 - Order proof uses getUserMedia with fresh GPS/capture-time metadata and no file-input fallback; only server-confirmed proofs unlock handover, because gallery uploads and queued captures are not confirmation.
 - Mart picking is an order-scoped checklist reset when the active order changes; server inventory and fulfillment authorization remain authoritative.
 - Payout wallet lives in src/features/wallet/payout-wallet.ts, keyed per driver id on-device until the AHO profile API stores it; validation is shared so UI and future sync agree.
-- Order alerts ring/vibrate max 20s (order-ringtone.ts) and stop on any tap; native pushes use Android channel aho_orders, which the server must target.
-- Server functions use `.validator()` (TanStack Start >=1.170 renamed `inputValidator`).
+- Order alerts ring max 20s and stop on tap; native pushes use channel aho_orders.
+- Server functions use `.validator()` (TanStack Start >=1.170).
 - Localize application-owned display strings through the shared locale-bound text helpers; keep raw server identifiers, form values and customer-entered content unchanged so language changes cannot alter business payloads.
 - Keep official support links in support-contact.ts; cached or remote contact values must not override them, preventing stale numbers across screens.
 - Resolve startup through startup-destination.ts after mount without a splash or timer; saved sessions still enter home directly.
 - Maps prefer the linked public token and bounded SDK tile caching with provider expiry; server-side map APIs go through the connector gateway with the connection key, and never bulk-cache tiles or order data.
 - Withdrawals and order chat are server-only (no on-device queue or fake messages) so the dashboard sees them.
-- Offers share useActionableOffers; steps/ranks derive from DELIVERY_FLOW, aliases from normalizeStatusAlias.
+- Offers use useActionableOffers; steps from DELIVERY_FLOW, aliases from normalizeStatusAlias.

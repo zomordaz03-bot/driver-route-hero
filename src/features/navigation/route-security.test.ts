@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.stubEnv("LOVABLE_API_KEY", "");
   vi.stubEnv("GOOGLE_ROUTES_API_KEY", "test-google-key");
   vi.stubEnv("GOOGLE_MAPS_API_KEY", "");
+  vi.stubEnv("GOOGLE_MAPS_API_KEY_1", "");
   vi.stubEnv("GOOGLE_MAPS_SERVER_KEY", "");
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -46,7 +47,8 @@ describe("paid route authorization", () => {
     expect(calls).toHaveBeenCalledTimes(1);
   });
 
-  it("calls Mapbox only after the backend verifies the rider", async () => {
+  it("falls back to Mapbox only after the backend verifies the rider", async () => {
+    vi.stubEnv("GOOGLE_ROUTES_API_KEY", "");
     calls.mockResolvedValueOnce(Response.json({ ok: true, data: { id: "rider" } }));
     calls.mockResolvedValueOnce(Response.json({ routes: [{ distance: 1200, duration: 180, geometry: { coordinates: [[31.86, 31.18], [31.94, 31.16]] } }] }));
     const result = await computeAuthenticatedRoute(request({ authorization: bearer }), input);
@@ -57,7 +59,8 @@ describe("paid route authorization", () => {
     expect(String(calls.mock.calls[1]?.[0])).toContain("https://api.mapbox.com/directions/");
   });
 
-  it("sends Mapbox directions through the connector gateway when the connection is linked", async () => {
+  it("sends Mapbox fallback directions through the connector gateway when the connection is linked", async () => {
+    vi.stubEnv("GOOGLE_ROUTES_API_KEY", "");
     vi.stubEnv("MAPBOX_ACCESS_TOKEN", "");
     vi.stubEnv("MAPBOX_API_KEY", "test-connection-key");
     vi.stubEnv("LOVABLE_API_KEY", "test-gateway-auth");
@@ -73,8 +76,7 @@ describe("paid route authorization", () => {
     expect(headers.get("x-connection-api-key")).toBe("test-connection-key");
   });
 
-  it("keeps Google fallback available to a verified rider", async () => {
-    vi.stubEnv("MAPBOX_ACCESS_TOKEN", "");
+  it("uses Google as the primary provider even when Mapbox is configured", async () => {
     calls.mockResolvedValueOnce(Response.json({ id: "rider" }));
     calls.mockResolvedValueOnce(Response.json({ routes: [{ distanceMeters: 2000, duration: "240s", polyline: { encodedPolyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" } }] }));
     const result = await computeAuthenticatedRoute(request({ authorization: bearer }), input);
@@ -86,6 +88,16 @@ describe("paid route authorization", () => {
 });
 
 describe("routing input bounds", () => {
+  it("prefers the owner's Google connection over the managed one", async () => {
+    vi.stubEnv("GOOGLE_MAPS_API_KEY_1", "owner-key");
+    vi.stubEnv("GOOGLE_MAPS_API_KEY", "managed-key");
+    vi.stubEnv("LOVABLE_API_KEY", "test-gateway-auth");
+    calls.mockResolvedValueOnce(Response.json({ id: "rider" }));
+    calls.mockResolvedValueOnce(Response.json({ routes: [{ distanceMeters: 2000, duration: "240s", polyline: { encodedPolyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" } }] }));
+    await computeAuthenticatedRoute(request({ authorization: bearer }), input);
+    expect(new Headers(calls.mock.calls[1]?.[1]?.headers).get("x-connection-api-key")).toBe("owner-key");
+  });
+
   it("allows 2 through 25 waypoints and rejects larger requests before outbound calls", async () => {
     expect(routeInputSchema.safeParse(input).success).toBe(true);
     expect(routeInputSchema.safeParse({ waypoints: Array(25).fill(input.waypoints[0]) }).success).toBe(true);
