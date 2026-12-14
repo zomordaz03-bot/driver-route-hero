@@ -1,0 +1,35 @@
+# تسجيل دخول المندوب بجوجل وApple
+
+نفس عقد تطبيق العميل (`aho-2026-daqa-94c2a095/mobile/src/lib/social-login.ts`) مع `app: "driver"`.
+المكتبة: `@capgo/capacitor-social-login` (native). لا يوجد أي secret في التطبيق.
+
+## المسار
+1. شاشة الدخول ← زر Google أو Apple (يظهر فقط في نسخة المتجر اللي فيها الـ plugin؛ الويب والنسخ القديمة تفضل بالإيميل).
+2. Google: منتقي الحسابات من الموبايل نفسه ← `idToken`.
+   Apple على iPhone: شاشة النظام ← `identityToken` + `authorizationCode`.
+   Apple على Android: صفحة Apple بالـ Services ID ← Apple تبعت `form_post` لـ `/api/auth/apple/callback` ← الصفحة ترجع النتيجة للتطبيق على `aho-driver://apple-login` ← الـ plugin.
+3. `POST https://www.aho-eg.com/api/auth/oauth/google|apple` (عن طريق `/api/proxy`) بالجسم:
+   - Google: `{ idToken, app: "driver", client: "mobile" }`
+   - Apple: `{ identityToken, authorizationCode?, nonce, fullName?, app: "driver", client: "mobile" }`
+   الـ `nonce` الخام بيتبعت للسيرفر، وApple بيوقّع `sha256(nonce)` جوه الـ token.
+4. لو الرد `needsRiderRegistration: true` (أو الحساب دوره `customer` من غير العلم): الجلسة الأساسية تتحفظ ويفتح `/register` في وضع Google/Apple: الاسم والإيميل جاهزين، من غير كلمة مرور ومن غير كود إيميل. عند الإرسال: `PATCH /auth/me { phone }` ثم `POST /rider/register` زي التسجيل العادي.
+5. لو الحساب مندوب: دخول مباشر للرئيسية. أي دور تاني يترفض من غير جلسة.
+
+أسباب الرفض من السيرفر: `ACCOUNT_EXISTS_LOGIN_REQUIRED`, `OAUTH_EMAIL_UNVERIFIED`, `OAUTH_TOKEN_INVALID`, `ACCOUNT_DISABLED`, `ROLE_MISMATCH`. 404/501 = المسار لسه مش منشور.
+
+## المعرفات (عامة، مش أسرار) — `src/features/session/social-auth.ts`
+| | القيمة |
+|---|---|
+| Google Web | `298635346313-dfee349m0u1ubhfh0h0pd5p5n0b77mq5.apps.googleusercontent.com` |
+| Google Android | `298635346313-epbv93hi38nr8tufp7irk52ei0kmrmp1.apps.googleusercontent.com` (يطابق الحزمة `com.aho.driver` + SHA-1، مش بيتبعت من التطبيق) |
+| Google iOS | `298635346313-hc7tb2pv0nmkg9vpjtmuh71avumoqm73.apps.googleusercontent.com` |
+| Apple Bundle | `com.aho.driver` |
+| Apple Services ID | `com.aho.driver.service` |
+| Apple Return URL | `https://server-driver.aho-server.online/api/auth/apple/callback` |
+
+الباك إند يتحقق من Google بـ `aud` = Web client ID (التطبيق بيطلب نفس الـ audience على iPhone عن طريق `iOSServerClientId`)، ومن Apple بـ `aud` = `com.aho.driver` على iPhone أو `com.aho.driver.service` على Android.
+
+## الإعداد native
+- Android: `MainActivity.onNewIntent` يسلّم `aho-driver://apple-login` للـ plugin بس (مش لراوتر الروابط). الـ SHA-1 في Google Cloud لازم يكون بصمة **App signing key** من Play Console (وبصمة مفتاح الرفع لو بتجرب APK موقّع محليًا).
+- iOS: `Info.plist` فيه الـ URL scheme المعكوس لـ iOS client ID، و`App.entitlements` فيه Sign In with Apple. فعّل Sign In with Apple على App ID `com.aho.driver` في Apple Developer.
+- المكتبة native جديدة: لازم **بناء جديد للمتجر** (`npx cap sync` ثم APK/AAB وTestFlight)؛ التحديث على الويب وحده مش كفاية للنسخ المتثبتة.

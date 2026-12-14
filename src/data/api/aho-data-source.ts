@@ -5,7 +5,7 @@ import { orderIsDeliverable } from "../delivery-coverage";
 import { syncRemoteConfig } from "../remote-config";
 import { requireDriverActivation } from "@/features/session/driver-review-policy";
 import { resolveRegistrationZone, type ServiceZone } from "@/features/session/registration-zone";
-import { ApiError, api, clearTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
+import { ApiError, api, clearTokens, getTokens, isMissingEndpoint, newIdempotencyKey, setTokens } from "./http";
 import type { AuthTokens } from "./http";
 import { BACKEND_STATUS, mapDriver, mapOrder } from "./mappers";
 import type { RawOrder, RawUser } from "./mappers";
@@ -36,6 +36,17 @@ import {
   recordStatusEarnings,
 } from "@/data/earnings-ledger";
 import { localStore, secureStorage } from "@/lib/storage";
+import {
+  oauthErrorMessage,
+  oauthRequestBody,
+  oauthRoleError,
+  parseOAuthResponse,
+  registrationDraft,
+  type OAuthPayload,
+  type OAuthUser,
+  type SocialProvider,
+  type SocialRegistrationDraft,
+} from "@/features/session/social-auth";
 import { updateRiderIdentity } from "./rider-api";
 import {
   appendStatusEvent,
@@ -268,6 +279,45 @@ async function registerRider(
   });
 }
 
+/**
+ * Step 2 of driver sign-up: the signed-in base account (email or Google/Apple)
+ * becomes a rider with city/zone/nationalId/vehicle, then the session is saved.
+ */
+async function upgradeToRider(input: { fullName: string; nationalId: string; city: string; vehicle: string; center?: string }): Promise<Session> {
+  const type = vehicleTypeCode(input.vehicle);
+  const vehicle: Record<string, unknown> = { type };
+  // Backend requires a plate for motorcycle/car; the app no longer asks for it.
+  if (type !== "bicycle") vehicle["plateNumber"] = "قيد الاستخراج";
+  // The rider endpoint only accepts known zone codes; map whatever the driver
+  // typed to a real zone so the area name never blocks sign-up (admins review it).
+  let zones: ServiceZone[] = [];
+  try {
+    const raw = await api<ServiceZone[] | { items?: ServiceZone[] }>("/zones");
+    zones = Array.isArray(raw) ? raw : (raw?.items ?? []);
+  } catch {
+    zones = [];
+  }
+  const zone = resolveRegistrationZone(zones, input.city, input.center ?? "");
+  const upgraded = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/rider/register", {
+    method: "POST",
+    body: JSON.stringify({
+      name: input.fullName.trim() || "مندوب أهو",
+      city: input.city.trim() || "القاهرة",
+      zone,
+      nationalId: input.nationalId.trim(),
+      vehicle,
+    }),
+    idempotencyKey: newIdempotencyKey(),
+  });
+  const tokens = { ...upgraded, ...upgraded.tokens };
+  setTokens(tokens);
+  const user = tokens.user ?? (await currentUser());
+  const token = tokens.accessToken ?? getTokens()?.accessToken ?? "cookie-session";
+  secureStorage.setToken(token);
+  localStore.remove("driver.useMockData");
+  return { token, driver: mapDriver(user, getAvailability()) };
+}
+
 export const ahoDataSource: DataSource = {
   auth: {
     async login({ identifier, password }) {
@@ -326,39 +376,7 @@ export const ahoDataSource: DataSource = {
         if (role && role !== "customer") throw error;
       }
       setTokens(base.tokens ?? base);
-
-      const type = vehicleTypeCode(input.vehicle);
-      const vehicle: Record<string, unknown> = { type };
-      // Backend requires a plate for motorcycle/car; the app no longer asks for it.
-      if (type !== "bicycle") vehicle["plateNumber"] = "قيد الاستخراج";
-      // The rider endpoint only accepts known zone codes; map whatever the driver
-      // typed to a real zone so the area name never blocks sign-up (admins review it).
-      let zones: ServiceZone[] = [];
-      try {
-        const raw = await api<ServiceZone[] | { items?: ServiceZone[] }>("/zones");
-        zones = Array.isArray(raw) ? raw : (raw?.items ?? []);
-      } catch {
-        zones = [];
-      }
-      const zone = resolveRegistrationZone(zones, input.city, input.center ?? "");
-      const upgraded = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/rider/register", {
-        method: "POST",
-        body: JSON.stringify({
-          name: input.fullName.trim() || "مندوب أهو",
-          city: input.city.trim() || "القاهرة",
-          zone,
-          nationalId: input.nationalId.trim(),
-          vehicle,
-        }),
-        idempotencyKey: newIdempotencyKey(),
-      });
-      const tokens = { ...upgraded, ...upgraded.tokens };
-      setTokens(tokens);
-      const user = tokens.user ?? (await currentUser());
-      const token = tokens.accessToken ?? "cookie-session";
-      secureStorage.setToken(token);
-      localStore.remove("driver.useMockData");
-      return { token, driver: mapDriver(user, getAvailability()) };
+      return upgradeToRider(input);
     },
 
     async requestOtp({ phone }) {
@@ -856,3 +874,100 @@ export const ahoDataSource: DataSource = {
     },
   },
 };
+
+const SOCIAL_REGISTRATION_KEY = "driver.socialRegistration";
+
+export type SocialSignInResult =
+  | { kind: "session"; session: Session }
+  | { kind: "needsRiderRegistration"; draft: SocialRegistrationDraft };
+
+/** Pending Google/Apple sign-up: the base account is signed in but has no rider profile yet. */
+export function getSocialRegistration(): SocialRegistrationDraft | null {
+  const draft = localStore.get<SocialRegistrationDraft>(SOCIAL_REGISTRATION_KEY);
+  if (!draft || !getTokens()?.accessToken) return null;
+  return draft;
+}
+
+/** Leaves the half-finished Google/Apple sign-up without keeping its base-account session. */
+export function cancelSocialRegistration() {
+  localStore.remove(SOCIAL_REGISTRATION_KEY);
+  clearTokens();
+}
+
+/**
+ * Exchanges the Google/Apple proof with AHO (`POST /auth/oauth/:provider`, app "driver").
+ * A rider account signs straight in; an account without a rider profile continues on
+ * the driver sign-up screen with the base session kept for `/rider/register`.
+ */
+export async function socialSignIn(provider: SocialProvider, payload: OAuthPayload): Promise<SocialSignInResult> {
+  let raw: unknown;
+  try {
+    raw = await api(`/auth/oauth/${provider}`, {
+      method: "POST",
+      body: JSON.stringify(oauthRequestBody(payload)),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new AppError(oauthErrorMessage(provider, error.serverCode, error.status, error.message), "auth");
+    }
+    throw error;
+  }
+  const parsed = parseOAuthResponse(raw);
+  if (!parsed) throw new AppError("السيرفر مرجّعش بيانات الدخول — حاول تاني", "auth");
+  setTokens(parsed.tokens);
+
+  if (parsed.needsRiderRegistration) {
+    const fallbackName = "fullName" in payload ? payload.fullName : undefined;
+    const draft = registrationDraft(provider, parsed.user, fallbackName);
+    localStore.set(SOCIAL_REGISTRATION_KEY, draft);
+    return { kind: "needsRiderRegistration", draft };
+  }
+
+  const roleError = oauthRoleError(parsed.user);
+  if (roleError) {
+    clearTokens();
+    throw new AppError(roleError, "auth");
+  }
+  let user: RawUser;
+  try {
+    user = (parsed.user as RawUser | undefined) ?? (await currentUser());
+  } catch (error) {
+    clearTokens();
+    throw error;
+  }
+  const lateRoleError = oauthRoleError(user as OAuthUser);
+  if (lateRoleError) {
+    clearTokens();
+    throw new AppError(lateRoleError, "auth");
+  }
+  localStore.remove(SOCIAL_REGISTRATION_KEY);
+  const token = parsed.tokens.accessToken ?? "cookie-session";
+  secureStorage.setToken(token);
+  localStore.remove("driver.useMockData");
+  return { kind: "session", session: { token, driver: mapDriver(user, getAvailability()) } };
+}
+
+/**
+ * Finishes a Google/Apple sign-up: saves the mobile number on the base account
+ * (`PATCH /auth/me`), then runs the same rider step as the email sign-up.
+ */
+export async function completeSocialRiderRegistration(input: {
+  fullName: string;
+  phone: string;
+  nationalId: string;
+  city: string;
+  vehicle: string;
+  center?: string;
+}): Promise<Session> {
+  if (!getSocialRegistration()) {
+    throw new AppError("انتهت جلسة الدخول بجوجل/Apple. ارجع لشاشة الدخول وحاول تاني.", "auth");
+  }
+  const phone = normalizeDigits(input.phone).replace(/[\s()-]/g, "");
+  await api("/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify({ phone }),
+  });
+  const session = await upgradeToRider(input);
+  localStore.remove(SOCIAL_REGISTRATION_KEY);
+  return session;
+}

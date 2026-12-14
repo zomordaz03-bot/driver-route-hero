@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ahoDataSource } from "@/data/api/aho-data-source";
+import { ahoDataSource, cancelSocialRegistration, completeSocialRiderRegistration, getSocialRegistration } from "@/data/api/aho-data-source";
 import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
@@ -32,7 +32,7 @@ import { ApiError } from "@/data/api/http";
 import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 import { completeRegistration } from "@/features/session/complete-registration";
-import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
+import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, socialRegistrationSchema, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
@@ -65,9 +65,11 @@ function RegisterPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const search = Route.useSearch();
+  // Google/Apple sign-up in progress: the base account is signed in, only rider details remain.
+  const [social] = useState(() => getSocialRegistration());
   const [form, setForm] = useState({
-    fullName: "",
-    email: "",
+    fullName: social?.fullName ?? "",
+    email: social?.email ?? "",
     phone: search.phone ?? "",
     password: "",
     nationalId: "",
@@ -93,7 +95,7 @@ function RegisterPage() {
     "aria-describedby": errors[field] ? `${field}-error` : undefined,
     className: errors[field] ? "border-destructive focus-visible:ring-destructive focus:ring-destructive" : undefined,
     onBlur: () => {
-      const parsed = registrationSchema.safeParse(form);
+      const parsed = (social ? socialRegistrationSchema : registrationSchema).safeParse(form);
       const message = parsed.success ? undefined : validationErrors(parsed.error)[field];
       setErrors((prev) => ({ ...prev, [field]: message }));
     },
@@ -105,7 +107,7 @@ function RegisterPage() {
   ) : null;
   const mutation = useMutation({
     mutationFn: (input: typeof form) =>
-      ahoDataSource.auth.register({ ...input }),
+      social ? completeSocialRiderRegistration({ ...input }) : ahoDataSource.auth.register({ ...input }),
     onSuccess: async (session) => {
       await qc.cancelQueries();
       qc.clear();
@@ -173,6 +175,25 @@ function RegisterPage() {
     <AuthShell>
       <h1 className="text-2xl font-extrabold">{t("auth.register")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.registerDesc")}</p>
+      {social && (
+        <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm leading-6">
+          <p className="font-semibold">
+            {social.provider === "google"
+              ? text("دخلت بحساب Google. كمّل بيانات المندوب عشان نراجع حسابك.")
+              : text("دخلت بحساب Apple. كمّل بيانات المندوب عشان نراجع حسابك.")}
+          </p>
+          <button
+            type="button"
+            className="mt-1 text-xs font-semibold text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => {
+              cancelSocialRegistration();
+              void navigate({ to: "/login", replace: true });
+            }}
+          >
+            {text("إلغاء والرجوع لتسجيل الدخول")}
+          </button>
+        </div>
+      )}
 
       {otp && (
         <EmailOtpStep
@@ -195,6 +216,19 @@ function RegisterPage() {
           e.preventDefault();
           if (!registrationAreaFields(form.center)) {
             showErrors({ center: text("اختر منطقة العمل من المناطق المتاحة") });
+            return;
+          }
+          if (social) {
+            const parsedSocial = socialRegistrationSchema.safeParse(form);
+            if (!parsedSocial.success) {
+              showErrors(validationErrors(parsedSocial.error));
+              setSubmitError(text("راجع البيانات المحددة بالأحمر؛ تحت كل خانة هتلاقي التصحيح المطلوب."));
+              return;
+            }
+            setErrors({});
+            setSubmitError("");
+            // The provider already verified the email, so no email code is sent.
+            mutation.mutate({ ...form, ...parsedSocial.data });
             return;
           }
           const parsed = registrationSchema.safeParse(form);
@@ -223,7 +257,7 @@ function RegisterPage() {
           />
           {fieldHint("fullName")}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" hidden={Boolean(social) && !form.email}>
           <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
             id="email"
@@ -235,7 +269,8 @@ function RegisterPage() {
             placeholder="name@example.com"
             value={form.email}
             onChange={(e) => set("email")(e.target.value)}
-            required
+            readOnly={Boolean(social)}
+            required={!social}
           />
           {fieldHint("email")}
         </div>
@@ -254,7 +289,7 @@ function RegisterPage() {
           />
           {fieldHint("phone")}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" hidden={Boolean(social)}>
           <Label htmlFor="password">{t("auth.password")}</Label>
           <Input
             id="password"
@@ -267,7 +302,7 @@ function RegisterPage() {
             placeholder="••••••••"
             minLength={8}
             maxLength={128}
-            required
+            required={!social}
           />
           {fieldHint("password")}
         </div>

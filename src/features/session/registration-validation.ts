@@ -78,3 +78,5 @@ export function registrationServerErrors(error: unknown): RegistrationErrors {
   }
   return result;
 }
+/** Google/Apple sign-up: the provider already verified the email and there is no password. */
+export const socialRegistrationSchema = registrationSchema.omit({ email: true, password: true });
