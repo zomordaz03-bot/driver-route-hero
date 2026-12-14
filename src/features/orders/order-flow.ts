@@ -23,7 +23,7 @@ export const ASSIGNED_STATUSES: OrderStatus[] = DELIVERY_FLOW.slice(0, -1);
 export const TERMINAL_STATUSES: OrderStatus[] = ["delivered", "cancelled", "rejected"];
 
 /** Allowed transitions — anything not listed here is an invalid state change. */
-export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+export const TRANSITIONS = {
   pending: ["offered", "accepted", "cancelled"],
   offered: ["accepted", "rejected", "cancelled"],
   rejected: [],
@@ -34,8 +34,8 @@ export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
       const next = DELIVERY_FLOW[i + 1];
       return [status, next ? [next, "cancelled"] : []];
     }),
-  ) as Record<(typeof DELIVERY_FLOW)[number], OrderStatus[]>),
-};
+  ) as Record<string, OrderStatus[]>),
+} as unknown as Record<OrderStatus, OrderStatus[]>;
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from]?.includes(to) ?? false;

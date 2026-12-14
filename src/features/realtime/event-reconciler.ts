@@ -31,15 +31,15 @@ export type NormalizedOrderEvent = {
 };
 
 /** Monotonic lifecycle rank — higher never rolls back to lower. */
-const RANK: Record<OrderStatus, number> = {
+const RANK = {
   pending: 0,
   offered: 1,
   // In-progress ranks follow the shared delivery sequence.
-  ...(Object.fromEntries(DELIVERY_FLOW.map((status, i) => [status, i + 2])) as Record<(typeof DELIVERY_FLOW)[number], number>),
+  ...(Object.fromEntries(DELIVERY_FLOW.map((status, i) => [status, i + 2])) as Record<string, number>),
   delivered: DELIVERY_FLOW.length + 1,
   cancelled: DELIVERY_FLOW.length + 1,
   rejected: DELIVERY_FLOW.length + 1,
-};
+} as Record<OrderStatus, number>;
 const TERMINAL_RANK = DELIVERY_FLOW.length + 1;
 
 const TERMINAL: OrderStatus[] = ["delivered", "cancelled", "rejected"];

@@ -54,3 +54,6 @@
 - Keep official support links in support-contact.ts; cached or remote contact values must not override them, preventing stale numbers across screens.
 - Resolve startup through startup-destination.ts after mount without a splash or timer; saved sessions still enter home directly.
 - Maps prefer the linked public token and bounded SDK tile caching with provider expiry; server-side map APIs go through the connector gateway with the connection key, and never bulk-cache tiles or order data.
+- Withdrawal requests go only to the AHO server (/rider/withdrawals); never queue them on-device, because the admin dashboard would never see them.
+- Rider↔customer chat uses /rider/orders/:id/messages through the proxy; a missing endpoint shows "being enabled", never simulated messages.
+- Offer counts, ringtone, banner and Available Orders share useActionableOffers; transitions and realtime ranks derive from DELIVERY_FLOW; status aliases share normalizeStatusAlias.

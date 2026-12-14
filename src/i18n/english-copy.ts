@@ -558,7 +558,7 @@ export const englishCopy: Readonly<Record<string, string>> = {
   "بيانات غير صحيحة": "Invalid details",
   "انتهت صلاحية التحقق، اطلب كود جديد": "Verification expired; request a new code",
   "خدمة تغيير كلمة المرور بتتفعّل حاليًا — حاول بعد شوية": "Password reset is being enabled — try again shortly",
-  "مفيش حساب مندوب بالإيميل ده. راجع البريد الإلكتروني": "No driver account uses this email address. Check your email"
+  "مفيش حساب مندوب بالإيميل ده. راجع البريد الإلكتروني": "No driver account uses this email address. Check your email",
   "محادثة العميل": "Customer chat",
   "اتصال": "Call",
   "ابدأ المحادثة مع العميل": "Start the conversation with the customer",
