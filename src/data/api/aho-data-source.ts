@@ -325,6 +325,7 @@ export const ahoDataSource: DataSource = {
       // Email or Egyptian mobile, exactly one of them in the body (U75 contract).
       const id = parseLoginIdentifier(identifier);
       if (!id) throw new AppError(identifierError(), "validation");
+      if (password.length < 6) throw new AppError("كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل", "validation");
       const response = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/login", {
         method: "POST",
         body: JSON.stringify(loginBody(id, password, "mobile")),

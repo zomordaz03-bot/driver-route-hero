@@ -1,3 +1,4 @@
+import { normalizeResetCode } from "@/lib/password-reset";
 import { useLocalizedText } from "@/i18n/use-localized-text";
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
@@ -14,6 +15,7 @@ export function EmailOtpStep({
   onVerified,
   onBack,
   busy,
+  cooldown = 0,
 }: {
   email: string;
   purpose: OtpPurpose;
@@ -22,6 +24,7 @@ export function EmailOtpStep({
   onVerified: (proof: string) => void | Promise<void>;
   onBack: () => void;
   busy?: boolean;
+  cooldown?: number;
 }) {
   const { text, display } = useLocalizedText();
   const [code, setCode] = useState("");
@@ -42,7 +45,8 @@ export function EmailOtpStep({
     e.preventDefault();
     setError(null);
     setInfo(null);
-    const clean = code.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).trim();
+    if (pending) return;
+    const clean = normalizeResetCode(code);
     if (!/^\d{6}$/.test(clean)) return setError(text("اكتب الكود المكوّن من 6 أرقام"));
     setLoading(true);
     try {
@@ -56,11 +60,13 @@ export function EmailOtpStep({
   };
 
   const resend = async () => {
+    if (pending || cooldown) return;
     setError(null);
     setInfo(null);
     setResending(true);
     try {
       const { token: next } = await sendEmailOtp(email, purpose);
+      setCode("");
       onToken(next);
       setInfo(text("بعتنا كود جديد على بريدك"));
     } catch (err) {
@@ -70,7 +76,7 @@ export function EmailOtpStep({
     }
   };
 
-  const pending = loading || busy;
+  const pending = loading || busy || resending;
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <div className="flex justify-center">
@@ -90,7 +96,7 @@ export function EmailOtpStep({
         maxLength={6}
         placeholder="______"
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={(e) => setCode(normalizeResetCode(e.target.value))}
         className="h-14 text-center text-2xl tracking-[0.5em]"
       />
       {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
@@ -99,9 +105,9 @@ export function EmailOtpStep({
         {pending ? text("جارٍ التأكيد...") : text("تأكيد الكود")}
       </Button>
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={onBack} className="text-muted-foreground hover:underline">{text("تعديل البريد")}</button>
-        <button type="button" onClick={resend} disabled={resending} className="font-semibold text-primary hover:underline">
-          {resending ? text("جارٍ الإرسال...") : text("مجاش الكود؟ ابعت تاني")}
+        <button type="button" disabled={pending} onClick={onBack} className="text-muted-foreground hover:underline">{text("تعديل البريد")}</button>
+        <button type="button" onClick={resend} disabled={pending || cooldown > 0} className="font-semibold text-primary hover:underline">
+          {resending ? text("جارٍ الإرسال...") : text("مجاش الكود؟ ابعت تاني")}{cooldown > 0 && " (" + cooldown + ")"}
         </button>
       </div>
     </form>

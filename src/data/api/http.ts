@@ -13,7 +13,7 @@ const TOKENS_KEY = "driver.auth.tokens";
 const REAUTH_KEY = "driver.auth.reauth";
 
 export type AuthTokens = { accessToken?: string; refreshToken?: string };
-type Envelope<T> = { ok?: boolean; data?: T; message?: string; code?: string };
+type Envelope<T> = { ok?: boolean; success?: boolean; reason?: string; data?: T; message?: string; code?: string };
 
 export type ApiOptions = RequestInit & {
   /** Sends Idempotency-Key so retries never double-charge or double-transition. */
@@ -68,13 +68,13 @@ export function newIdempotencyKey(): string {
   return `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function buildHeaders(init: ApiOptions, isForm: boolean) {
+function buildHeaders(init: ApiOptions, isForm: boolean, recovery: boolean) {
   const headers = new Headers({ Accept: "application/json", "Accept-Language": savedLocale() });
   if (!isForm) headers.set("Content-Type", "application/json");
   new Headers(init.headers ?? {}).forEach((value, key) => headers.set(key, value));
 
   const token = getTokens()?.accessToken;
-  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+  if (!recovery && token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   if (init.idempotencyKey) headers.set("Idempotency-Key", init.idempotencyKey);
   if (init.reauth) {
     const reauth = getReauthToken();
@@ -178,12 +178,13 @@ export class ApiError extends AppError {
 }
 
 export async function api<T = unknown>(path: string, init: ApiOptions = {}): Promise<T> {
+  const recovery = path === "/auth/forgot-password" || path === "/auth/reset-password";
   const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
   const run = () =>
     fetch(`${BASE_URL}${path}`, {
       ...init,
-      credentials: "include",
-      headers: buildHeaders(init, isForm),
+      credentials: recovery ? "omit" : "include",
+      headers: buildHeaders(init, isForm, recovery),
     });
 
   let res: Response;
@@ -193,7 +194,7 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
     throw new AppError("تعذّر الاتصال بالخادم، تحقّق من الإنترنت", "network");
   }
 
-  if (res.status === 401 && !path.startsWith("/auth/refresh")) {
+  if (res.status === 401 && !recovery && path !== "/auth/login" && !path.startsWith("/auth/refresh")) {
     if (await refresh()) res = await run();
   }
 
@@ -204,9 +205,11 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
     /* empty body */
   }
 
-  if (!res.ok) {
-    const nested = (body as { error?: { code?: string; message?: string } } | null)?.error;
-    const code = body?.code ?? nested?.code ?? null;
+  const invalidRecovery = recovery && res.status !== 204 &&
+    (!body || typeof body !== "object" || Array.isArray(body) || !Object.keys(body).length);
+  if (!res.ok || invalidRecovery || (path.startsWith("/auth/") && (body?.ok === false || body?.success === false))) {
+    const nested = (body as { error?: { code?: string; reason?: string; message?: string } } | null)?.error;
+    const code = (recovery ? body?.reason ?? nested?.reason : undefined) ?? body?.code ?? nested?.code ?? null;
     // An expired access token is not a revoked refresh token. Retain the
     // session for a later renewal if the network or auth service is unavailable.
     if (code === "REAUTH_REQUIRED") clearReauthToken();

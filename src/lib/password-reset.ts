@@ -1,3 +1,4 @@
+import { toLatinDigits } from "./login-identifier";
 /**
  * "Forgot password" by email or Egyptian mobile, shared by the mobile app and
  * the website (copied from aho-2026-daqa shared/password-reset.ts; keep identical).
@@ -69,4 +70,12 @@ export function resetErrorText(target: ResetTarget | null, status: number, reaso
   }
   if (status === 429) return "محاولات كتير. استنى شوية وجرّب تاني.";
   return serverMessage || "تعذر إكمال الطلب. حاول مرة أخرى.";
+}
+
+export function normalizeResetCode(value: string) {
+  return toLatinDigits(value).replace(/\D/g, "").slice(0, 6);
+}
+
+export function resetDelay(seconds?: number) {
+  return typeof seconds === "number" && Number.isFinite(seconds) ? Math.max(60, Math.ceil(seconds)) : 60;
 }
