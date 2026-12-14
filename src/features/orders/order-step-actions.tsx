@@ -249,7 +249,7 @@ export function OrderStepActions({
 
       <Button className="h-12 w-full text-base" disabled={busy || (step.next === "picked_up" && needsPicking && !allPicked)} onClick={onPrimary}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
-        {step.next === "picked_up" && order.storeKind === "mart" ? (ar ? "تم تجهيز وتعبئة الشحنة" : "Picking and packing complete") : step.next === "picked_up" && order.storeKind === "kiosk" ? (ar ? "تم الشراء والاستلام" : "Purchase and pickup complete") : t(step.labelKey as TranslationKey)}
+        {step.next === "picked_up" && (order.storeKind === "mart" || order.storeKind === "kiosk") ? (ar ? "تم الشراء والاستلام" : "Purchase and pickup complete") : t(step.labelKey as TranslationKey)}
       </Button>
 
 

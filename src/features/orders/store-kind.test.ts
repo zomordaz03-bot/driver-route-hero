@@ -9,10 +9,12 @@ describe("store kind", () => {
   it("falls back to the exact store name", () => {
     expect(resolveStoreKind({ name: "AHO كشك" })).toBe("kiosk");
     expect(resolveStoreKind({ name: "AHO Mart" })).toBe("mart");
+    expect(resolveStoreKind({ name: "اهوه كشك" })).toBe("kiosk");
+    expect(resolveStoreKind({ name: "اهوه مارت" })).toBe("mart");
     expect(resolveStoreKind({ name: "صيدلية الشفاء" })).toBe("standard");
   });
-  it("kiosk has no fixed pickup, mart does", () => {
-    expect(hasFixedPickup({ storeKind: "kiosk" })).toBe(false);
+  it("kiosk and mart both have a fixed hypermarket pickup", () => {
+    expect(hasFixedPickup({ storeKind: "kiosk" })).toBe(true);
     expect(hasFixedPickup({ storeKind: "mart" })).toBe(true);
     expect(hasFixedPickup({})).toBe(true);
   });
