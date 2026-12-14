@@ -33,9 +33,10 @@ export async function computeAuthenticatedRoute(request: Request, input: unknown
     return { available: false, reason: "unauthorized" };
   }
 
-  const mapbox = await computeMapboxRoute(waypoints);
-  if (mapbox.available) return mapbox;
-  return computeGoogleRoute(waypoints);
+  // Google is the primary provider; Mapbox stays as the fallback.
+  const google = await computeGoogleRoute(waypoints);
+  if (google.available) return google;
+  return computeMapboxRoute(waypoints);
 }
 
 /** Decodes a Google encoded polyline into lat/lng points. */
@@ -83,7 +84,8 @@ function waypoint(point: GeoPoint) {
  * GOOGLE_ROUTES_API_KEY secret. Returns `available: false` when neither exists.
  */
 export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
-  const gatewayKey = process.env["GOOGLE_MAPS_API_KEY"];
+  // Prefer the owner's own Google connection, then the managed one.
+  const gatewayKey = process.env["GOOGLE_MAPS_API_KEY_1"] ?? process.env["GOOGLE_MAPS_API_KEY"];
   const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
   const directKey = process.env["GOOGLE_ROUTES_API_KEY"] ?? process.env["GOOGLE_MAPS_SERVER_KEY"];
 
