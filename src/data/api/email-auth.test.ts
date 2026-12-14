@@ -8,10 +8,21 @@ beforeEach(() => { vi.clearAllMocks(); });
 
 it("logs the real review account in using normalized email and mobile bearer tokens", async () => {
   transport.api.mockResolvedValue({ user: { id: "review-driver", role: "rider" }, tokens: { accessToken: "live-access", refreshToken: "live-refresh" } });
-  const session = await ahoDataSource.auth.login({ email: " Driver-Review@aho-eg.com ", password: "test-only-password" });
+  const session = await ahoDataSource.auth.login({ identifier: " Driver-Review@aho-eg.com ", password: "test-only-password" });
   expect(transport.api).toHaveBeenCalledWith("/auth/login", expect.objectContaining({ body: JSON.stringify({ email: "driver-review@aho-eg.com", password: "test-only-password", client: "mobile" }) }));
   expect(session.token).toBe("live-access");
   expect(transport.setTokens).toHaveBeenCalledWith(expect.objectContaining({ accessToken: "live-access", refreshToken: "live-refresh" }));
+});
+
+it("logs in with an Egyptian mobile number in any common format", async () => {
+  transport.api.mockResolvedValue({ user: { id: "phone-driver", role: "rider" }, tokens: { accessToken: "phone-access" } });
+  await ahoDataSource.auth.login({ identifier: "+20 101 234 5678", password: "test-only-password" });
+  expect(transport.api).toHaveBeenCalledWith("/auth/login", expect.objectContaining({ body: JSON.stringify({ phone: "01012345678", password: "test-only-password", client: "mobile" }) }));
+});
+
+it("rejects an identifier that is neither an email nor an Egyptian mobile", async () => {
+  await expect(ahoDataSource.auth.login({ identifier: "12345", password: "test-only-password" })).rejects.toThrow();
+  expect(transport.api).not.toHaveBeenCalled();
 });
 
 it("replaces base customer tokens with the upgraded rider tokens", async () => {

@@ -1,3 +1,4 @@
+import { identifierError, loginBody, parseLoginIdentifier } from "@/lib/login-identifier";
 import { mapShiftFinance } from "@/features/wallet/shift-finance";
 import { AppError } from "./client";
 import { orderIsDeliverable } from "../delivery-coverage";
@@ -269,11 +270,14 @@ async function registerRider(
 
 export const ahoDataSource: DataSource = {
   auth: {
-    async login({ email, password }) {
+    async login({ identifier, password }) {
       // Mobile bearer flow, including the real Google Play review account.
+      // Email or Egyptian mobile, exactly one of them in the body (U75 contract).
+      const id = parseLoginIdentifier(identifier);
+      if (!id) throw new AppError(identifierError(), "validation");
       const response = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password, client: "mobile" }),
+        body: JSON.stringify(loginBody(id, password, "mobile")),
       });
       const tokens = { ...response, ...response.tokens };
       setTokens(tokens);
@@ -285,7 +289,7 @@ export const ahoDataSource: DataSource = {
         clearTokens();
         if (role === "customer") throw new IncompleteRiderError();
         throw new AppError(
-          `هذا البريد مسجّل كحساب ${role} وليس مندوبًا. اطلب من إدارة أهو تحويل الحساب لحساب مندوب.`,
+          `هذا الحساب مسجّل كحساب ${role} وليس مندوبًا. اطلب من إدارة أهو تحويل الحساب لحساب مندوب.`,
           "auth",
         );
       }

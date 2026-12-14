@@ -105,8 +105,8 @@ function paginate<T>(items: T[], cursor = 0): Page<T> {
 
 export const mockDataSource: DataSource = {
   auth: {
-    async login({ email, password }) {
-      if (!email || password.length < 4) throw new AppError("بيانات الدخول غير صحيحة", "validation");
+    async login({ identifier, password }) {
+      if (!identifier || password.length < 4) throw new AppError("بيانات الدخول غير صحيحة", "validation");
       const driver = db().driver;
       return delay<Session>({ token: `mock.${driver.id}.token`, driver });
     },

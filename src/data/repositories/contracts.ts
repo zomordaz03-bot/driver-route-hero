@@ -19,7 +19,8 @@ import type {
  * implementation will replace it without touching any UI code.
  */
 export interface AuthRepository {
-  login(input: { email: string; password: string }): Promise<Session>;
+  /** `identifier` is an email or an Egyptian mobile number (same contract as the customer app). */
+  login(input: { identifier: string; password: string }): Promise<Session>;
   register(input: {
     fullName: string;
     email: string;

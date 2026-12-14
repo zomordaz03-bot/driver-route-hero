@@ -45,7 +45,7 @@ function LoginPage() {
   const mutation = useMutation({
     mutationFn: async () => {
       // Every account, including Google Play review, authenticates on the live service.
-      const session = await ahoDataSource.auth.login({ email: email.trim().toLowerCase(), password });
+      const session = await ahoDataSource.auth.login({ identifier: email, password });
       localStore.remove("driver.useMockData");
       return session;
     },
@@ -101,18 +101,19 @@ function LoginPage() {
           <div className="space-y-1.5">
             <Label htmlFor="email" className="flex items-center gap-1.5">
               <Mail className="size-3.5 text-primary" aria-hidden="true" />
-              {t("auth.email")}
+              {t("auth.emailOrPhone")}
             </Label>
             <Input
               id="email"
-              type="email"
+              type="text"
               inputMode="email"
-              autoComplete="email"
+              autoComplete="username"
+              autoCapitalize="none"
               dir="ltr"
               className="auth-tech-input h-12"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
+              placeholder="name@example.com / 01xxxxxxxxx"
               required
             />
           </div>
