@@ -14,6 +14,7 @@ beforeEach(() => {
   vi.stubEnv("MAPBOX_API_KEY", "");
   vi.stubEnv("LOVABLE_API_KEY", "");
   vi.stubEnv("GOOGLE_ROUTES_API_KEY", "test-google-key");
+  vi.stubEnv("GOOGLE_API_KEY", "");
   vi.stubEnv("GOOGLE_MAPS_API_KEY", "");
   vi.stubEnv("GOOGLE_MAPS_API_KEY_1", "");
   vi.stubEnv("GOOGLE_MAPS_SERVER_KEY", "");
@@ -21,6 +22,17 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("paid route authorization", () => {
+  it("uses the explicitly configured GOOGLE_API_KEY after verifying the rider", async () => {
+    vi.stubEnv("GOOGLE_API_KEY", "test-explicit-google-key");
+    vi.stubEnv("GOOGLE_ROUTES_API_KEY", "");
+    calls.mockResolvedValueOnce(Response.json({ id: "rider" }));
+    calls.mockResolvedValueOnce(Response.json({ routes: [{ distanceMeters: 2000, duration: "240s", polyline: { encodedPolyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" } }] }));
+    const result = await computeAuthenticatedRoute(request({ authorization: bearer }), input);
+    expect(result).toMatchObject({ available: true, distanceKm: 2, durationMinutes: 4 });
+    expect(calls).toHaveBeenCalledTimes(2);
+    expect(String(calls.mock.calls[1]?.[0])).toContain("key=test-explicit-google-key");
+  });
+
   it("denies anonymous and malformed bearer requests without any outbound call", async () => {
     for (const headers of [{}, { authorization: "Bearer fake" }]) {
       expect(await computeAuthenticatedRoute(request(headers), input)).toEqual({ available: false, reason: "unauthorized" });

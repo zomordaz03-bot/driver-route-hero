@@ -81,13 +81,13 @@ function waypoint(point: GeoPoint) {
 /**
  * Calls Google Routes either through the connector gateway
  * (when the Google Maps connector is linked) or with a plain
- * GOOGLE_ROUTES_API_KEY secret. Returns `available: false` when neither exists.
+ * GOOGLE_API_KEY secret. Returns `available: false` when neither exists.
  */
 export async function computeGoogleRoute(waypoints: GeoPoint[]): Promise<ServerRouteResult> {
   // Prefer the owner's own Google connection, then the managed one.
   const gatewayKey = process.env["GOOGLE_MAPS_API_KEY_1"] || process.env["GOOGLE_MAPS_API_KEY"];
   const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
-  const directKey = process.env["GOOGLE_ROUTES_API_KEY"] ?? process.env["GOOGLE_MAPS_SERVER_KEY"];
+  const directKey = process.env["GOOGLE_API_KEY"] || process.env["GOOGLE_ROUTES_API_KEY"] || process.env["GOOGLE_MAPS_SERVER_KEY"];
 
   const useGateway = Boolean(gatewayKey && gatewayAuthKey);
   if (!useGateway && !directKey) return { available: false, reason: "no_key" };
