@@ -3,10 +3,12 @@ import { NO_LIQUIDITY_REASON, pickingComplete, requiredPurchaseCash } from "./pu
 import { mapPurchaseFunding, mapShiftFinance } from "@/features/wallet/shift-finance";
 import { validLiveCapture } from "./live-proof-capture";
 
-it("shows only the confirmed kiosk purchase amount, not customer total or delivery", () => {
+it("shows only the confirmed kiosk or mart purchase amount, not customer total or delivery", () => {
   expect(requiredPurchaseCash({ storeKind: "kiosk", purchaseFunding: { requiredAmount: 100, operationsAdvanced: 0, personalPaid: 0 } })).toBe(100);
+  expect(requiredPurchaseCash({ storeKind: "mart", purchaseFunding: { requiredAmount: 80, operationsAdvanced: 0, personalPaid: 0 } })).toBe(80);
   expect(requiredPurchaseCash({ storeKind: "kiosk" })).toBeNull();
   expect(requiredPurchaseCash({ storeKind: "mart" })).toBeNull();
+  expect(requiredPurchaseCash({ storeKind: "standard", purchaseFunding: { requiredAmount: 80, operationsAdvanced: 0, personalPaid: 0 } })).toBeNull();
 });
 it("uses a dedicated no-liquidity decline reason", () => { expect(NO_LIQUIDITY_REASON).toBe("insufficient_purchase_funds"); });
 it("requires every Mart item to be picked", () => {

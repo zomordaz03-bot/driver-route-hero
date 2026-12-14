@@ -16,13 +16,13 @@ export function KioskFundingNotice({ order, onNoFunds, busy }: {
   const { locale, formatMoney } = useI18n();
   const { driver } = useSession();
   const wallet = readPayoutWallet(driver?.id);
-  if (order.storeKind !== "kiosk") return null;
+  if (order.storeKind !== "kiosk" && order.storeKind !== "mart") return null;
   const ar = locale === "ar";
   const amount = requiredPurchaseCash(order);
   return <section className="space-y-2 border-s-4 border-warning bg-warning/10 p-3 text-sm">
     <p className="flex items-start gap-2 font-bold"><Banknote className="mt-0.5 size-4 shrink-0" />
       {amount === null
-        ? (ar ? "طلب الكشك يحتاج سيولة للشراء؛ قيمة الشراء لم يؤكدها التشغيل بعد." : "Kiosk purchase funds required; operations has not confirmed the amount yet.")
+        ? (ar ? "الطلب ده يحتاج سيولة للشراء من الهايبر؛ قيمة الشراء لم يؤكدها التشغيل بعد." : "Purchase funds required for the hypermarket; operations has not confirmed the amount yet.")
         : (ar ? `مطلوب سيولة نقدية للشراء: ${formatMoney(amount)} من أموالك الخاصة` : `Purchase cash required: ${formatMoney(amount)} from your own funds`)}
     </p>
     <p className="text-xs text-muted-foreground">{ar ? "مش معاك سيولة؟ اتصل بفريق التشغيل واطلب تحويل ثمن الطلب؛ التحويل يتسجل بعد تأكيده ويتحسب في آخر الشيفت." : "Short of cash? Call operations to request purchase funds. Only confirmed transfers count in your shift settlement."}</p>

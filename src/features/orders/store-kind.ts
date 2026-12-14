@@ -1,14 +1,15 @@
 import type { Order } from "@/data/types";
 
 /**
- * AHO-owned delivery-only stores.
- * - kiosk: no fixed branch; the rider buys from any kiosk on the way to the customer.
- * - mart:  AHO micro-warehouse with a fixed location; the rider picks up there.
+ * AHO-owned delivery-only stores (owner decision, 14 Dec 2026).
+ * AHO Kiosk and AHO Mart are two separate stores in each zone, and both send
+ * the rider to the same fixed hypermarket location (the store's location on
+ * the server), where the rider buys the order. AHO keeps no warehouse or stock.
  */
 export type StoreKind = "standard" | "kiosk" | "mart";
 
-const KIOSK_NAMES = ["aho كشك", "أهو كشك", "اهو كشك", "aho kiosk"];
-const MART_NAMES = ["aho mart", "aho مارت", "أهو مارت", "اهو مارت"];
+const KIOSK_NAMES = ["aho كشك", "أهو كشك", "اهو كشك", "أهوه كشك", "اهوه كشك", "aho kiosk"];
+const MART_NAMES = ["aho mart", "aho مارت", "أهو مارت", "اهو مارت", "أهوه مارت", "اهوه مارت"];
 
 function norm(value: unknown): string {
   return typeof value === "string" ? value.trim().toLowerCase().replace(/\s+/g, " ") : "";
@@ -29,7 +30,7 @@ export function storeKindOf(order: Pick<Order, "storeKind">): StoreKind {
   return order.storeKind ?? "standard";
 }
 
-/** Kiosk orders have no fixed pickup point, so no store navigation or proximity check. */
-export function hasFixedPickup(order: Pick<Order, "storeKind">): boolean {
-  return storeKindOf(order) !== "kiosk";
+/** Every store, Kiosk and Mart included, has a fixed pickup point on the server. */
+export function hasFixedPickup(_order: Pick<Order, "storeKind">): boolean {
+  return true;
 }
