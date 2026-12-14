@@ -70,6 +70,7 @@ export function wipeLocalData() {
   clearOrderProofs();
   for (const key of [
     "driver.profile",
+    "driver.socialRegistration",
     "driver.profileOverrides",
     "driver.notificationCenter",
     "driver.earningsLedger",

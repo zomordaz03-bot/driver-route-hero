@@ -3,6 +3,8 @@ package com.aho.driver;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.PluginHandle;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
 import android.net.Uri;
 import android.os.Bundle;
 import android.content.Intent;
@@ -31,6 +33,31 @@ public class MainActivity extends BridgeActivity {
             wv.addJavascriptInterface(new AhoNativeBridge(), "AhoNative");
             bridge.setWebViewClient(new AhoWebViewClient(bridge));
         }
+    }
+
+    /**
+     * Sign in with Apple on Android returns through /api/auth/apple/callback as
+     * aho-driver://apple-login?... — hand it to the sign-in plugin only, so the
+     * one-time tokens never reach the in-app deep-link router.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        if (isAppleLoginCallback(intent)) {
+            setIntent(intent);
+            Bridge bridge = getBridge();
+            PluginHandle handle = bridge != null ? bridge.getPlugin("SocialLogin") : null;
+            if (handle != null && handle.getInstance() instanceof SocialLoginPlugin) {
+                ((SocialLoginPlugin) handle.getInstance()).handleAppleLoginIntent(intent);
+            }
+            return;
+        }
+        super.onNewIntent(intent);
+    }
+
+    private static boolean isAppleLoginCallback(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        Uri data = intent.getData();
+        return data != null && "aho-driver".equals(data.getScheme()) && "apple-login".equals(data.getHost());
     }
 
     /** Our own pages never open an external browser; offline shows a branded local screen. */

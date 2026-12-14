@@ -51,6 +51,7 @@ import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
 import { Route as ApiRealtimeOrdersRouteImport } from './routes/api/realtime.orders'
 import { Route as AuthenticatedAdminVerificationRiderIdRouteImport } from './routes/_authenticated/admin.verification_.$riderId'
 import { Route as AuthenticatedOrdersOrderIdChatRouteImport } from './routes/_authenticated/orders.$orderId_.chat'
+import { Route as ApiAuthAppleCallbackRouteImport } from './routes/api/auth.apple.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -276,6 +277,11 @@ const AuthenticatedOrdersOrderIdChatRoute =
     path: '/orders/$orderId/chat',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiAuthAppleCallbackRoute = ApiAuthAppleCallbackRouteImport.update({
+  id: '/api/auth/apple/callback',
+  path: '/api/auth/apple/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/wallet/': typeof AuthenticatedWalletIndexRoute
   '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
   '/orders/$orderId/chat': typeof AuthenticatedOrdersOrderIdChatRoute
+  '/api/auth/apple/callback': typeof ApiAuthAppleCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -362,6 +369,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof AuthenticatedWalletIndexRoute
   '/admin/verification/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
   '/orders/$orderId/chat': typeof AuthenticatedOrdersOrderIdChatRoute
+  '/api/auth/apple/callback': typeof ApiAuthAppleCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -407,6 +415,7 @@ export interface FileRoutesById {
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
   '/_authenticated/admin/verification_/$riderId': typeof AuthenticatedAdminVerificationRiderIdRoute
   '/_authenticated/orders/$orderId_/chat': typeof AuthenticatedOrdersOrderIdChatRoute
+  '/api/auth/apple/callback': typeof ApiAuthAppleCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -452,6 +461,7 @@ export interface FileRouteTypes {
     | '/wallet/'
     | '/admin/verification/$riderId'
     | '/orders/$orderId/chat'
+    | '/api/auth/apple/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/verification/$riderId'
     | '/orders/$orderId/chat'
+    | '/api/auth/apple/callback'
   id:
     | '__root__'
     | '/'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wallet/'
     | '/_authenticated/admin/verification_/$riderId'
     | '/_authenticated/orders/$orderId_/chat'
+    | '/api/auth/apple/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -557,6 +569,7 @@ export interface RootRouteChildren {
   ApiAuthResetPasswordRoute: typeof ApiAuthResetPasswordRoute
   ApiProxySplatRoute: typeof ApiProxySplatRoute
   ApiRealtimeOrdersRoute: typeof ApiRealtimeOrdersRoute
+  ApiAuthAppleCallbackRoute: typeof ApiAuthAppleCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -855,6 +868,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/auth/apple/callback': {
+      id: '/api/auth/apple/callback'
+      path: '/api/auth/apple/callback'
+      fullPath: '/api/auth/apple/callback'
+      preLoaderRoute: typeof ApiAuthAppleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -938,6 +958,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthResetPasswordRoute: ApiAuthResetPasswordRoute,
   ApiProxySplatRoute: ApiProxySplatRoute,
   ApiRealtimeOrdersRoute: ApiRealtimeOrdersRoute,
+  ApiAuthAppleCallbackRoute: ApiAuthAppleCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -25,6 +25,16 @@ const config: CapacitorConfig = {
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },
+    // Native Google / Apple sign-in (src/features/session/social-login.ts); other providers are not bundled.
+    SocialLogin: {
+      providers: {
+        google: true,
+        apple: true,
+        facebook: false,
+        twitter: false,
+      },
+      logLevel: 1,
+    },
     SplashScreen: {
       launchAutoHide: true,
       backgroundColor: "#FFFFFF",

@@ -56,3 +56,4 @@
 - Maps prefer the linked public token and bounded SDK tile caching with provider expiry; server-side map APIs go through the connector gateway with the connection key, and never bulk-cache tiles or order data.
 - Withdrawals and order chat are server-only (no on-device queue or fake messages) so the dashboard sees them.
 - Offers use useActionableOffers; steps from DELIVERY_FLOW, aliases from normalizeStatusAlias.
+- Google/Apple sign-in is native-only (@capgo/capacitor-social-login) and posts the provider proof to /auth/oauth/:provider with app "driver"; needsRiderRegistration continues on /register without password or email code, and the Apple Android hand-off (aho-driver://apple-login) is consumed by the plugin, never routed (docs/SOCIAL-SIGNIN.md).

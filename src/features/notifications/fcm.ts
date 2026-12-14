@@ -1,5 +1,6 @@
 import { api } from "@/data/api/http";
 import { pushDeepLink } from "./deep-link-bus";
+import { isAppleCallbackLink } from "@/features/session/social-auth";
 import { savedLocale } from "@/i18n/locale-policy";
 
 /**
@@ -154,6 +155,8 @@ export function listenForNativePushToken(): () => void {
       try {
         const { App } = await import("@capacitor/app");
         const handle = await App.addListener("appUrlOpen", ({ url }) => {
+          // The Apple sign-in hand-off carries one-time tokens for the native plugin, never a route.
+          if (isAppleCallbackLink(url)) return;
           if (url.startsWith("http")) {
             pushDeepLink(url);
             return;

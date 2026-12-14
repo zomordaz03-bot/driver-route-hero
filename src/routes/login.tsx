@@ -16,6 +16,8 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { ahoDataSource, IncompleteRiderError } from "@/data/api/aho-data-source";
 import { ApiError } from "@/data/api/http";
 import { localStore } from "@/lib/storage";
+import { SocialLoginButtons } from "@/features/session/social-login-buttons";
+import type { Session } from "@/data/types";
 
 
 export const Route = createFileRoute("/login")({
@@ -42,6 +44,14 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  const openApp = (session: Session) => {
+    queryClient.clear();
+    signIn(session);
+    toast.success(text("تم تسجيل الدخول بنجاح"));
+    // Pending admin review never blocks the app; orders stay locked until activation.
+    navigate({ to: "/home", replace: true });
+  };
+
   const mutation = useMutation({
     mutationFn: async () => {
       // Every account, including Google Play review, authenticates on the live service.
@@ -49,13 +59,7 @@ function LoginPage() {
       localStore.remove("driver.useMockData");
       return session;
     },
-    onSuccess: (session) => {
-      queryClient.clear();
-      signIn(session);
-      toast.success(text("تم تسجيل الدخول بنجاح"));
-      // Pending admin review never blocks the app; orders stay locked until activation.
-      navigate({ to: "/home", replace: true });
-    },
+    onSuccess: (session) => openApp(session),
     onError: (error) => {
       if (error instanceof ApiError && error.serverCode === "PASSWORD_NOT_SET") {
         toast.info(text("حسابك لسه ملوش كلمة مرور. استخدم نسيت كلمة المرور لتعيين كلمة جديدة."));
@@ -143,6 +147,18 @@ function LoginPage() {
             {mutation.isPending ? null : <ArrowLeft className="size-4" aria-hidden="true" />}
           </Button>
         </form>
+        <SocialLoginButtons
+          disabled={mutation.isPending}
+          onResult={(result) => {
+            if (result.kind === "session") {
+              openApp(result.session);
+              return;
+            }
+            // New Google/Apple account: finish the driver details on the sign-up screen.
+            toast.info(text("كمّل بيانات المندوب عشان نفعّل حسابك"), { duration: 8_000 });
+            navigate({ to: "/register", replace: true });
+          }}
+        />
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
           {text("اتصال مشفّر ومحمي بالكامل")}</p>
