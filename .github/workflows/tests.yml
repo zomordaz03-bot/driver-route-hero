@@ -1,0 +1,67 @@
+name: Tests
+
+# Runs the unit tests, a production build and a TypeScript check on every pull
+# request and every push to main. No secrets, signing, uploads or deploys here.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Run tests
+        run: bunx vitest run
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Production build
+        run: bun run build
+
+  typecheck:
+    name: TypeScript (report only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Existing TypeScript errors are reported here without blocking merges until they are fixed.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bunx tsc --noEmit
