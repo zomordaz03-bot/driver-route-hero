@@ -1,5 +1,5 @@
 /**
- * Native Google / Apple sign-in for the driver app (Capacitor shells only).
+ * Google / Apple sign-in for Capacitor shells and browser provider SDKs.
  *
  * Uses @capgo/capacitor-social-login: Google's own account picker (Credential
  * Manager on Android, GoogleSignIn on iPhone) and Apple's system sheet on iPhone.

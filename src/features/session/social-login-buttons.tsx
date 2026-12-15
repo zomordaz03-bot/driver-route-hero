@@ -43,7 +43,7 @@ function AppleMark() {
 
 /**
  * Shared Google / Apple controls for login and registration on every screen size.
- * Unsupported browsers/shells explain the requirement rather than sending fake proofs.
+ * Browsers use official provider SDKs; older native shells explain the update requirement.
  */
 export function SocialLoginButtons({
   disabled,
@@ -117,7 +117,7 @@ export function SocialLoginButtons({
         {text("أو")}
         <span className="h-px flex-1 bg-border" />
       </div>
-      {web && <div ref={googleHost} className={busy ? "pointer-events-none flex justify-center opacity-60" : "flex justify-center"} aria-label={text("المتابعة باستخدام Google")} />}
+      {web && <div ref={googleHost} inert={Boolean(busy)} className={busy ? "pointer-events-none flex justify-center opacity-60" : "flex justify-center"} aria-label={text("المتابعة باستخدام Google")} />}
       {(!web || !googleReady) && <Button
           type="button"
           variant="outline"

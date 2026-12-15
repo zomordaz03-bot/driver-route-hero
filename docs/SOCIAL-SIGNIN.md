@@ -29,12 +29,12 @@
 
 الباك إند يتحقق من Google بـ `aud` = Web client ID (التطبيق بيطلب نفس الـ audience على iPhone عن طريق `iOSServerClientId`)، ومن Apple بـ `aud` = `com.aho.driver` على iPhone أو `com.aho.driver.service` على Android.
 
-## الإعداد native
 ## إعداد المتصفح
 - Google Web Client: أضف `https://server-driver.aho-server.online` إلى Authorized JavaScript origins. للاختبار المحلي أضف `http://localhost:8080`؛ وللمعاينة المباشرة أضف أصل المعاينة الثابت فقط لو Google يقبله. داخل إطار محرر Lovable قد تمنع سياسة المتصفح الدخول؛ اختبر في تبويب مستقل على الدومين المنشور.
 - Apple Services ID: الدومين `server-driver.aho-server.online` وReturn URL الحالية `https://server-driver.aho-server.online/api/auth/apple/callback`. تدفق المتصفح يستخدم `usePopup: true` ويستقبل النتيجة من SDK في الذاكرة، ولا يستدعي تحويل Android إلى `aho-driver://`.
 - `social-web.ts` يحمل SDK من المصادر الرسمية فقط، ويتحقق من تطابق Apple state ويرسل nonce الخام لـ AHO. لا تحفظ إثباتات Google/Apple في localStorage، ولا تدخل الحساب من بيانات مزود الهوية وحدها.
 - يلزم AHO قبول Google Web audience وApple Services ID كما سبق؛ ظهور الزر واختبارات الاستجابات المعزولة ليست إثباتًا لقبول إعدادات المزود أو حساب حقيقي.
+- فحص المتصفح المحلي: أدوات Apple الرسمية وزر Google تم تحميلهما، لكن Google أعاد `The given origin is not allowed for the given client ID` على localhost. لم يتم إرسال موافقة حساب حقيقي، ولا يمكن اعتبار إعدادات الدومين المنشور مؤكدة من هذه التجربة.
 
 ## الإعداد native
 - Android: `MainActivity.onNewIntent` يسلّم `aho-driver://apple-login` للـ plugin بس (مش لراوتر الروابط). الـ SHA-1 في Google Cloud لازم يكون بصمة **App signing key** من Play Console (وبصمة مفتاح الرفع لو بتجرب APK موقّع محليًا).

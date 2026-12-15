@@ -40,8 +40,8 @@ export function googleIosUrlScheme(iosClientId: unknown): string | null {
 }
 
 /**
- * Which buttons to show. Only the native shells carry the sign-in SDKs, and an
- * older store build that lacks the plugin must keep the email form only.
+ * Browsers use official provider SDKs; native shells require the sign-in plugin.
+ * An older store build lacking the plugin keeps email authentication available.
  * Apple on Android goes through Apple's web sheet with the Services ID.
  */
 export function availableProviders(platform: string, pluginAvailable: boolean): SocialProvider[] {
