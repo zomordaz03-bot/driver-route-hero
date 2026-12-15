@@ -1,7 +1,7 @@
 // Stateless email OTP (server-only). The code hash + expiry are signed with
 // OTP_SECRET into a token the client returns on verify, so no database is needed.
 export const OTP_TTL_MINUTES = 10;
-export const REVIEW_EMAIL = "driver-review@aho-eg.com";
+export { REVIEW_EMAIL } from "@/lib/review-email";
 export type OtpPurpose = "register" | "reset";
 
 const enc = new TextEncoder();

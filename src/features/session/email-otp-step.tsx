@@ -1,45 +1,27 @@
 import { normalizeResetCode } from "@/lib/password-reset";
 import { useLocalizedText } from "@/i18n/use-localized-text";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { sendEmailOtp, takeAutofillCode, verifyEmailOtp, type OtpPurpose } from "./email-otp";
+import { requestRegistrationCode } from "./email-otp";
 
-/** Code entry for an OTP that was already sent; calls onVerified with the server proof. */
+/** Registration checks the code on the same request that creates the account. */
 export function EmailOtpStep({
-  email,
-  purpose,
-  token,
-  onToken,
-  onVerified,
-  onBack,
-  busy,
-  cooldown = 0,
+  email, onCode, onResent, onBack, busy, cooldown,
 }: {
   email: string;
-  purpose: OtpPurpose;
-  token: string;
-  onToken: (token: string) => void;
-  onVerified: (proof: string) => void | Promise<void>;
+  onCode: (code: string) => void;
+  onResent: (seconds?: number) => void;
   onBack: () => void;
-  busy?: boolean;
-  cooldown?: number;
+  busy: boolean;
+  cooldown: number;
 }) {
   const { text, display } = useLocalizedText();
   const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-
-  useEffect(() => {
-    const auto = takeAutofillCode(email, purpose);
-    if (auto) {
-      setCode(auto);
-      setInfo(text("تم إدخال كود التحقق تلقائيًا"));
-    }
-  }, [email, purpose, token]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,15 +30,7 @@ export function EmailOtpStep({
     if (pending) return;
     const clean = normalizeResetCode(code);
     if (!/^\d{6}$/.test(clean)) return setError(text("اكتب الكود المكوّن من 6 أرقام"));
-    setLoading(true);
-    try {
-      const { proof } = await verifyEmailOtp(email, purpose, clean, token);
-      await onVerified(proof);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : text("الكود غير صحيح"));
-    } finally {
-      setLoading(false);
-    }
+    onCode(clean);
   };
 
   const resend = async () => {
@@ -65,9 +39,9 @@ export function EmailOtpStep({
     setInfo(null);
     setResending(true);
     try {
-      const { token: next } = await sendEmailOtp(email, purpose);
+      const receipt = await requestRegistrationCode(email);
       setCode("");
-      onToken(next);
+      onResent(receipt?.resendAfterSeconds);
       setInfo(text("بعتنا كود جديد على بريدك"));
     } catch (err) {
       setError(err instanceof Error ? err.message : text("تعذر إرسال الكود"));
@@ -76,7 +50,7 @@ export function EmailOtpStep({
     }
   };
 
-  const pending = loading || busy || resending;
+  const pending = busy || resending;
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <div className="flex justify-center">

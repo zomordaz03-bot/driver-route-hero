@@ -350,16 +350,15 @@ export const ahoDataSource: DataSource = {
       return { token, driver: mapDriver(user, getAvailability()) };
     },
     async register(input) {
-      // Live contract (verified 2026-10-22): two steps.
-      // 1) /auth/register (strict: name, email, phone, password) creates the base account.
-      // 2) /rider/register (bearer) upgrades it with city/zone/nationalId/vehicle.
+      // The base account and the code are verified together by the customer API.
+      if (!/^\d{6}$/.test(input.code)) throw new AppError("اكتب الكود المكوّن من 6 أرقام", "validation");
       const phone = normalizeDigits(input.phone).replace(/[\s()-]/g, "");
       const email = input.email.trim().toLowerCase();
       let base: AuthTokens & { user?: RawUser; tokens?: AuthTokens };
       try {
         base = await api<AuthTokens & { user?: RawUser; tokens?: AuthTokens }>("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ name: input.fullName.trim(), email, phone, password: input.password, client: "mobile" }),
+          body: JSON.stringify({ name: input.fullName.trim(), email, phone, password: input.password, code: input.code, client: "mobile" }),
           idempotencyKey: newIdempotencyKey(),
         });
       } catch (error) {
@@ -374,9 +373,11 @@ export const ahoDataSource: DataSource = {
           throw error;
         }
         const role = typeof base.user?.role === "string" ? base.user.role.toLowerCase() : "";
-        if (role && role !== "customer") throw error;
+        if (role !== "customer") throw error;
       }
-      setTokens(base.tokens ?? base);
+      const issued = base?.tokens ?? base;
+      if (!issued?.accessToken) throw new AppError("تعذر تسجيل الدخول", "auth");
+      setTokens(issued);
       return upgradeToRider(input);
     },
 
@@ -453,8 +454,8 @@ export const ahoDataSource: DataSource = {
     },
 
     async requestPasswordReset({ email }) {
-      const { sendEmailOtp } = await import("@/features/session/email-otp");
-      await sendEmailOtp(email, "reset");
+      const { requestResetCode } = await import("@/features/session/email-otp");
+      await requestResetCode({ kind: "email", email: email.trim().toLowerCase() });
       return { sent: true };
     },
     async logout() {

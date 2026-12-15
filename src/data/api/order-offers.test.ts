@@ -14,6 +14,7 @@ vi.mock("./http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./http")>();
   return { ...actual, api: async (path: string, options?: Record<string, unknown>) => {
     transport.calls.push([path, options]);
+    if (path === "/auth/register") return { tokens: { accessToken: "base-test" } };
     if (path === "/rider/me") return transport.profile;
     if (path === "/rider/register" && transport.riderError) throw transport.riderError;
     if (path === "/rider/orders/customer-order-690f5a") return { _id: "customer-order-690f5a", riderStatus: "offered" };
@@ -85,7 +86,7 @@ describe("real customer offers contract", () => {
   });
   it("preserves arbitrary registration data for admin review", async () => {
     transport.response = { user: { id: "new-driver", documentsVerified: false } };
-    const session = await ahoDataSource.auth.register({ fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
+    const session = await ahoDataSource.auth.register({ code: "012345", fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "بيانات للمراجعة", vehicle: "دراجة نارية" });
     const riderCall = transport.calls.find(([path]) => path === "/rider/register");
     // Unknown area "الشرق" is mapped to Cairo's real service zone so sign-up is never blocked.
     expect(JSON.parse(String(riderCall?.[1]?.['body']))).toMatchObject({ name: "أ", city: "القاهرة", zone: "cairo", nationalId: "بيانات للمراجعة" });
@@ -94,7 +95,7 @@ describe("real customer offers contract", () => {
   it("never pretends registration succeeded when the upstream rejects an area", async () => {
     transport.response = { user: { id: "base-account" } };
     transport.riderError = new ApiError("area unavailable", "validation", 400, "ZONE_UNAVAILABLE");
-    await expect(ahoDataSource.auth.register({ fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "أي بيانات", vehicle: "دراجة" })).rejects.toMatchObject({ serverCode: "ZONE_UNAVAILABLE" });
+    await expect(ahoDataSource.auth.register({ code: "012345", fullName: "أ", email: "d@aho-eg.com", phone: "01012345678", password: "test-password", city: "القاهرة", center: "الشرق", nationalId: "أي بيانات", vehicle: "دراجة" })).rejects.toMatchObject({ serverCode: "ZONE_UNAVAILABLE" });
     expect(transport.calls.filter(([path]) => path === "/rider/register")).toHaveLength(1);
   });
   it("does not report a successful server decline when the endpoint is absent", async () => {

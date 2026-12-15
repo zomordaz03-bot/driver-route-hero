@@ -23,7 +23,8 @@ import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification
 import { openAppSettings } from "@/lib/app-settings";
 import type { RiderDocumentType } from "@/data/types";
 import { toAppError } from "@/data/api/client";
-import { sendEmailOtp } from "@/features/session/email-otp";
+import { useResetCooldown } from "@/lib/use-reset-cooldown";
+import { requestRegistrationCode } from "@/features/session/email-otp";
 import { EmailOtpStep } from "@/features/session/email-otp-step";
 import { useSession } from "@/features/session/session-context";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -106,8 +107,8 @@ function RegisterPage() {
     </p>
   ) : null;
   const mutation = useMutation({
-    mutationFn: (input: typeof form) =>
-      social ? completeSocialRiderRegistration({ ...input }) : ahoDataSource.auth.register({ ...input }),
+    mutationFn: (input: typeof form & { code?: string }) =>
+      social ? completeSocialRiderRegistration(input) : ahoDataSource.auth.register({ ...input, code: input.code ?? "" }),
     onSuccess: async (session) => {
       await qc.cancelQueries();
       qc.clear();
@@ -137,7 +138,8 @@ function RegisterPage() {
     },
   });
 
-  const [otp, setOtp] = useState<{ data: typeof form; token: string } | null>(null);
+  const [otp, setOtp] = useState<typeof form | null>(null);
+  const { cooldown, startCooldown } = useResetCooldown(form.email);
   const [sendingOtp, setSendingOtp] = useState(false);
 
   const [docs, setDocs] = useState<Partial<Record<RiderDocumentType, string>>>({});
@@ -197,13 +199,12 @@ function RegisterPage() {
 
       {otp && (
         <EmailOtpStep
-          email={otp.data.email}
-          purpose="register"
-          token={otp.token}
-          onToken={(token) => setOtp((prev) => (prev ? { ...prev, token } : prev))}
-          onBack={() => setOtp(null)}
+          email={otp.email}
+          cooldown={cooldown}
+          onResent={(delay) => { setSubmitError(""); startCooldown(delay); }}
+          onBack={() => { setOtp(null); setSubmitError(""); }}
           busy={mutation.isPending}
-          onVerified={() => mutation.mutate(otp.data)}
+          onCode={(code) => { setSubmitError(""); mutation.mutate({ ...otp, code }); }}
         />
       )}
       {otp && submitError && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{display(submitError)}</p>}
@@ -231,6 +232,7 @@ function RegisterPage() {
             mutation.mutate({ ...form, ...parsedSocial.data });
             return;
           }
+          if (sendingOtp || cooldown || otp || mutation.isPending) return;
           const parsed = registrationSchema.safeParse(form);
           if (!parsed.success) {
             showErrors(validationErrors(parsed.error));
@@ -240,8 +242,8 @@ function RegisterPage() {
           setErrors({});
           setSubmitError("");
           setSendingOtp(true);
-          sendEmailOtp(parsed.data.email, "register")
-            .then(({ token }) => setOtp({ data: parsed.data, token }))
+          requestRegistrationCode(parsed.data.email)
+            .then((receipt) => { startCooldown(receipt?.resendAfterSeconds); setOtp(parsed.data); })
             .catch((err) => setSubmitError(err instanceof Error ? err.message : text("تعذر إرسال كود التحقق")))
             .finally(() => setSendingOtp(false));
         }}
@@ -269,7 +271,7 @@ function RegisterPage() {
             placeholder="name@example.com"
             value={form.email}
             onChange={(e) => set("email")(e.target.value)}
-            readOnly={Boolean(social)}
+            readOnly={Boolean(social) || sendingOtp}
             required={!social}
           />
           {fieldHint("email")}
@@ -450,8 +452,8 @@ function RegisterPage() {
 
         <p className="text-sm leading-6 text-muted-foreground">{display(DRIVER_REVIEW_NOTICE)}</p>
         {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{display(submitError)}</p>}
-        <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending || sendingOtp}>
-          {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.register")}
+        <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending || sendingOtp || (!social && cooldown > 0)}>
+          {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.register")}{!social && cooldown > 0 && " (" + cooldown + ")"}
         </Button>
       </form>
 
