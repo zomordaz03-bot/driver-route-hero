@@ -86,23 +86,55 @@ export function otpEmailHtml(code: string, minutes: number) {
 </html>`;
 }
 
+export class DeliveryError extends Error {
+  constructor(readonly reason: "configuration" | "rejected" | "unavailable" | "unconfirmed", readonly status?: number) {
+    super("OTP delivery " + reason);
+  }
+}
+
 export async function sendOtpEmail(to: string, code: string) {
-  const gatewayAuthKey = process.env["LOVABLE_API_KEY"];
-  const resendKey = process.env["RESEND_API_KEY"];
-  if (!gatewayAuthKey || !resendKey) throw new Error("Resend is not configured");
-  const from = "AHO Driver <noreply@aho-eg.com>";
-  const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${gatewayAuthKey}`,
-      "X-Connection-Api-Key": resendKey,
-    },
-    body: JSON.stringify({ from, to: [to], subject: `كود التحقق: ${code}`, html: otpEmailHtml(code, OTP_TTL_MINUTES) }),
+  // The connector key is NOT a Resend API token. Pick one transport before sending.
+  const direct = process.env["RESEND_DIRECT_API_KEY"]?.trim();
+  const gateway = process.env["LOVABLE_API_KEY"]?.trim();
+  const connection = process.env["RESEND_API_KEY"]?.trim();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Idempotency-Key": "rider-otp-" + crypto.randomUUID(),
+  };
+  let url: string;
+  if (direct) {
+    url = "https://api.resend.com/emails";
+    headers["Authorization"] = "Bearer " + direct;
+  } else {
+    if (!gateway || !connection) throw new DeliveryError("configuration");
+    url = "https://connector-gateway.lovable.dev/resend/emails";
+    headers["Authorization"] = "Bearer " + gateway;
+    headers["X-Connection-Api-Key"] = connection;
+  }
+  const body = JSON.stringify({
+    from: "AHO Driver <noreply@aho-eg.com>", to: [to],
+    subject: "كود التحقق الخاص بك في أهو", html: otpEmailHtml(code, OTP_TTL_MINUTES),
+    text: "كود التحقق الخاص بك في أهو " + code + " صالح لمدة " + OTP_TTL_MINUTES + " دقائق.",
   });
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`Resend send failed [${res.status}]: ${body}`);
-    throw new Error(`Resend send failed [${res.status}]`);
+  // Only direct Resend guarantees idempotency. Never switch senders or retry
+  // an ambiguous connector response that may have already delivered a code.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch(url, {
+      method: "POST", headers, body, signal: AbortSignal.timeout(8000), redirect: "error",
+    }).catch(() => null);
+    if (!response || response.status >= 500) {
+      if (direct && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 350));
+        continue;
+      }
+      throw new DeliveryError("unavailable", response?.status);
+    }
+    if (!response.ok) throw new DeliveryError("rejected", response.status);
+    const result = await response.json().catch(() => null);
+    const id = result?.id ?? result?.data?.id;
+    if (result?.error || result?.success === false || result?.ok === false || typeof id !== "string" || !id.trim()) {
+      throw new DeliveryError("unconfirmed", response.status);
+    }
+    return;
   }
 }

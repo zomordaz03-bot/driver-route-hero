@@ -54,3 +54,8 @@ describe("public recovery", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+it("does not show a WhatsApp code prompt after a refused delivery", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true, data: { sent: false } })));
+  await expect(api("/auth/forgot-password", { method: "POST" })).rejects.toThrow("تعذر إرسال الكود");
+});

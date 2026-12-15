@@ -207,6 +207,11 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
 
   const invalidRecovery = recovery && res.status !== 204 &&
     (!body || typeof body !== "object" || Array.isArray(body) || !Object.keys(body).length);
+  const delivery = body?.data as { sent?: boolean; ok?: boolean; success?: boolean } | null;
+  if (res.ok && path === "/auth/forgot-password" &&
+    ((body as { sent?: boolean } | null)?.sent === false || delivery?.sent === false || delivery?.ok === false || delivery?.success === false)) {
+    throw new ApiError("تعذر إرسال الكود", "unknown", res.status, body?.reason ?? body?.code ?? null);
+  }
   if (!res.ok || invalidRecovery || (path.startsWith("/auth/") && (body?.ok === false || body?.success === false))) {
     const nested = (body as { error?: { code?: string; reason?: string; message?: string } } | null)?.error;
     const code = (recovery ? body?.reason ?? nested?.reason : undefined) ?? body?.code ?? nested?.code ?? null;
