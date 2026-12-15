@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/auth/otp")({
         try {
           await otp.sendOtpEmail(to, code);
         } catch (e) {
-          console.error("OTP email failed", e);
+          console.error("OTP email failed", e instanceof otp.DeliveryError ? { reason: e.reason, status: e.status } : { reason: "unknown" });
           return json({ ok: false, error: "تعذر إرسال كود التحقق على البريد" }, 502);
         }
         return json({ ok: true, data: { token, expiresInMinutes: otp.OTP_TTL_MINUTES } });

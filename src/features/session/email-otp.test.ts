@@ -50,3 +50,35 @@ describe("email OTP", () => {
     expect(await consumeProof("a@b.com", "reset", proof)).toBe(false);
   });
 });
+
+describe("OTP transport", () => {
+  it("retries transient direct failures once with the same message and idempotency key", async () => {
+    vi.stubEnv("RESEND_DIRECT_API_KEY", "direct-test");
+    vi.stubEnv("RESEND_API_KEY", "connector-only");
+    const send = vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ id: "accepted" }));
+    vi.stubGlobal("fetch", send);
+    await sendOtpEmail("rider@example.com", "012345");
+    expect(send).toHaveBeenCalledTimes(2);
+    const [url, first] = send.mock.calls[0]!;
+    const [, second] = send.mock.calls[1]!;
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(first.headers.Authorization).toBe("Bearer direct-test");
+    expect(first.headers["X-Connection-Api-Key"]).toBeUndefined();
+    expect(first.headers["Idempotency-Key"]).toBeTruthy();
+    expect(first.headers["Idempotency-Key"]).toBe(second.headers["Idempotency-Key"]);
+    expect(first.body).toBe(second.body);
+    expect(JSON.parse(first.body).subject).not.toContain("012345");
+    expect(JSON.parse(first.body).text).toContain("012345");
+  });
+  it.each([200, 403, 429, 502])("fails closed without duplicate gateway delivery on %i", async status => {
+    vi.stubEnv("RESEND_DIRECT_API_KEY", "");
+    vi.stubEnv("LOVABLE_API_KEY", "gateway");
+    vi.stubEnv("RESEND_API_KEY", "connection");
+    const send = vi.fn().mockResolvedValue(Response.json({ error: "rejected" }, { status }));
+    vi.stubGlobal("fetch", send);
+    await expect(sendOtpEmail("rider@example.com", "123456")).rejects.toMatchObject({ status });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]?.[0]).toBe("https://connector-gateway.lovable.dev/resend/emails");
+  });
+});
