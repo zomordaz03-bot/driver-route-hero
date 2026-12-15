@@ -1,3 +1,4 @@
+import { codeRequestAccepted } from "@/lib/code-delivery";
 import { AppError } from "./client";
 import { localStore, secureStorage } from "@/lib/storage";
 import { savedLocale } from "@/i18n/locale-policy";
@@ -68,13 +69,13 @@ export function newIdempotencyKey(): string {
   return `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function buildHeaders(init: ApiOptions, isForm: boolean, recovery: boolean) {
+function buildHeaders(init: ApiOptions, isForm: boolean, publicAuth: boolean) {
   const headers = new Headers({ Accept: "application/json", "Accept-Language": savedLocale() });
   if (!isForm) headers.set("Content-Type", "application/json");
   new Headers(init.headers ?? {}).forEach((value, key) => headers.set(key, value));
 
   const token = getTokens()?.accessToken;
-  if (!recovery && token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+  if (!publicAuth && token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   if (init.idempotencyKey) headers.set("Idempotency-Key", init.idempotencyKey);
   if (init.reauth) {
     const reauth = getReauthToken();
@@ -178,13 +179,15 @@ export class ApiError extends AppError {
 }
 
 export async function api<T = unknown>(path: string, init: ApiOptions = {}): Promise<T> {
-  const recovery = path === "/auth/forgot-password" || path === "/auth/reset-password";
+  const sendingCode = path === "/auth/request-otp" || path === "/auth/forgot-password";
+  const recovery = sendingCode || path === "/auth/reset-password";
+  const publicAuth = recovery || path === "/auth/register";
   const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
   const run = () =>
     fetch(`${BASE_URL}${path}`, {
       ...init,
-      credentials: recovery ? "omit" : "include",
-      headers: buildHeaders(init, isForm, recovery),
+      credentials: publicAuth ? "omit" : "include",
+      headers: buildHeaders(init, isForm, publicAuth),
     });
 
   let res: Response;
@@ -194,7 +197,7 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
     throw new AppError("تعذّر الاتصال بالخادم، تحقّق من الإنترنت", "network");
   }
 
-  if (res.status === 401 && !recovery && path !== "/auth/login" && !path.startsWith("/auth/refresh")) {
+  if (res.status === 401 && !publicAuth && path !== "/auth/login" && !path.startsWith("/auth/refresh")) {
     if (await refresh()) res = await run();
   }
 
@@ -207,12 +210,11 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
 
   const invalidRecovery = recovery && res.status !== 204 &&
     (!body || typeof body !== "object" || Array.isArray(body) || !Object.keys(body).length);
-  const delivery = body?.data as { sent?: boolean; ok?: boolean; success?: boolean } | null;
-  if (res.ok && path === "/auth/forgot-password" &&
-    ((body as { sent?: boolean } | null)?.sent === false || delivery?.sent === false || delivery?.ok === false || delivery?.success === false)) {
-    throw new ApiError("تعذر إرسال الكود", "unknown", res.status, body?.reason ?? body?.code ?? null);
-  }
-  if (!res.ok || invalidRecovery || (path.startsWith("/auth/") && (body?.ok === false || body?.success === false))) {
+  const sendFailed = sendingCode && !codeRequestAccepted(body);
+  const result = body?.data as { success?: boolean; ok?: boolean; error?: unknown } | null;
+  const refused = publicAuth && (result?.success === false || result?.ok === false || result?.error ||
+    (body as { error?: unknown } | null)?.error);
+  if (!res.ok || sendFailed || refused || invalidRecovery || (path.startsWith("/auth/") && (body?.ok === false || body?.success === false))) {
     const nested = (body as { error?: { code?: string; reason?: string; message?: string } } | null)?.error;
     const code = (recovery ? body?.reason ?? nested?.reason : undefined) ?? body?.code ?? nested?.code ?? null;
     // An expired access token is not a revoked refresh token. Retain the
@@ -222,6 +224,7 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
       INTEGRATION_MESSAGES[code ?? ""] ||
         body?.message ||
         nested?.message ||
+        (sendFailed && "تعذر إرسال الكود") ||
         `فشل الاتصال بالخادم (${res.status})`,
       kindFor(res.status, code ?? undefined),
       res.status,

@@ -22,6 +22,7 @@ export interface AuthRepository {
   /** `identifier` is an email or an Egyptian mobile number (same contract as the customer app). */
   login(input: { identifier: string; password: string }): Promise<Session>;
   register(input: {
+    code: string;
     fullName: string;
     email: string;
     phone: string;

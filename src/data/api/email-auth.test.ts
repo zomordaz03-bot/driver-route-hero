@@ -32,8 +32,17 @@ it("replaces base customer tokens with the upgraded rider tokens", async () => {
     if (path === "/rider/register") return { user: { id: "new-rider", role: "rider" }, tokens: { accessToken: "rider-token", refreshToken: "rider-refresh" } };
     throw new Error(`Unexpected call: ${path}`);
   });
-  const session = await ahoDataSource.auth.register({ fullName: "سائق", email: " Driver@Mail.com ", phone: "01012345678", password: "test-password", city: "القاهرة", nationalId: "29901010123456", vehicle: "دراجة" });
-  expect(JSON.parse(transport.api.mock.calls[0]?.[1].body)).toMatchObject({ email: "driver@mail.com", client: "mobile" });
+  const session = await ahoDataSource.auth.register({ code: "012345", fullName: "سائق", email: " Driver@Mail.com ", phone: "01012345678", password: "test-password", city: "القاهرة", nationalId: "29901010123456", vehicle: "دراجة" });
+  expect(JSON.parse(transport.api.mock.calls[0]?.[1].body)).toMatchObject({ email: "driver@mail.com", code: "012345", client: "mobile" });
   expect(session.token).toBe("rider-token");
   expect(transport.setTokens).toHaveBeenLastCalledWith(expect.objectContaining({ accessToken: "rider-token", refreshToken: "rider-refresh" }));
+});
+it("never upgrades a rider on a rejected or malformed code", async () => {
+  const input = { fullName: "Test", email: "test@example.com", phone: "01012345678", password: "test-only-password", city: "Cairo", nationalId: "test", vehicle: "bike" };
+  await expect(ahoDataSource.auth.register({ ...input, code: "123" })).rejects.toThrow();
+  expect(transport.api).not.toHaveBeenCalled();
+  transport.api.mockRejectedValueOnce(new Error("OTP_INVALID"));
+  await expect(ahoDataSource.auth.register({ ...input, code: "012345" })).rejects.toThrow("OTP_INVALID");
+  expect(transport.api).toHaveBeenCalledTimes(1);
+  expect(transport.setTokens).not.toHaveBeenCalled();
 });

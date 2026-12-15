@@ -1,3 +1,4 @@
+import { isReviewEmail } from "@/lib/review-email";
 import { createFileRoute } from "@tanstack/react-router";
 
 // Same-origin proxy to the AHO backend (shared with the customer app "aho5").
@@ -94,6 +95,17 @@ async function handle({ request, params }: { request: Request; params: { _splat?
   const init: RequestInit = { method, headers, redirect: "manual" };
   if (method !== "GET" && method !== "HEAD") {
     init.body = await request.arrayBuffer();
+    if (["auth/request-otp", "auth/register", "auth/forgot-password", "auth/reset-password"].includes(decodeURIComponent(rest))) {
+      let payload;
+      try {
+        payload = JSON.parse(new TextDecoder().decode(init.body));
+      } catch {
+        return Response.json({ ok: false, code: "INVALID_BODY" }, { status: 400 });
+      }
+      if (isReviewEmail(payload?.email)) {
+        return Response.json({ ok: false, message: "تغيير كلمة المرور غير متاح لهذا الحساب" }, { status: 403 });
+      }
+    }
   }
 
   const upstream = await fetch(target, init);

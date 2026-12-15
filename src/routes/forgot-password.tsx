@@ -9,10 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/i18n-provider";
-import { resetPasswordWithProof, sendEmailOtp } from "@/features/session/email-otp";
-import { EmailOtpStep } from "@/features/session/email-otp-step";
-import { api, ApiError } from "@/data/api/http";
-import { forgotPasswordBody, parseResetTarget, resetErrorText, resetPasswordBody, resetSentText, RESET_FIELD, type ResetTarget } from "@/lib/password-reset";
+import { requestResetCode, resetWithCode } from "@/features/session/email-otp";
+import { ApiError } from "@/data/api/http";
+import { parseResetTarget, resetErrorText, resetSentText, RESET_FIELD, type ResetTarget } from "@/lib/password-reset";
 
 export const Route = createFileRoute("/forgot-password")({
   ssr: false,
@@ -33,13 +32,10 @@ function ForgotPasswordPage() {
   const { text, display } = useLocalizedText();
   const { t } = useI18n();
   const navigate = useNavigate();
-  // Email keeps the rider email-OTP flow; a mobile number gets the code on WhatsApp (official /auth/forgot-password).
-  const [step, setStep] = useState<"email" | "code" | "password" | "phone-code">("email");
+  const [step, setStep] = useState<"email" | "code">("email");
   const [target, setTarget] = useState<ResetTarget | null>(null);
-  const [phoneCode, setPhoneCode] = useState("");
+  const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
-  const [token, setToken] = useState("");
-  const [proof, setProof] = useState("");
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
   const { cooldown, startCooldown } = useResetCooldown(email);
@@ -53,19 +49,7 @@ function ForgotPasswordPage() {
     const to = parseResetTarget(email);
     if (!to) return setError(text(RESET_FIELD.invalid));
     setTarget(to);
-    if (to.kind === "phone") return void sendPhoneCode(to);
-    setEmail(to.email);
-    setBusy(true);
-    try {
-      const { token: next } = await sendEmailOtp(to.email, "reset");
-      startCooldown();
-      setToken(next);
-      setStep("code");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : text("تعذر إرسال الكود"));
-    } finally {
-      setBusy(false);
-    }
+    await sendCode(to);
   };
 
   const fail = (err: unknown, to: ResetTarget | null) => {
@@ -74,15 +58,15 @@ function ForgotPasswordPage() {
     setError(text(resetErrorText(to, status, reason, err instanceof Error ? err.message : undefined)));
   };
 
-  async function sendPhoneCode(to: ResetTarget) {
+  async function sendCode(to: ResetTarget) {
     if (busy || cooldown) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await api<{ resendAfterSeconds?: number }>("/auth/forgot-password", { method: "POST", body: JSON.stringify(forgotPasswordBody(to)) });
+      const result = await requestResetCode(to);
       startCooldown(result?.resendAfterSeconds);
-      setPhoneCode("");
-      setStep("phone-code");
+      setCode("");
+      setStep("code");
     } catch (err) {
       fail(err, to);
     } finally {
@@ -90,39 +74,22 @@ function ForgotPasswordPage() {
     }
   }
 
-  const savePhone = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (busy) return;
     if (!target) return setStep("email");
-    if (!/^\d{6}$/.test(phoneCode)) return setError(text("اكتب الكود اللي وصلك على واتساب (6 أرقام)"));
+    if (!/^\d{6}$/.test(code)) return setError(text("اكتب الكود المكوّن من 6 أرقام"));
     if (pass.length < 8) return setError(text("كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل"));
     if (pass.length > 128) return setError(text("كلمة المرور لازم تكون 128 حرفًا أو أقل"));
     if (pass !== pass2) return setError(text("كلمتا المرور غير متطابقتين"));
     setBusy(true);
     try {
-      await api("/auth/reset-password", { method: "POST", body: JSON.stringify(resetPasswordBody(target, phoneCode, pass)) });
+      await resetWithCode(target, code, pass);
       toast.success(text("تم تغيير كلمة المرور، سجّل دخولك بالكلمة الجديدة"));
       void navigate({ to: "/login", replace: true });
     } catch (err) {
       fail(err, target);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (pass.length < 8) return setError(text("كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل"));
-    if (pass.length > 128) return setError(text("كلمة المرور لازم تكون 128 حرفًا أو أقل"));
-    if (pass !== pass2) return setError(text("كلمتا المرور غير متطابقتين"));
-    setBusy(true);
-    try {
-      await resetPasswordWithProof(email, proof, pass);
-      toast.success(text("تم تغيير كلمة المرور، سجّل دخولك بالكلمة الجديدة"));
-      void navigate({ to: "/login", replace: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : text("تعذر تغيير كلمة المرور"));
     } finally {
       setBusy(false);
     }
@@ -146,49 +113,13 @@ function ForgotPasswordPage() {
         </form>
       )}
 
-      {step === "code" && (
-        <EmailOtpStep
-          email={email}
-          purpose="reset"
-          token={token}
-          cooldown={cooldown}
-          onToken={(next) => { setToken(next); startCooldown(); }}
-          onBack={() => setStep("email")}
-          onVerified={(p) => {
-            setProof(p);
-            setStep("password");
-          }}
-        />
-      )}
-
-      {step === "phone-code" && target && (
-        <form className="mt-6 space-y-4" onSubmit={savePhone}>
+      {step === "code" && target && (
+        <form className="mt-6 space-y-4" onSubmit={save}>
           <p className="text-sm text-muted-foreground">{text(resetSentText(target))}</p>
           <div className="space-y-1.5">
-            <Label htmlFor="phone-code">{text("كود واتساب")}</Label>
-            <Input id="phone-code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="text-center tracking-widest" value={phoneCode} onChange={(e) => setPhoneCode(normalizeResetCode(e.target.value))} required />
+            <Label htmlFor="code">{text(target.kind === "phone" ? "كود واتساب" : "كود التحقق")}</Label>
+            <Input id="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="text-center tracking-widest" value={code} onChange={(e) => setCode(normalizeResetCode(e.target.value))} required />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="phone-new-password">{text("كلمة المرور الجديدة")}</Label>
-            <Input id="phone-new-password" type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="phone-new-password-2">{text("أكّد كلمة المرور")}</Label>
-            <Input id="phone-new-password-2" type="password" dir="ltr" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required />
-          </div>
-          {error && <p className="text-sm font-medium text-destructive" role="alert">{display(error)}</p>}
-          <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
-            {busy ? t("common.loading") : text("غيّر كلمة المرور")}
-          </Button>
-          <div className="flex flex-wrap justify-between gap-2">
-            <Button type="button" variant="link" disabled={busy || cooldown > 0} onClick={() => void sendPhoneCode(target)}>{text("ابعت الكود تاني")}{cooldown > 0 && " (" + cooldown + ")"}</Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setStep("email"); setError(null); setPass(""); setPass2(""); setPhoneCode(""); }}>{text("تعديل الإيميل أو الرقم")}</Button>
-          </div>
-        </form>
-      )}
-
-      {step === "password" && (
-        <form className="mt-6 space-y-4" onSubmit={save}>
           <div className="space-y-1.5">
             <Label htmlFor="new-password">{text("كلمة المرور الجديدة")}</Label>
             <Input id="new-password" type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={128} value={pass} onChange={(e) => setPass(e.target.value)} required />
@@ -201,6 +132,10 @@ function ForgotPasswordPage() {
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
             {busy ? t("common.loading") : text("غيّر كلمة المرور")}
           </Button>
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button type="button" variant="link" disabled={busy || cooldown > 0} onClick={() => void sendCode(target)}>{text("ابعت الكود تاني")}{cooldown > 0 && " (" + cooldown + ")"}</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setStep("email"); setError(null); setPass(""); setPass2(""); setCode(""); }}>{text("تعديل الإيميل أو الرقم")}</Button>
+          </div>
         </form>
       )}
 
