@@ -33,6 +33,7 @@ import { ApiError } from "@/data/api/http";
 import { DRIVER_REVIEW_NOTICE } from "@/features/session/driver-review-policy";
 import { uploadPendingDocuments } from "@/features/verification/upload-pending-documents";
 import { completeRegistration } from "@/features/session/complete-registration";
+import { SocialLoginButtons } from "@/features/session/social-login-buttons";
 import { REGISTRATION_FIELDS, registrationSchema, registrationServerErrors, socialRegistrationSchema, validationErrors, type RegistrationErrors, type RegistrationField } from "@/features/session/registration-validation";
 
 export const Route = createFileRoute("/register")({
@@ -67,7 +68,7 @@ function RegisterPage() {
   const qc = useQueryClient();
   const search = Route.useSearch();
   // Google/Apple sign-up in progress: the base account is signed in, only rider details remain.
-  const [social] = useState(() => getSocialRegistration());
+  const [social, setSocial] = useState(() => getSocialRegistration());
   const [form, setForm] = useState({
     fullName: social?.fullName ?? "",
     email: social?.email ?? "",
@@ -177,6 +178,26 @@ function RegisterPage() {
     <AuthShell>
       <h1 className="text-2xl font-extrabold">{t("auth.register")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.registerDesc")}</p>
+      {!social && !otp && (
+        <SocialLoginButtons
+          disabled={mutation.isPending || sendingOtp}
+          onResult={(result) => {
+            if (result.kind === "session") {
+              qc.clear();
+              signIn(result.session);
+              toast.success(text("تم تسجيل الدخول بنجاح"));
+              void navigate({ to: "/home", replace: true });
+              return;
+            }
+            const draft = getSocialRegistration();
+            setSocial(draft);
+            setForm((prev) => ({ ...prev, fullName: draft?.fullName || prev.fullName, email: draft?.email ?? "", password: "" }));
+            setErrors({});
+            setSubmitError("");
+            toast.info(text("كمّل بيانات المندوب عشان نفعّل حسابك"));
+          }}
+        />
+      )}
       {social && (
         <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm leading-6">
           <p className="font-semibold">

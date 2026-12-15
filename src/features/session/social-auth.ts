@@ -45,9 +45,16 @@ export function googleIosUrlScheme(iosClientId: unknown): string | null {
  * Apple on Android goes through Apple's web sheet with the Services ID.
  */
 export function availableProviders(platform: string, pluginAvailable: boolean): SocialProvider[] {
+  if (platform === "web") return ["google", "apple"];
   if (!pluginAvailable) return [];
   if (platform === "ios" || platform === "android") return ["google", "apple"];
   return [];
+}
+
+/** Keep the controls visible everywhere without pretending an unsupported shell can authenticate. */
+export function socialLoginUnavailableMessage(platform: string, pluginAvailable: boolean): string | null {
+  if (availableProviders(platform, pluginAvailable).length) return null;
+  return "حدّث تطبيق أهو لآخر نسخة عشان تستخدم الدخول بجوجل أو Apple.";
 }
 
 export type OAuthPayload =

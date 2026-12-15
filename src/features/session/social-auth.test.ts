@@ -15,6 +15,7 @@ import {
   randomNonce,
   registrationDraft,
   sha256Hex,
+  socialLoginUnavailableMessage,
 } from "./social-auth";
 
 const JWT = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
@@ -35,11 +36,12 @@ describe("driver social sign-in contract", () => {
     expect(googleIosUrlScheme("nope")).toBeNull();
   });
 
-  it("shows the buttons only in native shells that carry the plugin", () => {
+  it("supports browsers and native shells carrying the plugin", () => {
     expect(availableProviders("android", true)).toEqual(["google", "apple"]);
     expect(availableProviders("ios", true)).toEqual(["google", "apple"]);
     expect(availableProviders("android", false)).toEqual([]);
-    expect(availableProviders("web", true)).toEqual([]);
+    expect(availableProviders("web", true)).toEqual(["google", "apple"]);
+    expect(availableProviders("web", false)).toEqual(["google", "apple"]);
   });
 
   it("always asks for the driver flow from a mobile client", () => {
@@ -53,6 +55,21 @@ describe("driver social sign-in contract", () => {
       client: "mobile",
       nonce: "n",
     });
+  });
+
+  it("allows browsers without requiring the native plugin", () => {
+    expect(socialLoginUnavailableMessage("web", false)).toBeNull();
+    expect(socialLoginUnavailableMessage("web", true)).toBeNull();
+  });
+
+  it("requires an updated shell when the native plugin is missing", () => {
+    expect(socialLoginUnavailableMessage("android", false)).toContain("حدّث تطبيق");
+    expect(socialLoginUnavailableMessage("ios", false)).toContain("حدّث تطبيق");
+  });
+
+  it("allows configured native shells without an unavailable message", () => {
+    expect(socialLoginUnavailableMessage("android", true)).toBeNull();
+    expect(socialLoginUnavailableMessage("ios", true)).toBeNull();
   });
 
   it("reads tokens and the rider-registration flag from the server", () => {

@@ -15,6 +15,7 @@ import {
   isSocialCancel,
   randomNonce,
   sha256Hex,
+  socialLoginUnavailableMessage,
   type OAuthPayload,
   type SocialProvider,
 } from "./social-auth";
@@ -44,6 +45,15 @@ async function nativePlatform(): Promise<{ platform: string; pluginAvailable: bo
 export async function socialProviders(): Promise<SocialProvider[]> {
   const { platform, pluginAvailable } = await nativePlatform();
   return availableProviders(platform, pluginAvailable);
+}
+
+export async function socialLoginAvailability() {
+  const { platform, pluginAvailable } = await nativePlatform();
+  return {
+    platform,
+    providers: availableProviders(platform, pluginAvailable),
+    message: socialLoginUnavailableMessage(platform, pluginAvailable),
+  };
 }
 
 let initialized: Promise<void> | null = null;
@@ -123,6 +133,20 @@ async function appleProof(): Promise<OAuthPayload> {
 }
 
 /** Opens the provider sheet and returns the one-time proof for AHO. */
-export function collectSocialProof(provider: SocialProvider): Promise<OAuthPayload> {
+export async function collectSocialProof(provider: SocialProvider): Promise<OAuthPayload> {
+  const availability = await socialLoginAvailability();
+  if (!availability.providers.includes(provider)) {
+    throw new Error(availability.message ?? genericSocialError(provider));
+  }
+  if (availability.platform === "web") {
+    if (provider === "google") throw new Error(genericSocialError(provider));
+    try {
+      const { webAppleProof } = await import("./social-web");
+      return await webAppleProof();
+    } catch (error) {
+      if (isSocialCancel(error) || (error as { error?: string })?.error === "popup_closed_by_user") throw new SocialCancelled();
+      throw new Error(genericSocialError(provider));
+    }
+  }
   return provider === "google" ? googleProof() : appleProof();
 }

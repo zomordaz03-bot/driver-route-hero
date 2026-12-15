@@ -594,6 +594,8 @@ export const englishCopy: Readonly<Record<string, string>> = {
   "جارٍ الدخول…": "Signing in…",
   "المتابعة باستخدام Google": "Continue with Google",
   "المتابعة باستخدام Apple": "Continue with Apple",
+  "حدّث تطبيق أهو لآخر نسخة عشان تستخدم الدخول بجوجل أو Apple.": "Update AHO to the latest version to sign in with Google or Apple.",
+  "الدخول بجوجل وApple متاح داخل تطبيق الموبايل؛ من المتصفح استخدم البريد أو رقم الموبايل وكلمة المرور.": "Google and Apple sign-in is available in the mobile app. In a browser, use your email or mobile number and password.",
   "كمّل بيانات المندوب عشان نفعّل حسابك": "Complete your driver details so we can activate your account",
   "دخلت بحساب Google. كمّل بيانات المندوب عشان نراجع حسابك.": "You signed in with Google. Complete your driver details so we can review your account.",
   "دخلت بحساب Apple. كمّل بيانات المندوب عشان نراجع حسابك.": "You signed in with Apple. Complete your driver details so we can review your account.",

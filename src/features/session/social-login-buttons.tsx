@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,9 @@ import { toAppError } from "@/data/api/client";
 import { socialSignIn, type SocialSignInResult } from "@/data/api/aho-data-source";
 import { localizeText } from "@/i18n/localize-text";
 import { useLocalizedText } from "@/i18n/use-localized-text";
-import type { SocialProvider } from "./social-auth";
-import { SocialCancelled, collectSocialProof, socialProviders } from "./social-login";
+import { genericSocialError, type SocialProvider, type OAuthPayload } from "./social-auth";
+import { useI18n } from "@/i18n/i18n-provider";
+import { SocialCancelled, collectSocialProof, socialLoginAvailability } from "./social-login";
 
 function GoogleMark() {
   return (
@@ -41,8 +42,8 @@ function AppleMark() {
 }
 
 /**
- * Google / Apple buttons for the login screen. Shown only in native store builds
- * that carry the sign-in plugin; the web and older shells keep the email form only.
+ * Shared Google / Apple controls for login and registration on every screen size.
+ * Unsupported browsers/shells explain the requirement rather than sending fake proofs.
  */
 export function SocialLoginButtons({
   disabled,
@@ -52,12 +53,25 @@ export function SocialLoginButtons({
   onResult: (result: SocialSignInResult) => void;
 }) {
   const { text } = useLocalizedText();
+  const { locale } = useI18n();
+  const googleHost = useRef<HTMLDivElement>(null);
+  const [web, setWeb] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
+  const [appleReady, setAppleReady] = useState(false);
+  const [webError, setWebError] = useState<string | null>(null);
   const [providers, setProviders] = useState<SocialProvider[]>([]);
+  const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    void socialProviders().then((list) => {
-      if (alive) setProviders(list);
+    void socialLoginAvailability().then((availability) => {
+      if (alive) {
+        setProviders(availability.providers);
+        setWeb(availability.platform === "web");
+        setNotice(availability.message);
+        setReady(true);
+      }
     });
     return () => {
       alive = false;
@@ -65,8 +79,8 @@ export function SocialLoginButtons({
   }, []);
 
   const mutation = useMutation({
-    mutationFn: async (provider: SocialProvider) =>
-      socialSignIn(provider, await collectSocialProof(provider)),
+    mutationFn: async ({ provider, proof }: { provider: SocialProvider; proof?: OAuthPayload }) =>
+      socialSignIn(provider, proof ?? await collectSocialProof(provider)),
     onSuccess: onResult,
     onError: (error) => {
       if (error instanceof SocialCancelled) return;
@@ -74,8 +88,27 @@ export function SocialLoginButtons({
     },
   });
 
-  if (providers.length === 0) return null;
-  const busy = disabled || mutation.isPending;
+  useEffect(() => {
+    if (!web || !googleHost.current) return;
+    let alive = true;
+    setGoogleReady(false);
+    void import("./social-web").then(({ renderWebGoogle, prepareWebApple }) => {
+      void prepareWebApple().then(() => { if (alive) setAppleReady(true); }).catch(() => { if (alive) setWebError(genericSocialError("apple")); });
+      if (googleHost.current) void renderWebGoogle(googleHost.current, locale, (proof) => {
+        if (alive) mutation.mutate({ provider: "google", proof });
+      }).then(() => { if (alive) setGoogleReady(true); }).catch(() => { if (alive) setWebError(genericSocialError("google")); });
+    });
+    return () => { alive = false; };
+  }, [web, locale]);
+
+  const busy = disabled || mutation.isPending || !ready;
+  const start = (provider: SocialProvider) => {
+    if (!providers.includes(provider)) {
+      if (notice) toast.info(text(notice));
+      return;
+    }
+    mutation.mutate({ provider });
+  };
 
   return (
     <div className="mt-5 space-y-3">
@@ -84,33 +117,34 @@ export function SocialLoginButtons({
         {text("أو")}
         <span className="h-px flex-1 bg-border" />
       </div>
-      {providers.includes("google") && (
-        <Button
+      {web && <div ref={googleHost} className={busy ? "pointer-events-none flex justify-center opacity-60" : "flex justify-center"} aria-label={text("المتابعة باستخدام Google")} />}
+      {(!web || !googleReady) && <Button
           type="button"
           variant="outline"
           className="h-12 w-full gap-2 bg-background text-base font-semibold"
-          disabled={busy}
-          onClick={() => mutation.mutate("google")}
+          disabled={busy || web}
+          onClick={() => start("google")}
+          aria-describedby={notice ? "social-login-notice" : undefined}
         >
           <GoogleMark />
-          {mutation.isPending && mutation.variables === "google"
+          {mutation.isPending && mutation.variables?.provider === "google"
             ? text("جارٍ الدخول…")
             : text("المتابعة باستخدام Google")}
-        </Button>
-      )}
-      {providers.includes("apple") && (
+        </Button>}
         <Button
           type="button"
           className="h-12 w-full gap-2 bg-black text-base font-semibold text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
-          disabled={busy}
-          onClick={() => mutation.mutate("apple")}
+          disabled={busy || (web && !appleReady)}
+          onClick={() => start("apple")}
+          aria-describedby={notice ? "social-login-notice" : undefined}
         >
           <AppleMark />
-          {mutation.isPending && mutation.variables === "apple"
+          {mutation.isPending && mutation.variables?.provider === "apple"
             ? text("جارٍ الدخول…")
             : text("المتابعة باستخدام Apple")}
         </Button>
-      )}
+      {notice && <p id="social-login-notice" className="text-center text-xs leading-6 text-muted-foreground">{text(notice)}</p>}
+      {webError && <p role="alert" className="text-center text-xs text-destructive">{text(webError)}</p>}
     </div>
   );
 }
