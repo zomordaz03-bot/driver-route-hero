@@ -49,11 +49,9 @@ jobs:
         run: bun run build
 
   typecheck:
-    name: TypeScript (report only)
+    name: TypeScript
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Existing TypeScript errors are reported here without blocking merges until they are fixed.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
