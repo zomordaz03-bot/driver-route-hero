@@ -35,7 +35,9 @@ const config: CapacitorConfig = {
       },
       logLevel: 1,
     },
+    // No launch logo: the app opens straight to its first screen (owner decision).
     SplashScreen: {
+      launchShowDuration: 0,
       launchAutoHide: true,
       backgroundColor: "#FFFFFF",
       androidSplashResourceName: "splash",
