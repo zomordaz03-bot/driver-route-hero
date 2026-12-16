@@ -23,7 +23,7 @@
 - Use the shared driver-review policy for activation checks in UI, queries and mutations; re-read server documentsVerified before real availability/acceptance calls and poll the profile so admin decisions reach the shell.
 - Complete registration by saving the authenticated session and opening home before starting the upload queue; upload completion and failures must never gate or undo app entry.
 
-- Driver auth is email+password; email OTP (register/reset) is stateless: HMAC-signed tokens with OTP_SECRET in /api/auth/otp, sent via the Resend connector — no database needed. Password reset forwards to the AHO backend with AHO_INTERNAL_KEY (spec in docs/BACKEND_EMAIL_AUTH.md).
+- Driver auth codes (email and WhatsApp, register/login/reset) are sent and checked only by the official AHO backend (`/auth/request-otp`, `/auth/verify-otp`, `/auth/forgot-password`, `/auth/reset-password`); this app has no OTP routes, Twilio or Resend sending of its own, and never reads a code from a response — two code systems drift and a public send route can be abused.
 - All email account creation/login calls request the mobile bearer flow; normalize nested and top-level tokens and replace base tokens after rider upgrade so no cookie-only or simulated session substitutes for real authentication.
 - All native shells (Capacitor Android/iOS and Expo mobile/) load the published site URL so every store build matches the latest publish; never re-implement screens natively.
 - Native shells allow only the primary custom domain (plus the Cloudflare challenge host) in-app; preview and *.lovable.app hosts are excluded from store builds to keep the trust chain to one production origin.

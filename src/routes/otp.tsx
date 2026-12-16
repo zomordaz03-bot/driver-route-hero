@@ -10,8 +10,7 @@ import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { dataSource } from "@/data";
 import { toAppError } from "@/data/api/client";
-import { DEV_OTP_KEY, getOtpRequestMeta } from "@/data/api/aho-data-source";
-import { localStore } from "@/lib/storage";
+import { getOtpRequestMeta } from "@/data/api/aho-data-source";
 import { useI18n } from "@/i18n/i18n-provider";
 import { useSession } from "@/features/session/session-context";
 
@@ -34,13 +33,12 @@ export const Route = createFileRoute("/otp")({
 });
 
 function OtpPage() {
-  const { text, display } = useLocalizedText();
+  const { text } = useLocalizedText();
   const { t } = useI18n();
   const { phone } = Route.useSearch();
   const { signIn } = useSession();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const meta = getOtpRequestMeta();
   const maskedPhone = meta && (!phone || meta.phone === phone) ? meta.phoneMasked : undefined;
@@ -61,14 +59,6 @@ function OtpPage() {
     onError: (error) => toast.error(localizeText(toAppError(error).message)),
   });
 
-  // Dev bypass: the backend echoes the code until an SMS provider is live.
-  useEffect(() => {
-    const saved = localStore.get<{ phone?: string; code?: string }>(DEV_OTP_KEY);
-    if (!saved?.code) return;
-    if (saved.phone && phone && saved.phone !== phone) return;
-    setDevCode(saved.code);
-    setCode(saved.code);
-  }, [phone]);
 
   const mutation = useMutation({
     mutationFn: () => dataSource.auth.verifyOtp({ phone: phone ?? "", code }),
@@ -89,11 +79,6 @@ function OtpPage() {
       <p className="mt-1 text-sm text-muted-foreground">{t("auth.otpDesc")}</p>
       {phone || maskedPhone ? (
         <p className="mt-1 text-sm font-semibold" dir="ltr">{maskedPhone ?? phone}</p>
-      ) : null}
-      {devCode ? (
-        <p className="mt-3 rounded-lg bg-accent/15 px-3 py-2 text-sm font-semibold text-accent-foreground">
-          {text("كود التحقق المؤقت من الخادم:")}{" "}<span dir="ltr">{display(devCode)}</span>
-        </p>
       ) : null}
 
 

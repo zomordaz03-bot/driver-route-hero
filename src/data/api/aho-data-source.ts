@@ -185,6 +185,7 @@ function mapWithdrawal(raw: Record<string, unknown>): WithdrawalRequest {
   };
 }
 
+/** Old dev-bypass storage key; only cleared now, never read. */
 export const DEV_OTP_KEY = "driver.auth.devOtp";
 const OTP_REQUEST_KEY = "driver.auth.otpRequest";
 
@@ -206,8 +207,8 @@ export const OTP_CHANNEL = "whatsapp" as const;
 
 /**
  * Requests the OTP. The v4 request-ID endpoint (`/auth/otp/request`) is tried
- * first; the legacy `/auth/request-otp` (with its dev-bypass echo) stays as the
- * fallback so older deployments keep working.
+ * first; the legacy `/auth/request-otp` stays as the fallback. Codes are sent
+ * and checked only by the official backend (WhatsApp); none is ever echoed here.
  */
 async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
   try {
@@ -238,13 +239,12 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
     if (!isMissingEndpoint(error)) throw error;
   }
 
-  const raw = await api<{ otp?: string | number } | null>("/auth/request-otp", {
+  // The code goes only to the rider's WhatsApp; the app never reads a code from the response.
+  await api<unknown>("/auth/request-otp", {
     method: "POST",
     body: JSON.stringify({ phone, channel: OTP_CHANNEL }),
   });
-  const otp = raw?.otp;
-  if (otp === undefined || otp === null) localStore.remove(DEV_OTP_KEY);
-  else localStore.set(DEV_OTP_KEY, { phone, code: String(otp) });
+  localStore.remove(DEV_OTP_KEY);
   return null;
 }
 

@@ -361,7 +361,6 @@ export const englishCopy: Readonly<Record<string, string>> = {
   "اتصال مشفّر ومحمي بالكامل": "Encrypted and secure connection",
   "حذف الحساب": "Delete account",
   "تم إرسال كود جديد": "A new code was sent",
-  "كود التحقق المؤقت من الخادم:": "Temporary verification code from server:",
   "دراجة نارية": "Motorcycle",
   "تم إنشاء حسابك وتسجيل دخولك بنجاح": "Account created and signed in successfully",
   "بعض المستندات لم تُرفع، أعد المحاولة من صفحة توثيق الحساب": "Some documents were not uploaded. Retry from account verification",
