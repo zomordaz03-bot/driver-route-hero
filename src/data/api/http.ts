@@ -238,7 +238,7 @@ export async function api<T = unknown>(path: string, init: ApiOptions = {}): Pro
         body?.message ||
         nested?.message ||
         (sendFailed && "تعذر إرسال الكود") ||
-        `فشل الاتصال بالخادم (${res.status})`,
+        (res.status >= 500 ? `السيرفر مش بيرد دلوقتي. جرّب تاني بعد شوية. (${res.status})` : `تعذر تنفيذ الطلب. راجع البيانات وجرّب تاني. (${res.status})`),
       kindFor(res.status, code ?? undefined),
       res.status,
       code,
