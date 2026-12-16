@@ -97,7 +97,7 @@ function NavigationPage() {
   const distanceKm = route ? route.distanceKm : order.distanceKm;
   const etaMinutes = route && route.durationMinutes > 0 ? route.durationMinutes : order.etaMinutes;
   const canFinish = canTransition(order.status, "delivered");
-  const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString(savedLocale() === "en" ? "en-GB" : "ar-EG", {
+  const arrival = new Date(Date.now() + etaMinutes * 60_000).toLocaleTimeString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn", {
     hour: "2-digit",
     minute: "2-digit",
   });

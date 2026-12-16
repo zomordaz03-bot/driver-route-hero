@@ -170,7 +170,7 @@ function WithdrawPage() {
                         {display(item.destination)}
                       </p>
                       <p className="text-xs text-muted-foreground" dir="ltr">
-                        {new Date(item.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
+                        {new Date(item.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                       </p>
                     </div>
                     <WithdrawalStatusBadge status={item.status} />

@@ -266,7 +266,7 @@ function EarningsPage() {
                       <div>
                         <p className="text-sm font-bold">#{display(row.code)}</p>
                         <p className="text-[11px] text-muted-foreground" dir="ltr">
-                          {new Date(row.at).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
+                          {new Date(row.at).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                         </p>
                       </div>
                       <span className="text-sm font-extrabold text-success">
@@ -337,7 +337,7 @@ function EarningsPage() {
                 />
                 <InfoRow
                   label={bi("موعد الصرف القادم", "Next payout")}
-                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
+                  value={`${new Date(cycle.nextPayoutAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")} · ${cycle.daysUntilPayout} ${bi("يوم", "days")}`}
                 />
               </Surface>
               <Button asChild className="mt-3 h-11 w-full" disabled={cycle.withdrawable <= 0}>
@@ -385,7 +385,7 @@ function EarningsPage() {
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {display(tr.method)} ·{" "}
-                          {new Date(tr.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
+                          {new Date(tr.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                         </p>
                       </div>
                       <span className="text-sm font-extrabold text-success">

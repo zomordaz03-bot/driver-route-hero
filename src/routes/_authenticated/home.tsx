@@ -8,7 +8,6 @@ import {
   LifeBuoy,
   History,
   ShieldAlert,
-  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -26,8 +25,6 @@ import { Section, Surface } from "@/components/common/section";
 import { StatTile, ProgressStat } from "@/components/common/stat-tile";
 import { CampaignGallery } from "@/features/campaigns/campaign-gallery";
 import { DRIVER_REVIEW_NOTICE, DRIVER_REVIEW_NOTICE_EN, isDriverActivated } from "@/features/session/driver-review-policy";
-import { AhoLogo } from "@/components/common/aho-logo";
-import { supportTel } from "@/lib/support-contact";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -55,7 +52,6 @@ function HomePage() {
 
   return (
     <AppShell title={`${t("home.greeting")} ${driver?.fullName ?? ""}`}>
-      <div className="mb-4 flex items-center justify-between border-b border-primary/20 pb-4"><AhoLogo className="h-14" /><Button asChild variant="outline" className="h-11"><a href={supportTel()}><Phone className="size-4" />{t("support.call")}</a></Button></div>
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -65,7 +61,7 @@ function HomePage() {
             <div>
               <p className="text-sm font-bold">{t("home.status")}</p>
               <p className="text-xs text-muted-foreground">
-                {locked ? t("orders.active") : isOnline ? t("status.online") : t("home.offlineHint")}
+                {locked ? t("orders.active") : isOnline ? (driver?.availability === "busy" ? t("status.busy") : t("status.online")) : t("home.offlineHint")}
               </p>
             </div>
           </div>

@@ -11,7 +11,7 @@ export function OrderTimeline({ order }: { order: Order }) {
   const { t, locale } = useI18n();
   const cancelled = order.status === "cancelled";
   const currentIndex = cancelled ? -1 : flow.indexOf(order.status);
-  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
   });

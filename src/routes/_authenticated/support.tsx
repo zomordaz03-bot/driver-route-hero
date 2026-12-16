@@ -200,7 +200,7 @@ function SupportPage() {
                 </div>
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{String(ticket["message"] ?? "")}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground" dir="ltr">
-                  {ticket["createdAt"] ? new Date(String(ticket["createdAt"])).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG") : ""}
+                  {ticket["createdAt"] ? new Date(String(ticket["createdAt"])).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn") : ""}
                   {ticket["orderCode"] ? ` · #${String(ticket["orderCode"])}` : ""}
                 </p>
               </div>

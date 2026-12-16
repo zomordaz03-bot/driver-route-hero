@@ -224,7 +224,7 @@ function WalletPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{display(tx.description)}</p>
                         <p className="text-xs text-muted-foreground" dir="ltr">
-                          {new Date(tx.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
+                          {new Date(tx.createdAt).toLocaleString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                         </p>
                       </div>
                       <span

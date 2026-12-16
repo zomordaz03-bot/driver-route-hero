@@ -266,9 +266,9 @@ export function rangeStart(range: EarningsRange): number {
 function bucketLabel(iso: string, range: EarningsRange): string {
   const date = new Date(iso);
   if (range === "today")
-    return date.toLocaleTimeString("ar-EG", { hour: "2-digit", hour12: false }) ;
-  if (range === "week") return date.toLocaleDateString("ar-EG", { weekday: "short" });
-  return date.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" });
+    return date.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", hour12: false }) ;
+  if (range === "week") return date.toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" });
+  return date.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" });
 }
 
 /** Adds ledger earnings to a base summary so a delivery shows up instantly. */

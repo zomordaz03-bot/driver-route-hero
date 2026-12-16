@@ -206,7 +206,7 @@ function HubDuesPage() {
                         <p className="mt-2 flex items-center gap-1 text-xs font-bold text-success">
                           <ArrowLeftRight className="size-3.5" /> {text("وصل لحسابك")}{" "}
                           {formatMoney(transfer.amount)} ·{" "}
-                          {new Date(transfer.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG")}
+                          {new Date(transfer.createdAt).toLocaleDateString(savedLocale() === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                         </p>
                       ) : null}
                     </li>

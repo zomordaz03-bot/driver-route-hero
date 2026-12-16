@@ -40,7 +40,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLocale,
       t: (key) => dictionary[locale][key] ?? key,
       formatMoney: (amount: number) =>
-        `${new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-US", {
+        `${new Intl.NumberFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", {
           maximumFractionDigits: 2,
         }).format(amount)} ${dictionary[locale]["common.currency"]}`,
     }),
