@@ -132,6 +132,9 @@ async function doRefresh(): Promise<boolean> {
  * Stable rider-integration codes (handover 2026-08-28). The backend already
  * answers in Arabic; these keep the wording consistent if it does not.
  */
+export const ACCOUNT_EMAIL_TAKEN = "الإيميل ده مسجّل قبل كده على حساب تاني. ادخل بيه، ولو مش فاكر كلمة المرور استخدم «نسيت كلمة المرور».";
+export const ACCOUNT_PHONE_TAKEN = "رقم الموبايل ده مسجّل قبل كده على حساب تاني. ادخل بالحساب اللي عليه الرقم، أو استخدم رقم تاني.";
+
 const INTEGRATION_MESSAGES: Record<string, string> = {
   ORDER_TAKEN: "الطلب اتاخد من مندوب تاني",
   INVALID_TRANSITION: "لا يمكن تنفيذ هذه الخطوة من الحالة الحالية",
@@ -150,7 +153,17 @@ const INTEGRATION_MESSAGES: Record<string, string> = {
   DUES_ALREADY_SETTLED: "المبلغ ده اتورد للهاب بالفعل",
   PAYOUT_NOT_READY: "دورة الصرف لسه ما اتقفلتش",
   // handover 2026-09-02 (rider signup + documents)
-  NATIONAL_ID_IN_USE: "الرقم القومي ده مسجّل بالفعل لمندوب تاني",
+  NATIONAL_ID_IN_USE: "الرقم القومي ده مسجّل على حساب مندوب تاني. لو الحساب ده بتاعك ادخل بيه، أو كلّم الدعم.",
+  // Email/phone already on another account: say so plainly, with what to do next.
+  EMAIL_EXISTS: ACCOUNT_EMAIL_TAKEN,
+  EMAIL_IN_USE: ACCOUNT_EMAIL_TAKEN,
+  EMAIL_ALREADY_EXISTS: ACCOUNT_EMAIL_TAKEN,
+  EMAIL_TAKEN: ACCOUNT_EMAIL_TAKEN,
+  USER_EXISTS: ACCOUNT_EMAIL_TAKEN,
+  PHONE_EXISTS: ACCOUNT_PHONE_TAKEN,
+  PHONE_IN_USE: ACCOUNT_PHONE_TAKEN,
+  PHONE_ALREADY_EXISTS: ACCOUNT_PHONE_TAKEN,
+  PHONE_TAKEN: ACCOUNT_PHONE_TAKEN,
   USE_LIVENESS_ENDPOINT: "الصورة الشخصية لازم تتصور من الكاميرا الحية مش رفع ملف",
   REFERENCES_REQUIRED: "ارفع البطاقة (الوجه) ورخصة القيادة قبل التحقق بالصورة الحية",
   REVIEW_REQUIRED: "طلبك تحت المراجعة اليدوية من فريق العمليات",
