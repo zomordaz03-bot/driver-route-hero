@@ -201,6 +201,9 @@ export function getOtpRequestMeta(): OtpRequestMeta | null {
   return localStore.get<OtpRequestMeta>(OTP_REQUEST_KEY);
 }
 
+/** Phone codes go to WhatsApp (Twilio Verify on the backend), like password reset. */
+export const OTP_CHANNEL = "whatsapp" as const;
+
 /**
  * Requests the OTP. The v4 request-ID endpoint (`/auth/otp/request`) is tried
  * first; the legacy `/auth/request-otp` (with its dev-bypass echo) stays as the
@@ -210,7 +213,7 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
   try {
     const raw = await api<Record<string, unknown>>("/auth/otp/request", {
       method: "POST",
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, channel: OTP_CHANNEL }),
       idempotencyKey: newIdempotencyKey(),
     });
     const requestId = typeof raw?.["requestId"] === "string" ? (raw["requestId"] as string) : "";
@@ -237,7 +240,7 @@ async function requestOtpCode(phone: string): Promise<OtpRequestMeta | null> {
 
   const raw = await api<{ otp?: string | number } | null>("/auth/request-otp", {
     method: "POST",
-    body: JSON.stringify({ phone }),
+    body: JSON.stringify({ phone, channel: OTP_CHANNEL }),
   });
   const otp = raw?.otp;
   if (otp === undefined || otp === null) localStore.remove(DEV_OTP_KEY);
