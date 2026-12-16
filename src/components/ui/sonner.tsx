@@ -2,10 +2,16 @@ import { Toaster as Sonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
+/** At least 32px for the status bar even when the WebView reports no inset, plus a gap. */
+export const TOAST_TOP = "calc(max(env(safe-area-inset-top, 0px), 32px) + 12px)";
+
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      // Keep toasts below the phone's status bar/notch (edge-to-edge WebView), on every screen.
+      offset={{ top: TOAST_TOP }}
+      mobileOffset={{ top: TOAST_TOP, left: 12, right: 12 }}
       toastOptions={{
         classNames: {
           toast:
