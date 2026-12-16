@@ -76,7 +76,7 @@ function LoginPage() {
   });
 
   return (
-    <AuthShell>
+    <AuthShell logo={false}>
       <div className="auth-tech-bg" aria-hidden="true">
         <div className="auth-tech-grid" />
         <div className="auth-tech-orb auth-tech-orb-a" />
@@ -139,8 +139,8 @@ function LoginPage() {
               required
             />
           </div>
-          <div className="text-left">
-            <Link to="/forgot-password" className="text-xs font-medium text-muted-foreground hover:text-primary">
+          <div className="-mt-1 flex justify-end">
+            <Link to="/forgot-password" className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
               {t("auth.forgot")}
             </Link>
           </div>

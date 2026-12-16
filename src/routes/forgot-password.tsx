@@ -4,7 +4,8 @@ import { useLocalizedText } from "@/i18n/use-localized-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AuthShell } from "@/components/layout/app-shell";
+import { KeyRound } from "lucide-react";
+import { AuthHero, AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,11 +98,10 @@ function ForgotPasswordPage() {
 
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold">{t("auth.forgotTitle")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{text(RESET_FIELD.intro)}</p>
+      <AuthHero icon={<KeyRound className="size-6" />} title={t("auth.forgotTitle")} subtitle={text(RESET_FIELD.intro)} />
 
       {step === "email" && (
-        <form className="mt-6 space-y-4" onSubmit={send}>
+        <form className="auth-tech-card space-y-4" onSubmit={send}>
           <div className="space-y-1.5">
             <Label htmlFor="email">{t("auth.emailOrPhone")}</Label>
             <Input id="email" type="text" dir="ltr" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={RESET_FIELD.placeholder} disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -114,7 +114,7 @@ function ForgotPasswordPage() {
       )}
 
       {step === "code" && target && (
-        <form className="mt-6 space-y-4" onSubmit={save}>
+        <form className="auth-tech-card space-y-4" onSubmit={save}>
           <p className="text-sm text-muted-foreground">{text(resetSentText(target))}</p>
           <div className="space-y-1.5">
             <Label htmlFor="code">{text(target.kind === "phone" ? "كود واتساب" : "كود التحقق")}</Label>
@@ -139,8 +139,8 @@ function ForgotPasswordPage() {
         </form>
       )}
 
-      <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="text-primary hover:underline">
+      <p className="mt-6 text-center text-sm">
+        <Link to="/login" className="font-semibold text-primary hover:underline">
           {t("auth.login")}
         </Link>
       </p>

@@ -5,7 +5,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AuthShell } from "@/components/layout/app-shell";
+import { MessageCircle } from "lucide-react";
+import { AuthHero, AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { dataSource } from "@/data";
@@ -75,15 +76,15 @@ function OtpPage() {
 
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold">{t("auth.otp")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("auth.otpDesc")}</p>
-      {phone || maskedPhone ? (
-        <p className="mt-1 text-sm font-semibold" dir="ltr">{maskedPhone ?? phone}</p>
-      ) : null}
+      <AuthHero icon={<MessageCircle className="size-6" />} title={t("auth.otp")} subtitle={t("auth.otpDesc")}>
+        {phone || maskedPhone ? (
+          <p className="rounded-full bg-muted px-3 py-1 text-sm font-semibold" dir="ltr">{maskedPhone ?? phone}</p>
+        ) : null}
+      </AuthHero>
 
 
 
-      <div className="mt-8 flex justify-center" dir="ltr">
+      <div className="mt-2 flex justify-center" dir="ltr">
         <InputOTP maxLength={6} value={code} onChange={setCode}>
           <InputOTPGroup>
             {Array.from({ length: 6 }, (_, i) => (

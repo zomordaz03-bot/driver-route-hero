@@ -40,7 +40,19 @@ export function AppShell({
   );
 }
 
-export function AuthShell({ children }: { children: ReactNode }) {
+/** Centered icon + title + subtitle, the same on every sign-in / sign-up screen. */
+export function AuthHero({ icon, title, subtitle, children }: { icon?: ReactNode; title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="relative mb-6 mt-2 flex flex-col items-center gap-2 text-center">
+      {icon ? <div className="auth-hero-icon" aria-hidden="true">{icon}</div> : null}
+      <h1 className="text-2xl font-black leading-tight tracking-tight">{title}</h1>
+      {subtitle ? <p className="max-w-sm text-sm leading-6 text-muted-foreground">{subtitle}</p> : null}
+      {children}
+    </div>
+  );
+}
+
+export function AuthShell({ children, logo = true }: { children: ReactNode; logo?: boolean }) {
   return (
     <div className="app-screen auth-screen mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background px-5 pb-10 pt-4">
       <OfflineBanner />
@@ -48,7 +60,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className="flex min-h-16 items-center gap-3 px-3 py-2">
           <BackButton header />
           <span className="flex-1 text-base font-bold">AHO Driver</span>
-          <span className="shrink-0 rounded-md bg-card p-1.5"><AhoLogo className="h-8" /></span>
+          {logo ? <span className="shrink-0 rounded-md bg-card p-1.5"><AhoLogo className="h-8" /></span> : null}
         </div>
       </header>
       {children}

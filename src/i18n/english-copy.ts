@@ -1,5 +1,6 @@
 // Application-owned display copy. Raw API payloads and identifiers remain unchanged.
 export const englishCopy: Readonly<Record<string, string>> = {
+  "أو سجّل ببياناتك": "Or sign up with your details",
   "اكتب إيميلك أو رقم موبايلك. لو كتبت الإيميل هيوصلك الكود على الإيميل، ولو كتبت الموبايل هيوصلك على واتساب.": "Enter your email or mobile number. An email gets the code by email; a mobile number gets it on WhatsApp.",
   "اكتب بريد إلكتروني صحيح أو رقم موبايل مصري (01xxxxxxxxx).": "Enter a valid email or an Egyptian mobile number (01xxxxxxxxx).",
   "الكود غلط. راجعه واكتبه تاني.": "Wrong code. Check it and try again.",

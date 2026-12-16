@@ -48,9 +48,14 @@ function AppleMark() {
 export function SocialLoginButtons({
   disabled,
   onResult,
+  divider = "before",
+  dividerLabel = "أو",
 }: {
   disabled?: boolean;
   onResult: (result: SocialSignInResult) => void;
+  /** Login puts the "or" line above the buttons; sign-up puts it below them, before the form. */
+  divider?: "before" | "after";
+  dividerLabel?: string;
 }) {
   const { text } = useLocalizedText();
   const { locale } = useI18n();
@@ -111,17 +116,13 @@ export function SocialLoginButtons({
   };
 
   return (
-    <div className="mt-5 space-y-3">
-      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-        <span className="h-px flex-1 bg-border" />
-        {text("أو")}
-        <span className="h-px flex-1 bg-border" />
-      </div>
+    <div className={divider === "before" ? "mt-5 space-y-3" : "space-y-3"}>
+      {divider === "before" && <div className="auth-divider" aria-hidden="true">{text(dividerLabel)}</div>}
       {web && <div ref={googleHost} inert={Boolean(busy)} className={busy ? "pointer-events-none flex justify-center opacity-60" : "flex justify-center"} aria-label={text("المتابعة باستخدام Google")} />}
       {(!web || !googleReady) && <Button
           type="button"
           variant="outline"
-          className="h-12 w-full gap-2 bg-background text-base font-semibold"
+          className="auth-social-btn h-12 w-full gap-2 border-border bg-background text-base font-semibold"
           disabled={busy || web}
           onClick={() => start("google")}
           aria-describedby={notice ? "social-login-notice" : undefined}
@@ -133,7 +134,7 @@ export function SocialLoginButtons({
         </Button>}
         <Button
           type="button"
-          className="h-12 w-full gap-2 bg-black text-base font-semibold text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
+          className="auth-social-btn h-12 w-full gap-2 bg-black text-base font-semibold text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
           disabled={busy || (web && !appleReady)}
           onClick={() => start("apple")}
           aria-describedby={notice ? "social-login-notice" : undefined}
@@ -145,6 +146,7 @@ export function SocialLoginButtons({
         </Button>
       {notice && <p id="social-login-notice" className="text-center text-xs leading-6 text-muted-foreground">{text(notice)}</p>}
       {webError && <p role="alert" className="text-center text-xs text-destructive">{text(webError)}</p>}
+      {divider === "after" && <div className="auth-divider pt-2" aria-hidden="true">{text(dividerLabel)}</div>}
     </div>
   );
 }
