@@ -1,8 +1,8 @@
 name: Android test APK
 
-# Manual only: builds a debug-signed test APK of the AHO Driver Capacitor app.
+# Manual only: builds a test APK of the AHO Driver Capacitor app.
 # The app loads the published site (server.url), so the APK always shows the
-# latest web version. No release signing, store upload or secrets here.
+# latest web version. No store upload.
 on:
   workflow_dispatch:
 
@@ -30,12 +30,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Sync Capacitor Android project
         run: bunx cap sync android
-      - name: Assemble debug APK
+      # With the upload-key secrets set, the APK is signed with the Play upload key, whose
+      # SHA-1 is registered with Google, so native Google sign-in works. Without them it is
+      # a debug build (Google sign-in will not work there).
+      - name: Assemble APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            props="$RUNNER_TEMP/keystore.properties"
+            {
+              echo "storeFile=$RUNNER_TEMP/upload.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > "$props"
+            ./gradlew assembleRelease --no-daemon -PkeystoreProps="$props"
+            mkdir -p "$RUNNER_TEMP/out" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/AHO-Driver-test.apk"
+            rm -f "$RUNNER_TEMP/upload.jks" "$props"
+          else
+            ./gradlew assembleDebug --no-daemon
+            mkdir -p "$RUNNER_TEMP/out" && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/AHO-Driver-test-debug.apk"
+          fi
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: aho-driver-test-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/out/*.apk
           retention-days: 14
