@@ -45,8 +45,6 @@ import { Route as AuthenticatedProfileEditRouteImport } from './routes/_authenti
 import { Route as AuthenticatedVerificationSelfieRouteImport } from './routes/_authenticated/verification_.selfie'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet.index'
 import { Route as AuthenticatedWalletWithdrawRouteImport } from './routes/_authenticated/wallet.withdraw'
-import { Route as ApiAuthOtpRouteImport } from './routes/api/auth.otp'
-import { Route as ApiAuthResetPasswordRouteImport } from './routes/api/auth.reset-password'
 import { Route as ApiProxySplatRouteImport } from './routes/api/proxy.$'
 import { Route as ApiRealtimeOrdersRouteImport } from './routes/api/realtime.orders'
 import { Route as AuthenticatedAdminVerificationRiderIdRouteImport } from './routes/_authenticated/admin.verification_.$riderId'
@@ -245,16 +243,6 @@ const AuthenticatedWalletWithdrawRoute =
     path: '/wallet/withdraw',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const ApiAuthOtpRoute = ApiAuthOtpRouteImport.update({
-  id: '/api/auth/otp',
-  path: '/api/auth/otp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthResetPasswordRoute = ApiAuthResetPasswordRouteImport.update({
-  id: '/api/auth/reset-password',
-  path: '/api/auth/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiProxySplatRoute = ApiProxySplatRouteImport.update({
   id: '/api/proxy/$',
   path: '/api/proxy/$',
@@ -318,8 +306,6 @@ export interface FileRoutesByFullPath {
   '/profile/edit': typeof AuthenticatedProfileEditRoute
   '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
-  '/api/auth/otp': typeof ApiAuthOtpRoute
-  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
@@ -362,8 +348,6 @@ export interface FileRoutesByTo {
   '/profile/edit': typeof AuthenticatedProfileEditRoute
   '/verification/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
-  '/api/auth/otp': typeof ApiAuthOtpRoute
-  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
@@ -408,8 +392,6 @@ export interface FileRoutesById {
   '/_authenticated/profile_/edit': typeof AuthenticatedProfileEditRoute
   '/_authenticated/verification_/selfie': typeof AuthenticatedVerificationSelfieRoute
   '/_authenticated/wallet/withdraw': typeof AuthenticatedWalletWithdrawRoute
-  '/api/auth/otp': typeof ApiAuthOtpRoute
-  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
   '/api/proxy/$': typeof ApiProxySplatRoute
   '/api/realtime/orders': typeof ApiRealtimeOrdersRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
@@ -454,8 +436,6 @@ export interface FileRouteTypes {
     | '/profile/edit'
     | '/verification/selfie'
     | '/wallet/withdraw'
-    | '/api/auth/otp'
-    | '/api/auth/reset-password'
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/wallet/'
@@ -498,8 +478,6 @@ export interface FileRouteTypes {
     | '/profile/edit'
     | '/verification/selfie'
     | '/wallet/withdraw'
-    | '/api/auth/otp'
-    | '/api/auth/reset-password'
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/wallet'
@@ -543,8 +521,6 @@ export interface FileRouteTypes {
     | '/_authenticated/profile_/edit'
     | '/_authenticated/verification_/selfie'
     | '/_authenticated/wallet/withdraw'
-    | '/api/auth/otp'
-    | '/api/auth/reset-password'
     | '/api/proxy/$'
     | '/api/realtime/orders'
     | '/_authenticated/wallet/'
@@ -565,8 +541,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   TermsRoute: typeof TermsRoute
-  ApiAuthOtpRoute: typeof ApiAuthOtpRoute
-  ApiAuthResetPasswordRoute: typeof ApiAuthResetPasswordRoute
   ApiProxySplatRoute: typeof ApiProxySplatRoute
   ApiRealtimeOrdersRoute: typeof ApiRealtimeOrdersRoute
   ApiAuthAppleCallbackRoute: typeof ApiAuthAppleCallbackRoute
@@ -826,20 +800,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWalletWithdrawRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/auth/otp': {
-      id: '/api/auth/otp'
-      path: '/api/auth/otp'
-      fullPath: '/api/auth/otp'
-      preLoaderRoute: typeof ApiAuthOtpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/reset-password': {
-      id: '/api/auth/reset-password'
-      path: '/api/auth/reset-password'
-      fullPath: '/api/auth/reset-password'
-      preLoaderRoute: typeof ApiAuthResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/proxy/$': {
       id: '/api/proxy/$'
       path: '/api/proxy/$'
@@ -954,8 +914,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   TermsRoute: TermsRoute,
-  ApiAuthOtpRoute: ApiAuthOtpRoute,
-  ApiAuthResetPasswordRoute: ApiAuthResetPasswordRoute,
   ApiProxySplatRoute: ApiProxySplatRoute,
   ApiRealtimeOrdersRoute: ApiRealtimeOrdersRoute,
   ApiAuthAppleCallbackRoute: ApiAuthAppleCallbackRoute,
