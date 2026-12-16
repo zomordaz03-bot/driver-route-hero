@@ -1,5 +1,7 @@
 // Application-owned display copy. Raw API payloads and identifiers remain unchanged.
 export const englishCopy: Readonly<Record<string, string>> = {
+  "السيرفر مش بيرد دلوقتي. جرّب تاني بعد شوية. ({{0}})": "The server isn't responding right now. Try again shortly. ({{0}})",
+  "تعذر تنفيذ الطلب. راجع البيانات وجرّب تاني. ({{0}})": "Couldn't complete the request. Check your details and try again. ({{0}})",
   "الإيميل ده مسجّل قبل كده على حساب تاني. ادخل بيه، ولو مش فاكر كلمة المرور استخدم «نسيت كلمة المرور».": "This email already belongs to another account. Sign in with it, or use “Forgot password” if you don't remember the password.",
   "رقم الموبايل ده مسجّل قبل كده على حساب تاني. ادخل بالحساب اللي عليه الرقم، أو استخدم رقم تاني.": "This mobile number already belongs to another account. Sign in to that account, or use a different number.",
   "الرقم القومي ده مسجّل على حساب مندوب تاني. لو الحساب ده بتاعك ادخل بيه، أو كلّم الدعم.": "This national ID belongs to another driver account. If it's yours, sign in to it, or contact support.",
