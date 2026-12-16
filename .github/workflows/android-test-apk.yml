@@ -1,0 +1,41 @@
+name: Android test APK
+
+# Manual only: builds a debug-signed test APK of the AHO Driver Capacitor app.
+# The app loads the published site (server.url), so the APK always shows the
+# latest web version. No release signing, store upload or secrets here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build test APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Sync Capacitor Android project
+        run: bunx cap sync android
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aho-driver-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
