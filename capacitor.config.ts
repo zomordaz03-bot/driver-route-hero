@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   server: {
     url: "https://server-driver.aho-server.online",
     cleartext: false,
+    // Shown from inside the app when the site can't load (no internet): a clear Arabic message + retry.
+    errorPath: "offline.html",
     // Keep our own pages and security checks inside the app so Chrome never opens on launch.
     allowNavigation: [
       "server-driver.aho-server.online",
