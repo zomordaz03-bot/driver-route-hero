@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AuthShell } from "@/components/layout/app-shell";
+import { AuthHero, AuthShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ahoDataSource, cancelSocialRegistration, completeSocialRiderRegistration, getSocialRegistration } from "@/data/api/aho-data-source";
-import { Camera, Check, FileUp, FolderLock, Settings } from "lucide-react";
+import { Camera, Check, FileUp, FolderLock, Settings, UserPlus } from "lucide-react";
 import { setPendingDocument } from "@/features/verification/pending-documents";
 import { SelfieCaptureDialog } from "@/features/verification/selfie-capture-dialog";
 import { DOCUMENT_ACCEPT, pickDocumentFromDevice } from "@/features/verification/pick-document";
@@ -176,10 +176,11 @@ function RegisterPage() {
 
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold">{t("auth.register")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("auth.registerDesc")}</p>
+      <AuthHero icon={<UserPlus className="size-6" />} title={t("auth.register")} subtitle={t("auth.registerDesc")} />
       {!social && !otp && (
         <SocialLoginButtons
+          divider="after"
+          dividerLabel="أو سجّل ببياناتك"
           disabled={mutation.isPending || sendingOtp}
           onResult={(result) => {
             if (result.kind === "session") {
@@ -233,7 +234,7 @@ function RegisterPage() {
       <form
         noValidate
         hidden={Boolean(otp)}
-        className="mt-6 space-y-4"
+        className="auth-tech-card mt-4 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!registrationAreaFields(form.center)) {
@@ -474,7 +475,7 @@ function RegisterPage() {
         <p className="text-sm leading-6 text-muted-foreground">{display(DRIVER_REVIEW_NOTICE)}</p>
         {submitError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm leading-6 text-destructive">{display(submitError)}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={mutation.isPending || sendingOtp || (!social && cooldown > 0)}>
-          {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.register")}{!social && cooldown > 0 && " (" + cooldown + ")"}
+          {mutation.isPending || sendingOtp ? t("common.loading") : t("auth.registerSubmit")}{!social && cooldown > 0 && " (" + cooldown + ")"}
         </Button>
       </form>
 
