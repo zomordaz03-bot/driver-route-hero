@@ -112,7 +112,7 @@ function ProfilePage() {
         <div className="flex items-center justify-between py-4 text-sm">
           <span className="text-muted-foreground">{t("auth.city")} · {t("profile.joined")}</span>
           <span className="font-semibold">
-            {text(operationalCity(driver?.city) ?? bi("لم تحدد الإدارة مدينة التشغيل", "Operating city not assigned"))} · {driver ? new Date(driver.joinedAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"}
+            {text(operationalCity(driver?.city) ?? bi("لم تحدد الإدارة مدينة التشغيل", "Operating city not assigned"))} · {driver ? new Date(driver.joinedAt).toLocaleDateString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB") : "—"}
           </span>
         </div>
       </nav>

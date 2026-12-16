@@ -114,7 +114,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
                   <CheckCircle2 className="size-3.5" />
                   {t("proof.statusUploaded")}
                   {record
-                    ? ` · ${new Date(record.at).toLocaleTimeString(locale === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
+                    ? ` · ${new Date(record.at).toLocaleTimeString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
                     : ""}
                 </p>
               ) : (

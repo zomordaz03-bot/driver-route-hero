@@ -166,7 +166,7 @@ function NotificationsPage() {
                     </span>
                     <span className="mt-1 block text-sm text-muted-foreground">{text(n.body)}</span>
                     <span className="mt-1 block text-[11px] text-muted-foreground" dir="ltr">
-                      {new Date(n.createdAt).toLocaleString(locale === "en" ? "en-GB" : "ar-EG")}
+                      {new Date(n.createdAt).toLocaleString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                     </span>
                   </span>
                 </button>

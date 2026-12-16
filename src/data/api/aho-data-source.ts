@@ -738,7 +738,7 @@ export const ahoDataSource: DataSource = {
       const base = orders.reduce((total, order) => total + computeOrderEarnings(order).total, 0);
       const buckets = new Map<string, number>();
       for (const order of orders) {
-        const label = new Date(order.createdAt).toLocaleDateString("ar-EG", {
+        const label = new Date(order.createdAt).toLocaleDateString("ar-EG-u-nu-latn", {
           weekday: range === "today" ? undefined : "short",
           hour: range === "today" ? "2-digit" : undefined,
         });

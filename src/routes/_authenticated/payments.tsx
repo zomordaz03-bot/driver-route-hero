@@ -45,7 +45,7 @@ function weekStart(now = new Date()) {
 function PaymentsPage() {
   const { text, template, display } = useLocalizedText();
   const { formatMoney, locale } = useI18n();
-  const dayFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { weekday: "long", day: "numeric", month: "long" });
+  const dayFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
   const history = useOrderHistory();
 
   const data = useMemo(() => {
