@@ -46,7 +46,8 @@
         {
           "locationWhenInUsePermission": "يستخدم أهو موقعك لعرض الطلبات القريبة وتوصيلها."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "apiBase": "https://www.aho-eg.com/api",
