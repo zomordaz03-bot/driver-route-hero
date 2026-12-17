@@ -19,3 +19,13 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# --- Minified release build: keep everything the WebView bridge and native sign-in reach by name ---
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.plugins.** { *; }
+-keep class ee.forgr.capacitor.social.login.** { *; }
+# Google sign-in through Credential Manager is loaded by reflection.
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
