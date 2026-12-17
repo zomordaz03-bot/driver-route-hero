@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from urllib.parse import urlparse
 import requests
-from security_policy import report_counts
+from security_policy import report_counts, review_rules
 
 
 class ScanError(Exception):
@@ -68,7 +68,9 @@ def write_summary(report: dict, destination: Path):
         "لا يشمل JavaScript المنشور أو صلاحيات السيرفر أو اختبار الهاتف.", "",
         "| تصنيف الفاحص | العدد |", "|---|---:|",
         *[f"| {severity} | {count} |" for severity, count in counts.items()], "",
-        "النتائج تحتاج مراجعة؛ وجود تحذير ليس إثبات استغلال أو رفض متجر.",
+        "النتائج تحتاج مراجعة؛ وجود تحذير ليس إثبات استغلال أو رفض متجر.", "",
+        "## قواعد الفاحص اللي محتاجة مراجعة (المعرّف بس)", "",
+        *[f"- `{rule}`" for rule in review_rules(report)], "",
         "توقيع نسخة الفحص غير موجود عمدًا، ولا تُصلح صلاحيات الموقع أو الكاميرا تلقائيًا.",
         "الإصلاحات التلقائية تقتصر على أعلام التطبيق غير الآمنة في طلب مراجعة؛ لا دمج ولا نشر تلقائي.",
     ]) + "\n"
@@ -79,6 +81,7 @@ def write_summary(report: dict, destination: Path):
         with open(summary, "a") as output:
             output.write(text)
     print("MobSF scan completed; sanitized summary saved")
+    print(text)
     return counts
 
 
