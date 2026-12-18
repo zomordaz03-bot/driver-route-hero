@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedProxyPath } from "./proxy.$";
+import { isAllowedProxyPath } from "../routes/api/proxy.$";
 
 describe("proxy allowlist", () => {
   it("allows driver app paths", () => {

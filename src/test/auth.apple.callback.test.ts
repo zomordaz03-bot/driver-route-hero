@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (o: unknown) => o }));
-import { Route } from "./auth.apple.callback";
+import { Route } from "../routes/api/auth.apple.callback";
 
 type Handler = (a: { request: Request }) => Promise<Response>;
 const handlers = (Route as unknown as { server: { handlers: { POST: Handler; GET: Handler } } })
