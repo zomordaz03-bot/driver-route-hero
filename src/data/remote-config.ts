@@ -40,6 +40,9 @@ export type RemoteHub = {
   methods?: string[] | undefined;
   /** آخر ميعاد لتوريد النقدية */
   cashCutoff?: string | undefined;
+  /** رقم مشرف الهاب كما حدده أدمن الداشبورد */
+  supervisorPhone?: string | undefined;
+  supervisorName?: string | undefined;
 };
 
 /** أكواد الهابات محليًا مقابل أكواد السيرفر */
@@ -157,7 +160,23 @@ function mapHub(raw: Record<string, unknown>): RemoteHub {
     instapay: str(raw["instapay"] ?? point?.["instapay"] ?? "") || undefined,
     methods: methods && methods.length > 0 ? methods : undefined,
     cashCutoff: str(raw["cashCutoff"] ?? raw["cutoff"] ?? "") || undefined,
+    ...supervisorFields(raw),
   };
+}
+
+/** Hub supervisor contact set by the dashboard admin: flat fields or a nested object. */
+function supervisorFields(raw: Record<string, unknown>): { supervisorPhone?: string; supervisorName?: string } {
+  const nested = (raw["supervisor"] ?? raw["dispatcher"]) as Record<string, unknown> | null | undefined;
+  const phone = str(raw["supervisorPhone"] ?? raw["dispatcherPhone"] ?? nested?.["phone"] ?? "");
+  const name = str(raw["supervisorName"] ?? raw["dispatcherName"] ?? nested?.["name"] ?? "");
+  return { ...(phone ? { supervisorPhone: phone } : {}), ...(name ? { supervisorName: name } : {}) };
+}
+
+const SUPERVISOR_KEY = "driver.remote.supervisor";
+
+/** Fallback supervisor for every hub, when the dashboard sets one number for all. */
+export function getGlobalSupervisor(): { supervisorPhone?: string; supervisorName?: string } {
+  return localStore.get<{ supervisorPhone?: string; supervisorName?: string }>(SUPERVISOR_KEY) ?? {};
 }
 
 
@@ -255,6 +274,11 @@ async function fetchRiderConfig(): Promise<boolean> {
         });
       }
     }
+    // Always replace: a number the admin removed must not linger on the device.
+    const operations = (raw["operations"] ?? raw["support"]) as Record<string, unknown> | null | undefined;
+    const globalSupervisor = supervisorFields({ ...(operations ?? {}), ...raw });
+    if (globalSupervisor.supervisorPhone) localStore.set(SUPERVISOR_KEY, globalSupervisor);
+    else localStore.remove(SUPERVISOR_KEY);
     applyCampaigns(raw["campaigns"]);
     notify();
     return true;

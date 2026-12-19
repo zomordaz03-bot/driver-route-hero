@@ -6,7 +6,7 @@ This delivery contains the Capacitor iOS shell, icons, launch assets and native 
 
 - Display name: AHO Driver
 - Bundle identifier: `com.aho.driver` (separate from the customer application)
-- Release version: `1.1.5`; build number: `16`. Increase the build number if already used in App Store Connect.
+- Release version: `1.1.7`; build number: `18`. Increase the build number if already used in App Store Connect.
 - Production URL: `https://server-driver.aho-server.online`
 - Native user-agent marker: `AHODriverApp`. Preserve this marker so the hosted application recognizes the native shell.
 - Keep `server.allowNavigation` limited to the production domain and `challenges.cloudflare.com`; do not add preview hosts or unrelated redirect destinations.
@@ -59,3 +59,8 @@ Complete App Privacy based on actual server collection, retention and SDK behavi
 ## Verification status
 
 Source/configuration checks were performed; no macOS/Xcode build, signed IPA, physical iPhone run or APNs delivery has been completed in this environment. Apple signing, backend APNs configuration, TestFlight tests and store submission are the receiving programmer's remaining work. Android AAB/APK files are not iPhone deliverables.
+## 2026-12-19 — Background delivery tracking
+
+- New Swift package: `@capgo/background-geolocation` (already listed in `ios/App/CapApp-SPM/Package.swift`).
+- `Info.plist` gained `UIBackgroundModes` → `location` and `NSLocationAlwaysAndWhenInUseUsageDescription`.
+- In Xcode enable **Signing & Capabilities → Background Modes → Location updates**, then archive a new build. Tracking runs only while a delivery is in progress.

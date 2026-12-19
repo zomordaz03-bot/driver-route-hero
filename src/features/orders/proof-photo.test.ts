@@ -17,7 +17,7 @@ beforeEach(() => {
     readAsDataURL() { this.onload?.(); }
   });
 });
-it("does not persist image bytes and removes the pending image after confirmed upload", async () => {
+it("keeps image bytes out of localStorage and removes the pending image after confirmed upload", async () => {
   call.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ photoId: "ph_1" });
   const blob = new Blob(["proof"], { type: "image/jpeg" });
   expect(await uploadOrderProof({ orderId: "o1", kind: "delivery", blob, ...capture })).toBe(false);
@@ -83,3 +83,4 @@ it("manual retry re-sends the kept photo without a new capture", async () => {
   expect(getProof("m", "delivery")).toMatchObject({ uploaded: true, photoId: "ph_manual" });
   vi.unstubAllGlobals();
 });
+

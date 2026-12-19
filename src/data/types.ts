@@ -38,6 +38,9 @@ export type Driver = {
   plateNumber: string;
   avatarUrl: string | null;
   rating: number;
+  /** False until the server sends a real customer rating (new drivers have none). */
+  rated?: boolean | undefined;
+  ratingCount?: number | undefined;
   acceptanceRate: number;
   joinedAt: string;
   availability: DriverAvailability;

@@ -4,4 +4,8 @@
     <string name="title_activity_main">AHO Driver</string>
     <string name="package_name">com.aho.driver</string>
     <string name="custom_url_scheme">com.aho.driver</string>
+    <!-- Ongoing notification shown while a delivery is being tracked -->
+    <string name="capacitor_background_geolocation_notification_channel_name">تتبع التوصيل الجاري</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
+    <string name="capacitor_background_geolocation_notification_color">#1E63D6</string>
 </resources>

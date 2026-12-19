@@ -20,3 +20,22 @@ export async function confirmCashCollection(orderId: string): Promise<void> {
   }
   localStore.set(KEY, (localStore.get<string[]>(KEY) ?? []).filter((id) => id !== orderId));
 }
+
+/** Delivered orders whose cash confirmation has not reached the server yet. */
+export function pendingCashOrders(): string[] {
+  return localStore.get<string[]>(KEY) ?? [];
+}
+
+/** Retries each pending confirmation with its stable key; returns the ones that went through. */
+export async function flushPendingCash(): Promise<string[]> {
+  const confirmed: string[] = [];
+  for (const orderId of pendingCashOrders()) {
+    try {
+      await confirmCashCollection(orderId);
+      confirmed.push(orderId);
+    } catch {
+      /* stays pending and visible for the next attempt */
+    }
+  }
+  return confirmed;
+}

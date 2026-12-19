@@ -6,7 +6,7 @@ import { useActionableOffers } from "@/features/orders/use-actionable-offers";
 import { useActiveOrder } from "@/features/data-hooks";
 import { notificationService, registerServiceWorker } from "./notification-service";
 import { useSession } from "@/features/session/session-context";
-import { startOrderRingtone, stopOrderRingtone, unlockOrderRingtone } from "./order-ringtone";
+import { ringDurationFor, startOrderRingtone, stopOrderRingtone, unlockOrderRingtone } from "./order-ringtone";
 
 const SEEN_ORDERS_KEY = "driver.notifications.seenOrders";
 const LAST_STATUS_KEY = "driver.notifications.lastStatus";
@@ -35,9 +35,10 @@ export function useOrderAlerts() {
     void registerServiceWorker();
   }, []);
 
-  // Any tap unlocks sound for later offers and silences a ringing alert.
+  // Any tap unlocks sound for later offers. The ring itself keeps going until the
+  // driver accepts or declines, the offer disappears or its countdown ends.
   useEffect(() => {
-    const onTouch = () => { unlockOrderRingtone(); stopOrderRingtone(); };
+    const onTouch = () => unlockOrderRingtone();
     window.addEventListener("pointerdown", onTouch, { capture: true });
     return () => { window.removeEventListener("pointerdown", onTouch, { capture: true }); stopOrderRingtone(); };
   }, []);
@@ -55,7 +56,7 @@ export function useOrderAlerts() {
       return;
     }
     const fresh = orders.filter((order) => !seen.has(order.id));
-    if (fresh.length > 0 && !active.data) startOrderRingtone();
+    if (fresh.length > 0 && !active.data) startOrderRingtone(ringDurationFor(fresh.map((order) => order.offerExpiresAt)));
     for (const order of fresh.slice(0, 3)) {
       void notificationService.notify(
         {
@@ -72,6 +73,13 @@ export function useOrderAlerts() {
       localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(orders.map((o) => o.id)));
     }
   }, [actionable, available.isPending, active.data, driver?.documentsVerified, navigate]);
+
+  // Nothing left to answer: the offer was taken, declined, expired or accepted.
+  const openOffers = actionable.length;
+  const hasActive = Boolean(active.data);
+  useEffect(() => {
+    if (hasActive || openOffers === 0) stopOrderRingtone();
+  }, [openOffers, hasActive]);
 
   // Active order status transitions
   useEffect(() => {

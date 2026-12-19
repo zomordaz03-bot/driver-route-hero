@@ -180,9 +180,15 @@ export function listenForNativePushToken(): () => void {
       // First native launch: ask for POST_NOTIFICATIONS up front; on denial
       // the Arabic explainer dialog appears via the dispatched event.
       if (!(await requestNativeNotificationPermission())) return;
-      // High-importance channel so new-order pushes ring and vibrate with the screen off.
-      // The server must send android.notification.channel_id = "aho_orders".
+      // High-importance channels so new-order pushes ring and vibrate with the screen off.
+      // "aho_orders_ring" plays the bundled 30-second ring (res/raw/aho_order_ring) so a
+      // closed app keeps ringing for the whole offer countdown; the server selects it with
+      // android.notification.channel_id. "aho_orders" stays for pushes already sent to it.
       if (platform === "android") {
+        await PushNotifications.createChannel({
+          id: "aho_orders_ring", name: "رنين الطلبات الجديدة", description: "نغمة عالية ومستمرة لحد ما ترد على الطلب",
+          importance: 5, visibility: 1, vibration: true, lights: true, lightColor: "#FFC107", sound: "aho_order_ring",
+        }).catch(() => undefined);
         await PushNotifications.createChannel({
           id: "aho_orders", name: "طلبات جديدة", description: "رنين واهتزاز قوي عند وصول طلب",
           importance: 5, visibility: 1, vibration: true, lights: true, lightColor: "#FFC107",

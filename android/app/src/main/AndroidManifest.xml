@@ -63,6 +63,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Live delivery tracking: a visible foreground service started while the driver has an
+         order in progress, so the customer still sees the trip when Google Maps is open.
+         ACCESS_BACKGROUND_LOCATION is deliberately not requested. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Optional hardware so tablets/Chromebooks without these remain eligible on Play -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />

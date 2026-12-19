@@ -13,6 +13,8 @@ import { computeOrderEarnings } from "@/data/earnings-ledger";
 import { OrderTimeline } from "@/features/orders/order-timeline";
 import { OrderProofStatus } from "@/features/orders/order-proof-status";
 import { OrderPricingCard } from "@/features/orders/order-pricing-card";
+import { SupervisorCallButton } from "@/features/orders/supervisor-call-button";
+import { isTrackedStatus } from "@/features/navigation/background-tracking";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
   head: () => ({
@@ -61,9 +63,8 @@ function OrderDetailsPage() {
           {/* Handover proof is irrelevant once an order is cancelled. */}
           {query.data.status === "cancelled" ? null : <OrderProofStatus orderId={orderId} />}
 
-
-
-
+          {/* Only while the driver is actually carrying the order. */}
+          {isTrackedStatus(query.data.status) ? <SupervisorCallButton /> : null}
 
           {query.data.status !== "cancelled" && query.data.status !== "delivered" ? (
             <Button asChild variant="outline" className="h-12 w-full">

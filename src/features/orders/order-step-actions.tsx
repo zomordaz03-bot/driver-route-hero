@@ -28,6 +28,7 @@ import { CANCEL_REASONS, ReasonDialog } from "./reason-dialog";
 import { hasFixedPickup } from "./store-kind";
 import { ProofCameraDialog } from "./proof-camera-dialog";
 import { getProof, retryPendingProof, uploadOrderProof, type ProofKind } from "./proof-photo";
+import { useProofSync } from "./offline-sync";
 import type { GeoPoint } from "@/data/types";
 
 const PROXIMITY_KM = 0.4;
@@ -61,6 +62,7 @@ export function OrderStepActions({
   const [uploadingProof, setUploadingProof] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [, setProofTick] = useState(0);
+  useProofSync();
   const [failedStep, setFailedStep] = useState<{ note?: string } | null>(null);
   const ar = locale === "ar";
   const needsPicking = order.storeKind === "mart" && isPickupPhase(order.status);
