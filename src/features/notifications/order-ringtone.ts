@@ -1,7 +1,18 @@
 import { getPreferences } from "./preferences";
 
-/** Bounded alert so a missed offer never rings forever and drains the battery. */
-export const RING_DURATION_MS = 20_000;
+/** Rings for the offer countdown; bounded so a missed offer never rings forever. */
+export const RING_DURATION_MS = 30_000;
+const MIN_RING_MS = 5_000;
+const MAX_RING_MS = 45_000;
+
+/** Rings until the soonest offer deadline, or 30 seconds when the server sends none. */
+export function ringDurationFor(deadlines: readonly (string | undefined)[], now = Date.now()): number {
+  const remaining = deadlines
+    .map((value) => (value ? Date.parse(value) - now : Number.NaN))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (remaining.length === 0) return RING_DURATION_MS;
+  return Math.min(MAX_RING_MS, Math.max(MIN_RING_MS, Math.min(...remaining)));
+}
 export const VIBRATION_PATTERN = [700, 300, 700, 300, 700, 1200];
 
 let context: AudioContext | null = null;
@@ -51,7 +62,7 @@ export function stopOrderRingtone() {
   try { navigator.vibrate?.(0); } catch { /* unsupported */ }
 }
 
-/** Loud repeating tone plus strong vibration for up to 20 seconds. */
+/** Loud repeating tone plus strong vibration until the driver answers or the countdown ends. */
 export function startOrderRingtone(durationMs = RING_DURATION_MS) {
   if (typeof window === "undefined") return;
   stopOrderRingtone();

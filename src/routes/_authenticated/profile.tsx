@@ -82,11 +82,23 @@ function ProfilePage() {
         <p className="mt-1 text-sm text-muted-foreground">
           ID <span className="font-bold text-foreground" dir="ltr">{driver?.id.slice(-7).toUpperCase()}</span>
         </p>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {driver ? <AvailabilityBadge status={driver.availability} /> : null}
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning">
-            <Star className="size-3.5" /> {driver?.rating.toFixed(2)}
-          </span>
+          {driver?.rated === false ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+              <Star className="size-3.5" /> {bi("لا توجد تقييمات بعد", "No ratings yet")}
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2.5 py-1 text-xs font-bold text-foreground"
+              aria-label={bi(`تقييمك ${driver?.rating.toFixed(1)} من 5`, `Your rating is ${driver?.rating.toFixed(1)} out of 5`)}
+            >
+              <Star className="size-3.5 fill-warning text-warning" /> <span dir="ltr">{driver?.rating.toFixed(1)}</span>
+              {typeof driver?.ratingCount === "number" && driver.ratingCount > 0 ? (
+                <span className="font-medium text-muted-foreground">({driver.ratingCount} {bi("تقييم", driver.ratingCount === 1 ? "rating" : "ratings")})</span>
+              ) : null}
+            </span>
+          )}
           {driver?.documentsVerified ? (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
               <BadgeCheck className="size-3.5" /> {t("profile.verified")}

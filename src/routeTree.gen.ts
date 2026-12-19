@@ -35,6 +35,7 @@ import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedVerificationRouteImport } from './routes/_authenticated/verification'
+import { Route as ApiRiderLocationRouteImport } from './routes/api/rider-location'
 import { Route as AuthenticatedAdminVerificationRouteImport } from './routes/_authenticated/admin.verification'
 import { Route as AuthenticatedNavigateOrderIdRouteImport } from './routes/_authenticated/navigate.$orderId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders.$orderId'
@@ -183,6 +184,11 @@ const AuthenticatedVerificationRoute =
     path: '/verification',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiRiderLocationRoute = ApiRiderLocationRouteImport.update({
+  id: '/api/rider-location',
+  path: '/api/rider-location',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminVerificationRoute =
   AuthenticatedAdminVerificationRouteImport.update({
     id: '/admin/verification',
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
   '/verification': typeof AuthenticatedVerificationRoute
+  '/api/rider-location': typeof ApiRiderLocationRoute
   '/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/support': typeof AuthenticatedSupportRoute
   '/verification': typeof AuthenticatedVerificationRoute
+  '/api/rider-location': typeof ApiRiderLocationRoute
   '/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -383,6 +391,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/verification': typeof AuthenticatedVerificationRoute
+  '/api/rider-location': typeof ApiRiderLocationRoute
   '/_authenticated/admin/verification': typeof AuthenticatedAdminVerificationRoute
   '/_authenticated/navigate/$orderId': typeof AuthenticatedNavigateOrderIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/verification'
+    | '/api/rider-location'
     | '/admin/verification'
     | '/navigate/$orderId'
     | '/orders/$orderId'
@@ -469,6 +479,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/verification'
+    | '/api/rider-location'
     | '/admin/verification'
     | '/navigate/$orderId'
     | '/orders/$orderId'
@@ -512,6 +523,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/support'
     | '/_authenticated/verification'
+    | '/api/rider-location'
     | '/_authenticated/admin/verification'
     | '/_authenticated/navigate/$orderId'
     | '/_authenticated/orders/$orderId'
@@ -541,6 +553,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   TermsRoute: typeof TermsRoute
+  ApiRiderLocationRoute: typeof ApiRiderLocationRoute
   ApiProxySplatRoute: typeof ApiProxySplatRoute
   ApiRealtimeOrdersRoute: typeof ApiRealtimeOrdersRoute
   ApiAuthAppleCallbackRoute: typeof ApiAuthAppleCallbackRoute
@@ -730,6 +743,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVerificationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/rider-location': {
+      id: '/api/rider-location'
+      path: '/api/rider-location'
+      fullPath: '/api/rider-location'
+      preLoaderRoute: typeof ApiRiderLocationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/verification': {
       id: '/_authenticated/admin/verification'
       path: '/admin/verification'
@@ -914,6 +934,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   TermsRoute: TermsRoute,
+  ApiRiderLocationRoute: ApiRiderLocationRoute,
   ApiProxySplatRoute: ApiProxySplatRoute,
   ApiRealtimeOrdersRoute: ApiRealtimeOrdersRoute,
   ApiAuthAppleCallbackRoute: ApiAuthAppleCallbackRoute,

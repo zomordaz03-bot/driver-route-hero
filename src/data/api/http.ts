@@ -23,6 +23,11 @@ export type ApiOptions = RequestInit & {
   reauth?: boolean;
 };
 
+/** Lets the native tracking service pick up a renewed or removed access token. */
+function announceTokens() {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("driver:tokens-changed"));
+}
+
 export function getTokens(): AuthTokens | null {
   return localStore.get<AuthTokens>(TOKENS_KEY);
 }
@@ -31,12 +36,14 @@ export function setTokens(tokens: AuthTokens) {
   if (!tokens.accessToken && !tokens.refreshToken) return;
   localStore.set(TOKENS_KEY, tokens);
   if (tokens.accessToken) secureStorage.setToken(tokens.accessToken);
+  announceTokens();
 }
 
 export function clearTokens() {
   localStore.remove(TOKENS_KEY);
   localStore.remove(REAUTH_KEY);
   secureStorage.clearToken();
+  announceTokens();
 }
 
 type ReauthEntry = { token: string; expiresAt: number };

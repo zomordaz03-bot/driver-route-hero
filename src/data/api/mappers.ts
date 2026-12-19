@@ -26,6 +26,9 @@ export type RawUser = {
   avatarUrl?: string | null;
   avatar?: string | null;
   rating?: number;
+  ratingCount?: number;
+  ratingsCount?: number;
+  reviewsCount?: number;
   acceptanceRate?: number;
   createdAt?: string;
   isVerified?: boolean;
@@ -222,11 +225,21 @@ export function mapDriver(user: RawUser, availability: DriverAvailability): Driv
     // Service sends rates as percentages (0–100); the app works with 0–1.
     completionRate: typeof user.completionRate === "number" ? toRatio(user.completionRate) : undefined,
     rating: num(user.rating, 5),
+    ...ratingFields(user),
     acceptanceRate: toRatio(num(user.acceptanceRate, 100)),
     joinedAt: str(user.createdAt, new Date().toISOString()),
     availability: user.documentsVerified === true ? availability : "offline",
     documentsVerified: user.documentsVerified === true,
   };
+}
+
+/** A rating counts only when the server sent one in the 1–5 range, with its review count when known. */
+function ratingFields(user: RawUser): { rated: boolean; ratingCount?: number } {
+  const rated = typeof user.rating === "number" && user.rating >= 1 && user.rating <= 5;
+  const count = [user.ratingCount, user.ratingsCount, user.reviewsCount].find((v) => typeof v === "number" && v >= 0);
+  // A server that reports zero reviews has not rated the driver yet, whatever default it sends.
+  if (count === 0) return { rated: false, ratingCount: 0 };
+  return { rated, ...(typeof count === "number" ? { ratingCount: Math.round(count) } : {}) };
 }
 
 /** Accepts either a 0–1 ratio or a 0–100 percentage and returns a 0–1 ratio. */

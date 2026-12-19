@@ -9,7 +9,9 @@ import { takePendingDeepLink } from "@/features/notifications/deep-link-bus";
 import { syncRemoteConfig } from "@/data/remote-config";
 import { IncomingOrderOffer } from "@/features/orders/incoming-order-offer";
 import { BatteryGuide } from "@/features/device/battery-guide";
-import { flushPendingProofs } from "@/features/orders/proof-photo";
+import { useOfflineSync } from "@/features/orders/offline-sync";
+import { useBackgroundTracking } from "@/features/navigation/background-tracking";
+import { useRatingNotice } from "@/features/session/rating-notice";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -25,6 +27,9 @@ function AuthenticatedLayout() {
   useRealtimeOrders();
   useOrderAlerts();
   useVerificationAlerts();
+  useBackgroundTracking();
+  useOfflineSync();
+  useRatingNotice();
 
   // الهابات/المناطق ونموذج الأجر مملوكين للباك اند — نزامنهم مرة بعد الدخول.
   useEffect(() => {
@@ -40,13 +45,6 @@ function AuthenticatedLayout() {
     const pending = takePendingDeepLink();
     if (pending) navigate({ to: pending, replace: true });
   }, [navigate]);
-
-  // Re-send live proof photos kept in memory as soon as the signal returns.
-  useEffect(() => {
-    const flush = () => { void flushPendingProofs(); };
-    window.addEventListener("online", flush);
-    return () => window.removeEventListener("online", flush);
-  }, []);
 
   return <><Outlet /><IncomingOrderOffer /><BatteryGuide /></>;
 }

@@ -6,6 +6,7 @@ import { useSession } from "@/features/session/session-context";
 import { useRealtimeLive } from "@/features/realtime/use-realtime-orders";
 import { markLocalChange } from "@/features/realtime/event-reconciler";
 import { isDriverActivated, requireDriverActivation } from "@/features/session/driver-review-policy";
+import { stopOrderRingtone } from "@/features/notifications/order-ringtone";
 
 export function useAvailableOrders() {
   // With the SSE stream up, polling drops to a slow safety net.
@@ -84,6 +85,8 @@ export function useOrderActions() {
       requireDriverActivation(driver);
       return dataSource.orders.accept(id);
     },
+    // The driver answered the offer: the alert has done its job.
+    onMutate: () => stopOrderRingtone(),
     onSuccess: async (order) => {
       syncActiveOrder(order);
       fanOut(order);
@@ -94,6 +97,7 @@ export function useOrderActions() {
   const reject = useMutation({
     mutationFn: (input: string | { id: string; reason: string }) =>
       typeof input === "string" ? dataSource.orders.reject(input) : dataSource.orders.reject(input.id, input.reason),
+    onMutate: () => stopOrderRingtone(),
     onSuccess: invalidate,
   });
   const advance = useMutation({

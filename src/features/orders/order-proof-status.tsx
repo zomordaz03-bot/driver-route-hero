@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
 import { confirmCashCollection, pendingCashConfirmation } from "./cash-confirmation";
 import { useQueryClient } from "@tanstack/react-query";
+import { useProofSync } from "./offline-sync";
 import { queryKeys } from "@/data";
 import {
   getProof,
@@ -14,11 +15,11 @@ import {
   type ProofRecord,
 } from "@/features/orders/proof-photo";
 
-type ProofState = "pending" | "uploaded" | "failed";
+type ProofState = "pending" | "uploaded" | "failed" | "unconfirmed";
 
 function stateOf(record: ProofRecord | null): ProofState {
   if (!record) return "pending";
-  return record.uploaded ? "uploaded" : "failed";
+  return record.uploaded && record.photoId?.trim() ? "uploaded" : record.dataUrl ? "failed" : "unconfirmed";
 }
 
 /**
@@ -30,6 +31,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
   const { text, display } = useLocalizedText();
   const { t, locale } = useI18n();
   const [, setTick] = useState(0);
+  useProofSync();
   const [retrying, setRetrying] = useState<ProofKind | null>(null);
   const [confirmingCash, setConfirmingCash] = useState(false);
   const qc = useQueryClient();
@@ -112,7 +114,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
               ) : state === "uploaded" ? (
                 <p className="flex items-center gap-1 text-xs font-medium text-success">
                   <CheckCircle2 className="size-3.5" />
-                  {t("proof.statusUploaded")}
+                  {t("proof.statusUploaded")} <bdi className="break-all">{record?.photoId}</bdi>
                   {record
                     ? ` · ${new Date(record.at).toLocaleTimeString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", { hour: "2-digit", minute: "2-digit" })}`
                     : ""}
@@ -120,7 +122,7 @@ export function OrderProofStatus({ orderId }: { orderId: string }) {
               ) : (
                 <p className="flex items-center gap-1 text-xs font-medium text-destructive">
                   <XCircle className="size-3.5" />
-                  {t("proof.statusFailed")} — {t("proof.statusQueued")}
+                  {state === "unconfirmed" ? t("proof.unconfirmed") : t("proof.statusQueued")}
                 </p>
               )}
             </div>
